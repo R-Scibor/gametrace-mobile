@@ -5,7 +5,7 @@ import { Session } from '../types/api';
 import { useSessionsStore } from '../store/sessionsStore';
 import { useCachedFetch } from './useCachedFetch';
 
-const RECENT_LIMIT = 5;
+const RECENT_LIMIT = 12;
 const EMPTY_SESSIONS: Session[] = [];
 
 export const useRecentSessions = (activeSessionId: number | null | undefined) => {

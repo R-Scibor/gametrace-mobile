@@ -34,7 +34,7 @@ test('exposes sessions as an array and marks the store fresh on network success'
   expect(Array.isArray(result.current.data)).toBe(true); // never null, even pre-fetch
   await waitFor(() => expect(result.current.data).toHaveLength(1));
   await waitFor(() => expect(useSessionsStore.getState().stale).toBe(false));
-  expect(listSessions).toHaveBeenCalledWith({ status: ['COMPLETED', 'ERROR'], limit: 5 });
+  expect(listSessions).toHaveBeenCalledWith({ status: ['COMPLETED', 'ERROR'], limit: 12 });
 });
 
 test('an activeSessionId transition triggers a refetch', async () => {
