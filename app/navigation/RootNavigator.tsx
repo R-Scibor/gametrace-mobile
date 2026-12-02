@@ -9,9 +9,7 @@ import OfficialPolicyScreen from '../screens/OfficialPolicyScreen';
 import CustomServerScreen from '../screens/CustomServerScreen';
 import AuthScreen from '../screens/AuthScreen';
 import TabNavigator from './TabNavigator';
-import GameDetailScreen from '../screens/GameDetailScreen';
 import EditSessionScreen from '../screens/EditSessionScreen';
-import TrashScreen from '../screens/TrashScreen';
 import VoiceScreen from '../screens/VoiceScreen';
 import DeleteAccountScreen from '../screens/DeleteAccountScreen';
 import DeletionScheduledScreen from '../screens/DeletionScheduledScreen';
@@ -85,9 +83,7 @@ export default function RootNavigator() {
               component={TabNavigator}
               options={{ headerShown: false }}
             />
-            <Stack.Screen name="GameDetail" component={GameDetailScreen} options={{ headerShown: false }} />
             <Stack.Screen name="EditSession" component={EditSessionScreen} options={{ headerShown: false }} />
-            <Stack.Screen name="Trash" component={TrashScreen} options={{ headerShown: false }} />
             <Stack.Screen name="Voice" component={VoiceScreen} options={{ headerShown: false }} />
             <Stack.Screen name="DeleteAccount" component={DeleteAccountScreen} options={{ headerShown: false }} />
           </>

@@ -1,4 +1,5 @@
 import React from 'react';
+import { BackHandler } from 'react-native';
 import { render, fireEvent, waitFor } from '@testing-library/react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
@@ -50,6 +51,7 @@ jest.mock('../../components/MergeCandidateSheet', () => {
 
 const mockGoBack = jest.fn();
 const mockNavigate = jest.fn();
+const mockGetState = jest.fn(() => ({ index: 1 }));
 let mockRouteParams: {
   gameId: number;
   gameName?: string;
@@ -57,6 +59,7 @@ let mockRouteParams: {
   enrichmentStatus?: string;
   isAccepted?: boolean | null;
   isIgnored?: boolean;
+  fromTab?: 'Dashboard' | 'Stats';
 } = {
   gameId: 42,
   gameName: '  Elden Ring  ',
@@ -67,7 +70,7 @@ let mockRouteParams: {
 };
 
 jest.mock('@react-navigation/native', () => ({
-  useNavigation: () => ({ goBack: mockGoBack, navigate: mockNavigate }),
+  useNavigation: () => ({ goBack: mockGoBack, navigate: mockNavigate, getState: mockGetState }),
   useRoute: () => ({ params: mockRouteParams }),
   useFocusEffect: (cb: () => void | (() => void)) => {
     const React = require('react');
@@ -88,6 +91,8 @@ beforeEach(async () => {
   });
   mockGoBack.mockReset();
   mockNavigate.mockReset();
+  mockGetState.mockReset();
+  mockGetState.mockReturnValue({ index: 1 });
   (getGameStats as jest.Mock).mockReset();
   (getGameStats as jest.Mock).mockResolvedValue({ total_seconds: 0, session_count: 0 });
   mockRouteParams = {
@@ -213,4 +218,38 @@ test('game title falls back to - when empty', async () => {
   const { getAllByText } = await renderScreen();
 
   expect(getAllByText('-').length).toBeGreaterThanOrEqual(1);
+});
+
+test('header back pops stack when opened from Library', async () => {
+  mockGetState.mockReturnValue({ index: 1 });
+  const { getByText } = await renderScreen();
+
+  await fireEvent.press(getByText('BIBLIOTEKA'));
+
+  expect(mockGoBack).toHaveBeenCalledTimes(1);
+  expect(mockNavigate).not.toHaveBeenCalled();
+});
+
+test('header back and hardware back jump to fromTab when stack cannot pop', async () => {
+  const addSpy = jest.spyOn(BackHandler, 'addEventListener');
+  mockGetState.mockReturnValue({ index: 0 });
+  mockRouteParams = {
+    ...mockRouteParams,
+    fromTab: 'Dashboard',
+  };
+
+  const { getByText } = await renderScreen();
+
+  await fireEvent.press(getByText('DASHBOARD'));
+  expect(mockNavigate).toHaveBeenCalledWith('Dashboard');
+  expect(mockGoBack).not.toHaveBeenCalled();
+
+  mockNavigate.mockClear();
+  const hardwareCall = addSpy.mock.calls.find(([event]) => event === 'hardwareBackPress');
+  expect(hardwareCall).toBeTruthy();
+  const listener = hardwareCall![1] as () => boolean;
+  const handled = listener();
+  expect(handled).toBe(true);
+  expect(mockNavigate).toHaveBeenCalledWith('Dashboard');
+  addSpy.mockRestore();
 });

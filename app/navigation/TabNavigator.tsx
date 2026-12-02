@@ -1,10 +1,10 @@
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { useTranslation } from 'react-i18next';
 import DashboardScreen from '../screens/DashboardScreen';
-import LibraryScreen from '../screens/LibraryScreen';
+import LibraryStack from './LibraryStack';
 import AddSessionScreen from '../screens/AddSessionScreen';
 import StatsScreen from '../screens/StatsScreen';
-import SettingsScreen from '../screens/SettingsScreen';
+import SettingsStack from './SettingsStack';
 import {
   DashboardIcon, LibraryIcon, AddIcon, StatsIcon, SettingsIcon,
 } from '../components/icons/TabIcons';
@@ -32,7 +32,7 @@ export default function TabNavigator() {
       />
       <Tab.Screen
         name="Library"
-        component={LibraryScreen}
+        component={LibraryStack}
         options={() => ({
           tabBarLabel: t('nav.library'),
           tabBarIcon: ({ color, size }) => <LibraryIcon color={color} size={size} />,
@@ -56,7 +56,7 @@ export default function TabNavigator() {
       />
       <Tab.Screen
         name="Settings"
-        component={SettingsScreen}
+        component={SettingsStack}
         options={() => ({
           tabBarLabel: t('nav.settings'),
           tabBarIcon: ({ color, size }) => <SettingsIcon color={color} size={size} />,

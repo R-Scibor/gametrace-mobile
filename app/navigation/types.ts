@@ -10,12 +10,32 @@ export type AddSessionParams = {
     note?: string;
 };
 
+export type GameDetailParams = {
+    gameId: number;
+    gameName?: string;
+    coverImageUrl?: string | null;
+    enrichmentStatus?: EnrichmentStatus;
+    isAccepted?: boolean | null;
+    isIgnored?: boolean;
+    fromTab?: 'Dashboard' | 'Stats';
+};
+
+export type LibraryStackParamList = {
+    LibraryList: { filter?: LibraryFilter } | undefined;
+    GameDetail: GameDetailParams;
+};
+
+export type SettingsStackParamList = {
+    SettingsMain: undefined;
+    Trash: undefined;
+};
+
 export type TabParamList = {
     Dashboard: undefined;
-    Library: { filter?: LibraryFilter } | undefined;
+    Library: NavigatorScreenParams<LibraryStackParamList> | undefined;
     AddSession: AddSessionParams | undefined;
     Stats: undefined;
-    Settings: undefined;
+    Settings: NavigatorScreenParams<SettingsStackParamList> | undefined;
 };
 
 export type RootStackParamList = {
@@ -24,16 +44,7 @@ export type RootStackParamList = {
     CustomServer: undefined;
     Auth: undefined;
     Main: NavigatorScreenParams<TabParamList> | undefined;
-    GameDetail: {
-        gameId: number;
-        gameName?: string;
-        coverImageUrl?: string | null;
-        enrichmentStatus?: EnrichmentStatus;
-        isAccepted?: boolean | null;
-        isIgnored?: boolean;
-    };
     EditSession: { sessionId: number; status: SessionStatus };
-    Trash: undefined;
     Voice: undefined;
     DeleteAccount: undefined;
     DeletionScheduled: undefined;
@@ -41,7 +52,7 @@ export type RootStackParamList = {
 };
 
 // Makes useNavigation()/navigate() typed against the root stack everywhere,
-// including tab screens navigating up to stack routes.
+// so nested tab/stack screens can push root routes (EditSession, Voice, DeleteAccount).
 declare global {
     namespace ReactNavigation {
         interface RootParamList extends RootStackParamList {}

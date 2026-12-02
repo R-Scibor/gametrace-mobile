@@ -1,8 +1,11 @@
 import { useEffect, useState } from 'react';
 import { View, Text, TextInput, TouchableOpacity, StyleSheet, ScrollView, Modal, Switch } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { useNavigation } from '@react-navigation/native';
+import { useNavigation, CompositeNavigationProp } from '@react-navigation/native';
+import { BottomTabNavigationProp } from '@react-navigation/bottom-tabs';
+import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useTranslation } from 'react-i18next';
+import { SettingsStackParamList, TabParamList, RootStackParamList } from '../navigation/types';
 import { useAuthStore } from '../store/authStore';
 import { useServerStore } from '../store/serverStore';
 import { useReportStore } from '../store/reportStore';
@@ -50,8 +53,16 @@ function SettingsRow({ label, subtext, children }: { label: string, subtext?: st
     );
 }
 
+type SettingsNavigationProp = CompositeNavigationProp<
+    NativeStackNavigationProp<SettingsStackParamList, 'SettingsMain'>,
+    CompositeNavigationProp<
+        BottomTabNavigationProp<TabParamList, 'Settings'>,
+        NativeStackNavigationProp<RootStackParamList>
+    >
+>;
+
 export default function SettingsScreen() {
-    const navigation = useNavigation();
+    const navigation = useNavigation<SettingsNavigationProp>();
     const { t, i18n } = useTranslation('settings');
     const { t: tc } = useTranslation('common');
     const { t: ts } = useTranslation('server');

@@ -7,7 +7,7 @@ import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useTranslation } from 'react-i18next';
 import { getGames } from '../api/games';
 import { Game, GameListResponse, GameSort, LibraryFilter, SortOrder } from '../types/api';
-import { TabParamList, RootStackParamList } from '../navigation/types';
+import { LibraryStackParamList, TabParamList, RootStackParamList } from '../navigation/types';
 import { useGamesStore } from '../store/gamesStore';
 import { colors } from '../theme/colors';
 import { displayFont, bodyFont } from '../theme/fonts';
@@ -44,13 +44,16 @@ export function computeGrid(width: number) {
 }
 
 type LibraryNavigationProp = CompositeNavigationProp<
-    BottomTabNavigationProp<TabParamList, 'Library'>,
-    NativeStackNavigationProp<RootStackParamList>
+    NativeStackNavigationProp<LibraryStackParamList, 'LibraryList'>,
+    CompositeNavigationProp<
+        BottomTabNavigationProp<TabParamList, 'Library'>,
+        NativeStackNavigationProp<RootStackParamList>
+    >
 >;
 
 export default function LibraryScreen() {
     const navigation = useNavigation<LibraryNavigationProp>();
-    const route = useRoute<RouteProp<TabParamList, 'Library'>>();
+    const route = useRoute<RouteProp<LibraryStackParamList, 'LibraryList'>>();
     const { t } = useTranslation('library');
     const { width } = useWindowDimensions();
     const grid = computeGrid(width);

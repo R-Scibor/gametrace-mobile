@@ -13,9 +13,7 @@ jest.mock('../TabNavigator', () => {
   const { Text } = require('react-native');
   return () => React.createElement(Text, null, 'MAIN_TABS');
 });
-jest.mock('../../screens/GameDetailScreen', () => () => null);
 jest.mock('../../screens/EditSessionScreen', () => () => null);
-jest.mock('../../screens/TrashScreen', () => () => null);
 jest.mock('../../screens/VoiceScreen', () => () => null);
 jest.mock('../../screens/DeleteAccountScreen', () => () => null);
 // AuthScreen renders for real here; stub the OAuth hook so its expo-auth-session

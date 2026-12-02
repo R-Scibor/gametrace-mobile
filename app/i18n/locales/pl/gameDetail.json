@@ -1,5 +1,7 @@
 {
   "back": "BIBLIOTEKA",
+  "backDashboard": "DASHBOARD",
+  "backStats": "STATYSTYKI",
   "eyebrow": {
     "lastPlayed": "Ostatnio grane {{when}}",
     "inLibrary": "W bibliotece"

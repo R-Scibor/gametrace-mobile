@@ -236,3 +236,20 @@ test('renders plain GAMETRACE header and "!" error banner with Napraw CTA', asyn
   const zeros = getAllByText('0.0');
   expect(StyleSheet.flatten(zeros[zeros.length - 1].props.style)).toMatchObject({ color: colors.text2 });
 });
+
+test('tapping a completed recent session opens GameDetail via Library stack reset with fromTab Dashboard', async () => {
+  (listSessions as jest.Mock).mockResolvedValue([completedSession]);
+
+  const { getByTestId } = await renderScreen();
+  await waitFor(() => expect(useEmptyAccountStore.getState().isEmpty).toBe(false));
+  await layoutList(getByTestId, 400);
+
+  await fireEvent.press(getByTestId('recentSessionRow'));
+
+  expect(mockNavigate).toHaveBeenCalledWith('Library', {
+    state: {
+      routes: [{ name: 'GameDetail', params: { gameId: 5, fromTab: 'Dashboard' } }],
+      index: 0,
+    },
+  });
+});

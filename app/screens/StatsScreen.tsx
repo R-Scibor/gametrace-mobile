@@ -29,6 +29,7 @@ import {
     TrendResponse,
 } from '../types/api';
 import { TabParamList, RootStackParamList } from '../navigation/types';
+import { openGameDetail } from '../navigation/gameDetailNav';
 import { colors } from '../theme/colors';
 import { bodyFont, displayFont } from '../theme/fonts';
 import { common } from '../theme/styles';
@@ -110,11 +111,18 @@ export default function StatsScreen() {
 
     const drill = (type: LibraryFilter['type'], value: string) => {
         if (preview) return;
-        navigation.navigate('Main', { screen: 'Library', params: { filter: { type, value } } });
+        navigation.navigate('Main', {
+            screen: 'Library',
+            params: { screen: 'LibraryList', params: { filter: { type, value } } },
+        });
     };
     const openGame = (gameId: number, gameName: string | null, coverImageUrl: string | null | undefined) => {
         if (preview) return;
-        navigation.navigate('GameDetail', { gameId, gameName: gameName ?? undefined, coverImageUrl: coverImageUrl ?? null });
+        openGameDetail(
+            navigation,
+            { gameId, gameName: gameName ?? undefined, coverImageUrl: coverImageUrl ?? null },
+            'Stats',
+        );
     };
 
     // Period-bound: summary + heatmap share the user-selected window (one cache entry).

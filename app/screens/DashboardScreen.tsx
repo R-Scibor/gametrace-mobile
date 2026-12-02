@@ -4,8 +4,12 @@ import {
     RefreshControl, ActivityIndicator, Linking, useWindowDimensions,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { useNavigation } from '@react-navigation/native';
+import { useNavigation, CompositeNavigationProp } from '@react-navigation/native';
+import { BottomTabNavigationProp } from '@react-navigation/bottom-tabs';
+import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useTranslation } from 'react-i18next';
+import { TabParamList, RootStackParamList } from '../navigation/types';
+import { openGameDetail } from '../navigation/gameDetailNav';
 import { useDashboard } from '../hooks/useDashboard';
 import { useRecentSessions } from '../hooks/useRecentSessions';
 import { useGameStats } from '../hooks/useGameStats';
@@ -42,8 +46,13 @@ const fmtHeaderDate = () => {
     return d.toLocaleDateString(intlLocale(i18n.language), { weekday: 'short', day: '2-digit', month: 'short' }).toUpperCase();
 };
 
+type DashboardNavigationProp = CompositeNavigationProp<
+    BottomTabNavigationProp<TabParamList, 'Dashboard'>,
+    NativeStackNavigationProp<RootStackParamList>
+>;
+
 export default function DashboardScreen() {
-    const navigation = useNavigation();
+    const navigation = useNavigation<DashboardNavigationProp>();
     const { t } = useTranslation('dashboard');
     const { data, loading, error, isStale, lastSyncTime, refresh } = useDashboard();
     const {
@@ -94,7 +103,7 @@ export default function DashboardScreen() {
 
     const openActive = () => {
         if (data?.active_session) {
-            navigation.navigate('GameDetail', { gameId: data.active_session.game_id });
+            openGameDetail(navigation, { gameId: data.active_session.game_id }, 'Dashboard');
         }
     };
 
@@ -107,7 +116,7 @@ export default function DashboardScreen() {
         if (s.status === 'ERROR') {
             navigation.navigate('EditSession', { sessionId: s.id, status: 'ERROR' });
         } else {
-            navigation.navigate('GameDetail', { gameId: s.game_id });
+            openGameDetail(navigation, { gameId: s.game_id }, 'Dashboard');
         }
     };
 
@@ -237,7 +246,7 @@ export default function DashboardScreen() {
                     <HeroSpotlight
                         session={lastPlayed}
                         stats={spotlightStats}
-                        onPress={() => navigation.navigate('GameDetail', { gameId: lastPlayed.game_id })}
+                        onPress={() => openGameDetail(navigation, { gameId: lastPlayed.game_id }, 'Dashboard')}
                         height={heroHeight}
                     />
                 )}

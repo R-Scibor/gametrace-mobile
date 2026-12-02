@@ -1,9 +1,12 @@
 import { useEffect, useState, useCallback } from 'react';
-import { View, Text, FlatList, TouchableOpacity, StyleSheet, RefreshControl } from 'react-native';
+import { View, Text, FlatList, TouchableOpacity, StyleSheet, RefreshControl, BackHandler } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { useRoute, useNavigation, RouteProp, useFocusEffect } from '@react-navigation/native';
+import { useRoute, useNavigation, RouteProp, useFocusEffect, CompositeNavigationProp } from '@react-navigation/native';
+import { BottomTabNavigationProp } from '@react-navigation/bottom-tabs';
+import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useTranslation } from 'react-i18next';
-import { RootStackParamList } from '../navigation/types';
+import { LibraryStackParamList, TabParamList, RootStackParamList } from '../navigation/types';
+import { leaveGameDetail } from '../navigation/gameDetailNav';
 import * as ImagePicker from 'expo-image-picker';
 import { getGameSessions, updateGamePreference } from '../api/games';
 import { Session, SessionStatus } from '../types/api';
@@ -47,11 +50,20 @@ const formatShortDate = (iso: string) => {
 const upgradeIgdbCover = (url: string | null): string | null =>
     url && url.includes('igdb.com') ? url.replace(/\/t_[a-z0-9_]+\//, '/t_1080p/') : url;
 
+type GameDetailNavigationProp = CompositeNavigationProp<
+    NativeStackNavigationProp<LibraryStackParamList, 'GameDetail'>,
+    CompositeNavigationProp<
+        BottomTabNavigationProp<TabParamList, 'Library'>,
+        NativeStackNavigationProp<RootStackParamList>
+    >
+>;
+
 export default function GameDetailScreen() {
-    const route = useRoute<RouteProp<RootStackParamList, 'GameDetail'>>();
-    const navigation = useNavigation();
+    const route = useRoute<RouteProp<LibraryStackParamList, 'GameDetail'>>();
+    const navigation = useNavigation<GameDetailNavigationProp>();
     const { t } = useTranslation('gameDetail');
-    const { gameId, gameName, coverImageUrl, enrichmentStatus, isAccepted: initialAccepted, isIgnored: initialIgnored } = route.params;
+    const { gameId, gameName, coverImageUrl, enrichmentStatus, isAccepted: initialAccepted, isIgnored: initialIgnored, fromTab } = route.params;
+    const backLabel = fromTab === 'Dashboard' ? t('backDashboard') : fromTab === 'Stats' ? t('backStats') : t('back');
 
     const statusLabel = (status: SessionStatus): string | null => {
         if (status === 'ONGOING') return t('status.ongoing');
@@ -162,6 +174,15 @@ export default function GameDetailScreen() {
         }, [sessionsStale, reload])
     );
 
+    useFocusEffect(
+        useCallback(() => {
+            const sub = BackHandler.addEventListener('hardwareBackPress', () =>
+                leaveGameDetail(navigation, fromTab),
+            );
+            return () => sub.remove();
+        }, [navigation, fromTab])
+    );
+
     const localCover = useLocalCoversStore((s) => s.covers[gameId]);
     const setLocalCover = useLocalCoversStore((s) => s.setCover);
     const clearLocalCover = useLocalCoversStore((s) => s.clearCover);
@@ -208,9 +229,9 @@ export default function GameDetailScreen() {
     const header = (
         <View style={styles.headerWrap}>
             <View style={[common.headerTop, styles.headerTopRow]}>
-                <TouchableOpacity style={styles.backButton} onPress={() => navigation.goBack()} hitSlop={12}>
+                <TouchableOpacity style={styles.backButton} onPress={() => leaveGameDetail(navigation, fromTab)} hitSlop={12}>
                     <ChevronLeftIcon size={14} color={colors.text2} />
-                    <Text style={common.back}>{t('back')}</Text>
+                    <Text style={common.back}>{backLabel}</Text>
                 </TouchableOpacity>
                 <Text style={[common.eyebrow, styles.headerEyebrow]}>GAMETRACE</Text>
             </View>

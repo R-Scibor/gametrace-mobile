@@ -62,7 +62,7 @@ test('tapping a genre bar drills into the Library filtered by that genre', async
 
   expect(mockNavigate).toHaveBeenCalledWith('Main', {
     screen: 'Library',
-    params: { filter: { type: 'genre', value: 'Adventure' } },
+    params: { screen: 'LibraryList', params: { filter: { type: 'genre', value: 'Adventure' } } },
   });
 });
 
@@ -78,8 +78,16 @@ test('tapping a top-games row opens that game detail', async () => {
 
   await fireEvent.press(getByText('Hollow Knight'));
 
-  expect(mockNavigate).toHaveBeenCalledWith('GameDetail', {
-    gameId: 42, gameName: 'Hollow Knight', coverImageUrl: '/covers/42.png',
+  expect(mockNavigate).toHaveBeenCalledWith('Library', {
+    state: {
+      routes: [{
+        name: 'GameDetail',
+        params: {
+          gameId: 42, gameName: 'Hollow Knight', coverImageUrl: '/covers/42.png', fromTab: 'Stats',
+        },
+      }],
+      index: 0,
+    },
   });
 });
 
@@ -95,8 +103,16 @@ test('tapping the longest-session record card opens that game detail', async () 
 
   await fireEvent.press(getByText('REKORD · NAJDŁUŻSZA SESJA'));
 
-  expect(mockNavigate).toHaveBeenCalledWith('GameDetail', {
-    gameId: 7, gameName: 'Celeste', coverImageUrl: '/covers/7.png',
+  expect(mockNavigate).toHaveBeenCalledWith('Library', {
+    state: {
+      routes: [{
+        name: 'GameDetail',
+        params: {
+          gameId: 7, gameName: 'Celeste', coverImageUrl: '/covers/7.png', fromTab: 'Stats',
+        },
+      }],
+      index: 0,
+    },
   });
 });
 
