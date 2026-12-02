@@ -76,6 +76,14 @@ Backend `detail` strings are frozen English and never reach the UI raw. Session 
 
 Settings language chips call `updateSettings({ language })` optimistically; timezone uses the same profile settings path. The bot reminder switch saves `bot_visibility_reminders_enabled` the same way and hides itself on a backend without that setting.
 
+### Dashboard layout and typography
+
+The Dashboard sizes its recent-sessions list from the screen, not from per-device constants. `useRecentSessions` fetches up to 12 completed or error sessions (`RECENT_LIMIT`). `DashboardScreen` measures the ScrollView viewport and the top edge of the list region (`onLayout`), and the space left is `viewport - listTop - LIST_BOTTOM_PADDING`. The list region itself is never measured, because a `flex: 1` region grows with its rows and would feed back into the row count.
+
+`computeRecentLayout(available, count)` in `app/utils/dashboardLayout.ts` is pure. It shows as many rows as fit at the minimum row height (`ROW_MIN` 56 dp, gap 6), but never fewer than `MIN_VISIBLE_ROWS` (3) so a tiny screen scrolls instead of showing nothing. It then stretches the rows to fill the space, up to `ROW_MAX` (76 dp). So a short list on a tall screen gets taller rows, and a long list shrinks toward the minimum. `coverSizeForRow` derives the cover from the row height, and `heroHeightFor(windowHeight)` scales the last-played hero between 112 and 148 dp.
+
+Type sizes and spacing come from `app/theme/typography.ts` (`fs`, `capsLetterSpacing`, `radius`, `space`). Nothing on the Dashboard is smaller than `fs.xs` (12), and uppercase labels use letter spacing of 0.12em, matching the web `--fs-xs` and `--ls-caps` tokens. Small labels use `colors.text2`, because `colors.text3` is too dim at 12 to 14 dp. UI copy follows the web rule in `product-spec.md` section 10: no en or em dashes, middle dots, arrows or emoji. The empty value is `-`, session source is a text label (BOT or MANUAL), and `dashboardCopy.test.ts` guards the Dashboard strings and font sizes.
+
 ## Offline read cache
 
 Selected list/summary fetches go through `useCachedFetch`. On success, a snapshot is written under a dedicated AsyncStorage prefix. On failure, the last snapshot is returned with `isStale` so screens can show a `StaleBanner` instead of pretending the network is fine or showing a blank library. This is phase-1 read caching — not a full offline write queue.
