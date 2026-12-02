@@ -311,7 +311,7 @@ export default function StatsScreen() {
                 {/* ── KIEDY GRASZ ── */}
                 <SectionHeader label={t('sections.whenYouPlay')} />
                 <InfoLabel label={t('labels.activity')} title={t('labels.activityTitle')} body={t('info.activity')} />
-                <Heatmap key={days} data={heatmap} />
+                <Heatmap key={`heat-${days}`} data={heatmap} />
                 <InfoLabel
                     label={trend ? t(`labels.trend.${trend.granularity}`) : t('labels.trends')}
                     title={t('labels.trends')}
@@ -320,7 +320,7 @@ export default function StatsScreen() {
                 {!trend || trendMax === 0 ? (
                     <Text style={styles.empty}>{t('empty.data')}</Text>
                 ) : (
-                    <TrendLine key={days} buckets={trend.buckets} granularity={trend.granularity} max={trendMax} />
+                    <TrendLine key={`trend-${days}`} buckets={trend.buckets} granularity={trend.granularity} max={trendMax} />
                 )}
 
                 {/* ── TWÓJ GUST ── */}
