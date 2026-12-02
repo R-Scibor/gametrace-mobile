@@ -112,6 +112,18 @@ Settings uses the shared `ScreenHeader` above the scroll area with no extra bott
 
 Trash and Delete account use `ScreenHeader` with the chevron back link. Trash rows have a 36x48 cover with hairlines, and the purge countdown picks `inDaysOne/Few/Many/Other` through `plural.ts`. Delete account is a hairline list under caps section labels, the type-to-confirm footer has an outlined danger button and keeps its keyboard lift and loading guards. Copy for these screens has no dashes, semicolons or symbols (`settingsCopy.test.ts`), and `settingsFontFloor.test.ts` scans the four files for small fonts, `text3`, positive letter spacing literals, banned glyphs and filled card backgrounds. Behaviour is unchanged.
 
+## First-run, sign-in and deletion gate screens
+
+Welcome, OfficialPolicy, CustomServer, AuthScreen and the Pending and Scheduled deletion screens follow the same flat direction as the tab screens.
+
+- Shared pieces: `Wordmark` (logo, title, caps tagline, short orange rule) is used by Welcome, CustomServer and AuthScreen. `ScreenHeader` is used by OfficialPolicy, Pending and Scheduled; OfficialPolicy and CustomServer have a vector chevron back.
+- Taglines are plain caps without decorative dashes: `TRACK WHAT YOU PLAY`, `CONNECT TO SERVER`, `WELCOME BACK` (pl equivalents in the locale files).
+- Lists (policy points, deletion caveats, cancel instructions) are hairline rows, not bullets with dash glyphs.
+- Type: 12px floor, `text2` for small text, caps tracking via `capsLetterSpacing`, no emoji or arrow glyphs in copy.
+- Deletion status days use `pluralForm` with explicit `daysLeftOne/Few/Many/Other` keys.
+- Behaviour is unchanged: setup stack only when `serverUrl` is unset, Auth when unauthenticated, Pending and Scheduled are exclusive RootNavigator branches.
+- Guard tests: `app/i18n/__tests__/authCopy.test.ts` (copy scan and key parity) and `app/utils/__tests__/authFontFloor.test.ts` (font floor, text3, letter spacing, cards).
+
 ## Offline read cache
 
 Selected list/summary fetches go through `useCachedFetch`. On success, a snapshot is written under a dedicated AsyncStorage prefix. On failure, the last snapshot is returned with `isStale` so screens can show a `StaleBanner` instead of pretending the network is fine or showing a blank library. This is phase-1 read caching — not a full offline write queue.
