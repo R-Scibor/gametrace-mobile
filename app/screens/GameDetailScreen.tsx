@@ -20,6 +20,7 @@ import { bodyFont, displayFont } from '../theme/fonts';
 import { common } from '../theme/styles';
 import { fs, capsLetterSpacing, space, radius } from '../theme/typography';
 import Cover from '../components/Cover';
+import CoverBackdrop from '../components/CoverBackdrop';
 import ErrorBanner from '../components/ErrorBanner';
 import AlertSheet from '../components/AlertSheet';
 import MergeCandidateSheet from '../components/MergeCandidateSheet';
@@ -228,6 +229,7 @@ export default function GameDetailScreen() {
 
     const header = (
         <View style={styles.headerWrap}>
+            <CoverBackdrop gameId={gameId} fallbackUri={cover} bleed={space.xl} />
             <View style={[common.headerTop, styles.headerTopRow]}>
                 <TouchableOpacity style={styles.backButton} onPress={() => leaveGameDetail(navigation, fromTab)} hitSlop={12}>
                     <ChevronLeftIcon size={14} color={colors.text2} />
