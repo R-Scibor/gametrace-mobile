@@ -1,6 +1,9 @@
 {
   "title": "Library",
-  "gameCount": "{{count}} GAMES",
+  "gameCount_one": "{{count}} GAME",
+  "gameCount_few": "{{count}} GAMES",
+  "gameCount_many": "{{count}} GAMES",
+  "gameCount_other": "{{count}} GAMES",
   "tabs": {
     "mine": "MY GAMES",
     "review": "REVIEW",

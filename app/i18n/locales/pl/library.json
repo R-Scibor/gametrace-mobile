@@ -1,6 +1,9 @@
 {
   "title": "Biblioteka",
-  "gameCount": "{{count}} GIER",
+  "gameCount_one": "{{count}} GRA",
+  "gameCount_few": "{{count}} GRY",
+  "gameCount_many": "{{count}} GIER",
+  "gameCount_other": "{{count}} GRY",
   "tabs": {
     "mine": "MOJE GRY",
     "review": "SPRAWDŹ",

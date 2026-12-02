@@ -267,3 +267,9 @@ test('cells render the playtime and the last-played date text', async () => {
   expect(lastPlayed).toBeTruthy();
   expect(getByText(lastPlayed!)).toBeTruthy();
 });
+
+test('the count line uses the right Polish plural form', async () => {
+  (getGames as jest.Mock).mockResolvedValue({ total: 1, items: [GAME] });
+  const { findByText } = await renderScreen();
+  expect(await findByText('1 GRA')).toBeTruthy();
+});
