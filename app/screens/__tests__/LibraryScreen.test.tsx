@@ -224,6 +224,12 @@ test('review tab with a search that matches nothing shows the no-results message
   expect(queryByText('Żadna gra nie czeka na sprawdzenie.')).toBeNull();
 });
 
+test('first load with no cached data shows placeholders', async () => {
+  (getGames as jest.Mock).mockReturnValue(new Promise(() => {}));
+  const { getByTestId } = await renderScreen();
+  expect(getByTestId('skeleton')).toBeTruthy();
+});
+
 test('pressing a sample cell during preview does not navigate to GameDetail', async () => {
   useEmptyAccountStore.setState({ isEmpty: true });
   (getGames as jest.Mock).mockResolvedValue({ total: 0, items: [] });

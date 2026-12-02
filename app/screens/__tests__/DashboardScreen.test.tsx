@@ -110,6 +110,13 @@ function renderScreen() {
   );
 }
 
+test('first load with no cached data shows placeholders instead of a spinner', async () => {
+  (getDashboardSummary as jest.Mock).mockReturnValue(new Promise(() => {}));
+  const { getByTestId, getByText } = await renderScreen();
+  expect(getByTestId('skeleton')).toBeTruthy();
+  expect(getByText('GAMETRACE')).toBeTruthy();
+});
+
 test('an empty account publishes the flag and shows guidance plus the sample preview', async () => {
   const { getByText, getByTestId } = await renderScreen();
 

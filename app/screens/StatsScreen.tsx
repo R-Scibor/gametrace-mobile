@@ -34,6 +34,7 @@ import { colors } from '../theme/colors';
 import { bodyFont, displayFont } from '../theme/fonts';
 import { fs, capsLetterSpacing, radius, space } from '../theme/typography';
 import { common } from '../theme/styles';
+import { StatsSkeleton } from '../components/skeletons';
 import FadeChip from '../components/FadeChip';
 import ScreenHeader from '../components/ScreenHeader';
 import ErrorBanner from '../components/ErrorBanner';
@@ -165,6 +166,9 @@ export default function StatsScreen() {
         ? (role === 'developer' ? SAMPLE_COMPANIES_DEVELOPER : SAMPLE_COMPANIES_PUBLISHER)
         : companiesQ.data;
 
+    // First load with no snapshot: show placeholders instead of empty dashes.
+    const statsLoading = !preview && summaryQ.isLoading && summaryQ.data == null;
+
     const groups = [summaryQ, trendQ, breakdownQ, companiesQ];
     // One flag per fetch group so a partial failure can't be cleared by another
     // group's success; the banner shows if any group failed with no snapshot.
@@ -217,6 +221,8 @@ export default function StatsScreen() {
                     />
                 )}
 
+                {statsLoading && <StatsSkeleton />}
+                <View style={statsLoading ? styles.hidden : undefined}>
                 {/* ── PRZEGLĄD ── */}
                 <SectionHeader label={t('sections.overview')} />
                 <View style={styles.totalBlock}>
@@ -407,6 +413,7 @@ export default function StatsScreen() {
                     })()
                 )}
 
+                </View>
             </ScrollView>
         </SafeAreaView>
     );
@@ -657,6 +664,7 @@ function ShowMoreToggle({ expanded, onPress }: { expanded: boolean; onPress: () 
 
 const styles = StyleSheet.create({
     content: { paddingHorizontal: space.xl, paddingBottom: space.md },
+    hidden: { display: 'none' },
 
     sectionHeader: {
         flexDirection: 'row', alignItems: 'center', gap: space.sm,

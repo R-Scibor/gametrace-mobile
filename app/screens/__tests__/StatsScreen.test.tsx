@@ -1,5 +1,5 @@
 import React from 'react';
-import { render, fireEvent, waitFor } from '@testing-library/react-native';
+import { render, fireEvent, waitFor, act } from '@testing-library/react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import StatsScreen from '../StatsScreen';
@@ -54,6 +54,20 @@ function renderScreen() {
     </SafeAreaProvider>
   );
 }
+
+test('first load with no cached data shows placeholders, then the real numbers', async () => {
+  let resolve!: (v: unknown) => void;
+  (getStatsSummary as jest.Mock).mockReturnValue(new Promise((r) => { resolve = r; }));
+  const { getByTestId, queryByTestId } = await renderScreen();
+  expect(getByTestId('skeleton')).toBeTruthy();
+  await act(async () => {
+    resolve({
+      days: 7, total_seconds: 3600, previous_total_seconds: 0, avg_session_seconds: 1800, new_games_count: 1,
+      longest_session_seconds: 0, longest_session_game_id: null, longest_session_game_name: null, per_game: [],
+    });
+  });
+  await waitFor(() => expect(queryByTestId('skeleton')).toBeNull());
+});
 
 test('tapping a genre bar drills into the Library filtered by that genre', async () => {
   const { getByText } = await renderScreen();

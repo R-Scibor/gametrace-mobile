@@ -23,6 +23,7 @@ import Cover from '../components/Cover';
 import StaleBanner from '../components/StaleBanner';
 import { Session } from '../types/api';
 import { common, refreshColors } from '../theme/styles';
+import { DashboardSkeleton } from '../components/skeletons';
 import { colors } from '../theme/colors';
 import { displayFont, bodyFont } from '../theme/fonts';
 import { fs, capsLetterSpacing, radius, space } from '../theme/typography';
@@ -124,9 +125,15 @@ export default function DashboardScreen() {
     if (loading && !data) {
         return (
             <SafeAreaView style={styles.safe} edges={['top']}>
-                <View style={styles.center}>
-                    <ActivityIndicator color={colors.orange} />
+                <View style={styles.header}>
+                    <View>
+                        <Text style={styles.eyebrow}>GAMETRACE</Text>
+                        <Text style={styles.title}>{t('title')}</Text>
+                    </View>
+                    <Text style={styles.headerDate}>{fmtHeaderDate()}</Text>
+                    <View style={styles.headerAccent} />
                 </View>
+                <DashboardSkeleton />
             </SafeAreaView>
         );
     }

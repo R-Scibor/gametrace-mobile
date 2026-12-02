@@ -11,6 +11,7 @@ import { LibraryStackParamList, TabParamList, RootStackParamList } from '../navi
 import { useGamesStore } from '../store/gamesStore';
 import { common, refreshColors } from '../theme/styles';
 import FadeChip from '../components/FadeChip';
+import { GridSkeleton } from '../components/skeletons';
 import PressableScale from '../components/PressableScale';
 import { useFade } from '../hooks/useFade';
 import { colors } from '../theme/colors';
@@ -326,7 +327,9 @@ export default function LibraryScreen() {
                 ListEmptyComponent={
                     !page0Loading ? (
                         <Text style={common.stateText}>{emptyMessage}</Text>
-                    ) : null
+                    ) : (
+                        <GridSkeleton columns={grid.columns} cellWidth={grid.cellWidth} cellHeight={grid.cellHeight} />
+                    )
                 }
                 renderItem={({ item }) => {
                     const needsReview = item.enrichment_status === 'NEEDS_REVIEW' && item.is_accepted !== true && !item.is_ignored;
