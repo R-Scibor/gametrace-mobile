@@ -100,6 +100,12 @@ Add session, Edit session and Voice share `app/components/ScreenHeader.tsx`: a G
 
 Shared buttons and inputs (`app/theme/styles.ts`) use `radius.sm`, 13 px caps button text with `capsLetterSpacing` and `text2` for the secondary button. Edit session is flat: a larger 60x80 cover, hairline-separated start and duration, an orange duration and `-` for an empty value. Session copy has no dashes, arrows or symbols (`app/i18n/__tests__/sessionsCopy.test.ts`), and `sessionFontFloor.test.ts` scans the session files for font sizes below 12. Save, discard and recording behaviour is unchanged.
 
+### Stats screen
+
+Stats uses the shared `ScreenHeader` (GAMETRACE eyebrow, title, hairline, short orange accent) above the scroll area and has no extra bottom padding for the report button. The period selector and the developer/publisher toggle are outlined chips with orange text and border when active and no filled background. Sections are flat: a left caps label with a hairline, no boxed cards. Overview shows the large orange total with the period delta as `+52%` or `-19%`, a hairline row for average session and new games, and the longest-session record with a 3:4 cover. Game rows carry a 36x48 cover. The heatmap keeps its 7 day by 4 bucket grid and the trend keeps the neon line with tap to select, both without card boxes (`TREND_W` is the screen width minus the 20 dp content padding). Genres, themes and release decades share one thin bar row (name, bar, time) with no tag pills and no chevron glyphs, creator rows use `ChevronRightIcon`. Changing the period collapses both Show more lists and clears the selected heatmap cell and trend point.
+
+Pure helpers live in `app/utils/statsFormat.ts` (hours, delta text, bucket labels with ` - ` ranges, company count plural key via `plural.ts`). Stats copy has no dashes, dots, arrows, `x` signs or symbols (`app/i18n/__tests__/statsCopy.test.ts`), Polish company counts have One/Few/Many/Other forms, and `statsFontFloor.test.ts` scans `StatsScreen.tsx` for fonts below 12, `text3`, positive letter spacing literals, banned glyphs and `bg2` card backgrounds.
+
 ## Offline read cache
 
 Selected list/summary fetches go through `useCachedFetch`. On success, a snapshot is written under a dedicated AsyncStorage prefix. On failure, the last snapshot is returned with `isStale` so screens can show a `StaleBanner` instead of pretending the network is fine or showing a blank library. This is phase-1 read caching — not a full offline write queue.
