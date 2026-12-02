@@ -6,6 +6,7 @@ import {
   computeRecentLayout,
   coverSizeForRow,
   heroHeightFor,
+  showHeroAvg,
 } from '../dashboardLayout';
 
 describe('computeRecentLayout', () => {
@@ -84,5 +85,14 @@ describe('heroHeightFor', () => {
     expect(heroHeightFor(600)).toBe(112);
     expect(heroHeightFor(960)).toBe(134);
     expect(heroHeightFor(1400)).toBe(148);
+  });
+});
+
+describe('showHeroAvg', () => {
+  test('hides the average session on narrow phones and keeps it from 400 wide', () => {
+    expect(showHeroAvg(360)).toBe(false);
+    expect(showHeroAvg(399)).toBe(false);
+    expect(showHeroAvg(400)).toBe(true);
+    expect(showHeroAvg(411)).toBe(true);
   });
 });

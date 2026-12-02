@@ -1,6 +1,7 @@
-import { View, Text, StyleSheet } from 'react-native';
+import { View, Text, StyleSheet, useWindowDimensions } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import PressableScale from './PressableScale';
+import { showHeroAvg } from '../utils/dashboardLayout';
 import Cover from './Cover';
 import { GameStats, Session } from '../types/api';
 import { colors } from '../theme/colors';
@@ -33,6 +34,8 @@ type Props = {
 
 export default function HeroSpotlight({ session, stats, onPress, disabled, height = 124 }: Props) {
     const { t } = useTranslation('dashboard');
+    const { width } = useWindowDimensions();
+    const showAvg = showHeroAvg(width);
     const avgSeconds = stats && stats.session_count > 0
         ? stats.total_seconds / stats.session_count
         : null;
@@ -64,10 +67,12 @@ export default function HeroSpotlight({ session, stats, onPress, disabled, heigh
                                 <Text maxFontSizeMultiplier={HERO_FONT_CAP} style={styles.statLabel}>{t('hero.sessions')}</Text>
                                 <Text maxFontSizeMultiplier={HERO_FONT_CAP} style={styles.statValue}>{stats ? stats.session_count : '-'}</Text>
                             </View>
-                            <View>
-                                <Text maxFontSizeMultiplier={HERO_FONT_CAP} style={styles.statLabel}>{t('hero.avgSession')}</Text>
-                                <Text maxFontSizeMultiplier={HERO_FONT_CAP} style={styles.statValue}>{avgSeconds != null ? `${fmtHours(avgSeconds)}h` : '-'}</Text>
-                            </View>
+                            {showAvg && (
+                                <View>
+                                    <Text maxFontSizeMultiplier={HERO_FONT_CAP} style={styles.statLabel}>{t('hero.avgSession')}</Text>
+                                    <Text maxFontSizeMultiplier={HERO_FONT_CAP} style={styles.statValue}>{avgSeconds != null ? `${fmtHours(avgSeconds)}h` : '-'}</Text>
+                                </View>
+                            )}
                         </View>
                     </View>
                 </View>

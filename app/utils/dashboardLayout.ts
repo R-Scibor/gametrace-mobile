@@ -53,3 +53,8 @@ export const heroHeightFor = (windowHeight: number): number => {
   }
   return clamp(Math.round(windowHeight * 0.14), HERO_MIN, HERO_MAX);
 };
+
+/** Below this window width the hero has no room for the average session next to total and sessions. */
+export const HERO_AVG_MIN_WIDTH = 400;
+export const showHeroAvg = (windowWidth: number): boolean =>
+  !Number.isFinite(windowWidth) || windowWidth >= HERO_AVG_MIN_WIDTH;
