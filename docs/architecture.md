@@ -151,6 +151,12 @@ Welcome, OfficialPolicy, CustomServer, AuthScreen and the Pending and Scheduled 
 - Narrow phones: below 400 dp wide the Dashboard hero hides the average session (`showHeroAvg`), because total, sessions and average no longer fit one row. Checked at 720x1280, 320 dpi.
 - Add and Edit forms use the default Android resize behavior: with the keyboard open the Notes field and Save stay visible.
 
+## Press feedback and skeleton loaders
+
+Every tappable row (Dashboard, Library, Stats game, company and taste rows, GameDetail history, Trash, Settings) uses `PressableScale`, so press feedback is the same everywhere (scale `motion.pressScale`, opacity `motion.pressOpacity`). Heatmap cells and the "show more" links stay plain touchables on purpose. `repoGuard.test.ts` checks that the screens keep using it.
+
+First loads with no cached data show flat placeholder shapes instead of a spinner. `app/components/Skeleton.tsx` has `SkeletonPulse` (one native-driver opacity loop per group, range and duration from `motion.skeleton`, skipped when reduce motion is on), `SkeletonBlock` (flat `colors.bg3`, no border) and `SkeletonRow` (3:4 cover plus two text lines). `app/components/skeletons.tsx` composes the Dashboard, Library grid and Stats layouts. They only appear while `useCachedFetch` reports `isLoading`, which is true only for a first fetch without a snapshot, so cached screens never flash them. Stats hides its real sections with `display: none` during that first load, which keeps the existing component tree untouched.
+
 ## Offline read cache
 
 Selected list/summary fetches go through `useCachedFetch`. On success, a snapshot is written under a dedicated AsyncStorage prefix. On failure, the last snapshot is returned with `isStale` so screens can show a `StaleBanner` instead of pretending the network is fine or showing a blank library. This is phase-1 read caching — not a full offline write queue.
