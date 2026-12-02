@@ -77,7 +77,7 @@ export default function AddSessionScreen() {
 
                 {/* Header */}
                 <View style={styles.header}>
-                    <Text style={common.eyebrow}>◈ GAMETRACE</Text>
+                    <Text style={common.eyebrow}>GAMETRACE</Text>
                     <Text style={common.title}>{t('addTitle')}</Text>
                 </View>
 

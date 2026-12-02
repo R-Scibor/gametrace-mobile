@@ -138,6 +138,6 @@ test('merge sheet source name falls back to em dash when gameName missing', asyn
   await fireEvent.press(getByText('Zgłoś duplikat'));
 
   await waitFor(() => {
-    expect(getByText('merge-sheet:7:—')).toBeTruthy();
+    expect(getByText('merge-sheet:7:-')).toBeTruthy();
   });
 });

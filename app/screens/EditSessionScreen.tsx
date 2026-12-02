@@ -128,7 +128,7 @@ export default function EditSessionScreen() {
                         <TouchableOpacity onPress={() => navigation.goBack()} hitSlop={12}>
                             <Text style={common.back}>{t('back')}</Text>
                         </TouchableOpacity>
-                        <Text style={common.eyebrow}>◈ GAMETRACE</Text>
+                        <Text style={common.eyebrow}>GAMETRACE</Text>
                     </View>
                     <Text style={common.title}>{t('editTitle')}</Text>
                 </View>

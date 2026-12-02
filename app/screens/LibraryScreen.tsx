@@ -169,7 +169,7 @@ export default function LibraryScreen() {
             {/* Header */}
             <View style={styles.header}>
                 <View>
-                    <Text style={styles.eyebrow}>◈ GAMETRACE</Text>
+                    <Text style={styles.eyebrow}>GAMETRACE</Text>
                     <Text style={styles.title}>{t('title')}</Text>
                 </View>
                 <Text style={styles.headerCount}>

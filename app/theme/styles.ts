@@ -1,26 +1,27 @@
 import { StyleSheet } from 'react-native';
 import { colors } from './colors';
 import { displayFont, bodyFont } from './fonts';
+import { fs, capsLetterSpacing } from './typography';
 
 export const common = StyleSheet.create({
     safe: { flex: 1, backgroundColor: colors.bg },
 
     eyebrow: {
-        fontFamily: displayFont.bold, fontSize: 11, letterSpacing: 3,
+        fontFamily: displayFont.bold, fontSize: fs.xs, letterSpacing: capsLetterSpacing(fs.xs),
         color: colors.orange, marginBottom: 4,
     },
     title: {
         fontFamily: displayFont.bold, fontSize: 22, letterSpacing: -0.5, color: colors.text,
     },
     label: {
-        fontFamily: displayFont.bold, fontSize: 11, letterSpacing: 2,
-        color: colors.text3, marginTop: 20, marginBottom: 8,
+        fontFamily: displayFont.bold, fontSize: fs.xs, letterSpacing: capsLetterSpacing(fs.xs),
+        color: colors.text2, marginTop: 20, marginBottom: 8,
     },
 
     headerTop: { flexDirection: 'row', alignItems: 'baseline', gap: 14 },
     back: {
-        fontFamily: displayFont.bold, fontSize: 11, letterSpacing: 2,
-        color: colors.text3,
+        fontFamily: displayFont.bold, fontSize: fs.xs, letterSpacing: capsLetterSpacing(fs.xs),
+        color: colors.text2,
     },
 
     inputWrapper: {

@@ -200,7 +200,7 @@ export default function GameDetailScreen() {
                 <TouchableOpacity onPress={() => navigation.goBack()} hitSlop={12}>
                     <Text style={common.back}>{t('back')}</Text>
                 </TouchableOpacity>
-                <Text style={common.eyebrow}>◈ GAMETRACE</Text>
+                <Text style={common.eyebrow}>GAMETRACE</Text>
             </View>
             <View style={styles.titleRow}>
                 <Text style={common.title}>{t('title')}</Text>
@@ -347,7 +347,7 @@ export default function GameDetailScreen() {
             <MergeCandidateSheet
                 visible={dupSheet}
                 onClose={() => setDupSheet(false)}
-                source={{ id: gameId, name: gameName?.trim() || '—' }}
+                source={{ id: gameId, name: gameName?.trim() || '-' }}
             />
 
             <AlertSheet

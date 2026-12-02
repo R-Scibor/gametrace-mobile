@@ -124,7 +124,7 @@ test('the gate links out to the full notice without connecting', async () => {
 test('back calls onBack and writes nothing', async () => {
   const onBack = jest.fn();
   const { getByText } = await renderScreen(onBack);
-  await fireEvent.press(getByText('← WSTECZ'));
+  await fireEvent.press(getByText('WSTECZ'));
   expect(onBack).toHaveBeenCalledTimes(1);
   expect(useServerStore.getState().serverUrl).toBeNull();
 });

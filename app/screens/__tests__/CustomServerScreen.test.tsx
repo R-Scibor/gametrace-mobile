@@ -68,7 +68,7 @@ test('invalid input shows an error and does not save', async () => {
 test('back calls onBack and writes nothing', async () => {
   const onBack = jest.fn();
   const { getByText } = await renderScreen(onBack);
-  await fireEvent.press(getByText('← WSTECZ'));
+  await fireEvent.press(getByText('WSTECZ'));
   expect(onBack).toHaveBeenCalledTimes(1);
   expect(useServerStore.getState().serverUrl).toBeNull();
 });

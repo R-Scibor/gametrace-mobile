@@ -140,7 +140,7 @@ export default function VoiceScreen() {
                         <TouchableOpacity onPress={() => navigation.goBack()} hitSlop={12}>
                             <Text style={common.back}>{t('back')}</Text>
                         </TouchableOpacity>
-                        <Text style={common.eyebrow}>◈ GAMETRACE</Text>
+                        <Text style={common.eyebrow}>GAMETRACE</Text>
                     </View>
                     <Text style={common.title}>{t('title')}</Text>
                 </View>
