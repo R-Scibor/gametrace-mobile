@@ -43,6 +43,18 @@ export const ChevronLeftIcon = ({ color, size = 16 }: IconProps) => (
     </Svg>
 );
 
+export const ChevronRightIcon = ({ color, size = 16 }: IconProps) => (
+    <Svg width={size} height={size} viewBox="0 0 20 20" fill="none">
+        <Path
+            d="M7.5 4.5 13 10l-5.5 5.5"
+            stroke={color}
+            strokeWidth={2}
+            strokeLinecap="round"
+            strokeLinejoin="round"
+        />
+    </Svg>
+);
+
 type SortChevronProps = IconProps & { direction: 'asc' | 'desc' };
 
 export const SortChevronIcon = ({ color, size = 12, direction }: SortChevronProps) => (
