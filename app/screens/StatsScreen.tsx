@@ -41,6 +41,7 @@ import SamplePreviewBanner from '../components/SamplePreviewBanner';
 import { useCachedFetch } from '../hooks/useCachedFetch';
 import Cover from '../components/Cover';
 import { InfoLabel } from '../components/InfoButton';
+import { ChevronRightIcon } from '../components/icons/UiIcons';
 import { NightIcon, MorningIcon, AfternoonIcon, EveningIcon } from '../components/icons/TimeIcons';
 import i18n from '../i18n';
 import { useEmptyAccountStore } from '../store/emptyAccountStore';
@@ -73,9 +74,6 @@ const HEAT_BUCKETS = [
     { key: 'afternoon', start: 12, Icon: AfternoonIcon },
     { key: 'evening', start: 18, Icon: EveningIcon },
 ] as const;
-
-// Rank-as-heat: most-played tag is the hottest orange, fading to deep ember.
-const TAG_HEAT = ['#ff7a1a', '#f2691a', '#d9591b', '#b8491a', '#8f3a18'];
 
 const TOP_N = 5;
 
@@ -322,9 +320,7 @@ export default function StatsScreen() {
                 {!trend || trendMax === 0 ? (
                     <Text style={styles.empty}>{t('empty.data')}</Text>
                 ) : (
-                    <View style={styles.trend}>
-                        <TrendLine key={days} buckets={trend.buckets} granularity={trend.granularity} max={trendMax} />
-                    </View>
+                    <TrendLine key={days} buckets={trend.buckets} granularity={trend.granularity} max={trendMax} />
                 )}
 
                 {/* ── TWÓJ GUST ── */}
@@ -402,7 +398,7 @@ export default function StatsScreen() {
                                             </Text>
                                         </View>
                                         <Text style={styles.gameTime}>{formatHours(item.total_seconds)}</Text>
-                                        <Text style={styles.chevron}>›</Text>
+                                        <ChevronRightIcon size={14} color={colors.text2} />
                                     </TouchableOpacity>
                                 ))}
                                 {companies.items.length > TOP_N && (
@@ -440,13 +436,12 @@ function BreakdownList({ items, onItemPress }: { items: BreakdownItem[] | null; 
 
     return (
         <>
-            {top.map((item, i) => (
-                <TagBar
+            {top.map((item) => (
+                <BreakdownBar
                     key={item.label}
                     label={item.label}
                     seconds={item.seconds}
                     max={max}
-                    color={TAG_HEAT[i]}
                     onPress={onItemPress ? () => onItemPress(item.label) : undefined}
                 />
             ))}
@@ -559,9 +554,9 @@ function Heatmap({ data }: { data: HeatmapResponse | null }) {
     );
 }
 
-// Card width = screen - screen padding (20*2) - card padding (16*2). Computed
+// Chart width = screen - screen padding (space.xl * 2). Computed
 // once from Dimensions; this app doesn't support rotation.
-const TREND_W = Dimensions.get('window').width - 40 - 32;
+const TREND_W = Dimensions.get('window').width - space.xl * 2;
 const TREND_H = 140;
 // Insets so peaks/markers and the end points get room instead of touching the edges.
 const TREND_PAD_TOP = 14;
@@ -578,7 +573,7 @@ function TrendLine({ buckets, granularity, max }: { buckets: TrendBucket[]; gran
     const scrollRef = useRef<ScrollView>(null);
 
     const n = buckets.length;
-    // Fill the card when points are few; drop to a min spacing (overflow → scroll) when many.
+    // Fill the width when points are few; drop to a min spacing (overflow -> scroll) when many.
     const fitSpacing = n > 1 ? TREND_PLOT_W / (n - 1) : 0;
     const spacing = Math.max(TREND_MIN_SPACING, fitSpacing);
     const chartW = Math.max(TREND_W, TREND_PAD_X * 2 + (n - 1) * spacing);
@@ -646,10 +641,7 @@ function BreakdownBar({ label, seconds, max, onPress }: { label: string; seconds
         <View style={styles.breakdown}>
             <View style={styles.breakdownHeader}>
                 <Text style={styles.breakdownLabel} numberOfLines={1}>{label}</Text>
-                <View style={styles.breakdownRight}>
-                    <Text style={styles.breakdownValue}>{formatHoursShort(seconds)}</Text>
-                    {onPress && <Text style={styles.chevron}>›</Text>}
-                </View>
+                <Text style={styles.breakdownValue}>{formatHoursShort(seconds)}</Text>
             </View>
             <View style={styles.breakdownTrack}>
                 <View style={[styles.breakdownFill, { width: `${widthPct}%` }]} />
@@ -657,26 +649,6 @@ function BreakdownBar({ label, seconds, max, onPress }: { label: string; seconds
         </View>
     );
     return onPress ? <TouchableOpacity activeOpacity={0.7} onPress={onPress}>{body}</TouchableOpacity> : body;
-}
-
-// Thick colored bar with the tag name set on the fill. Short fills leave the name
-// over the dark track, so the text carries a dark halo to stay legible either way.
-function TagBar({ label, seconds, max, color, onPress }: { label: string; seconds: number; max: number; color: string; onPress?: () => void }) {
-    // Floor at a sliver so a tiny tag still shows a colored stub under its name.
-    const widthPct = max > 0 ? Math.max((seconds / max) * 100, 8) : 0;
-    const body = (
-        <View style={styles.tagTrack}>
-            <View style={[styles.tagFill, { width: `${widthPct}%`, backgroundColor: color }]} />
-            <View style={styles.tagOverlay}>
-                <Text style={styles.tagLabel} numberOfLines={1}>{label}</Text>
-                <View style={styles.tagRight}>
-                    <Text style={styles.tagValue}>{formatHoursShort(seconds)}</Text>
-                    {onPress && <Text style={styles.tagChevron}>›</Text>}
-                </View>
-            </View>
-        </View>
-    );
-    return onPress ? <TouchableOpacity activeOpacity={0.8} onPress={onPress}>{body}</TouchableOpacity> : body;
 }
 
 function ShowMoreToggle({ expanded, onPress }: { expanded: boolean; onPress: () => void }) {
@@ -771,51 +743,44 @@ const styles = StyleSheet.create({
     },
 
     heatmap: {
-        backgroundColor: colors.bg2,
-        borderWidth: 1, borderColor: colors.borderBright,
-        borderRadius: 4,
-        padding: 10,
+        paddingBottom: space.md,
+        borderBottomWidth: 1,
+        borderBottomColor: colors.border,
     },
     heatReadout: {
         flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline',
         marginBottom: 12,
     },
     heatReadoutSlot: {
-        flex: 1, fontFamily: displayFont.bold, fontSize: 12, letterSpacing: 1,
+        flex: 1, fontFamily: displayFont.bold, fontSize: fs.xs, letterSpacing: 0,
         color: colors.text2,
     },
     heatReadoutValue: {
-        fontFamily: displayFont.bold, fontSize: 16, letterSpacing: -0.3,
-        color: colors.orange, marginLeft: 8,
+        fontFamily: displayFont.bold, fontSize: fs.lg, letterSpacing: -0.3,
+        color: colors.orange, marginLeft: space.sm,
     },
     heatHeaderRow: { flexDirection: 'row', alignItems: 'center', marginBottom: 6 },
-    heatDowSpacer: { width: 26 },
+    heatDowSpacer: { width: 36 },
     heatColIcon: { flex: 1, alignItems: 'center' },
     heatRow: { flexDirection: 'row', alignItems: 'center', marginBottom: 3 },
     heatDow: {
-        width: 26,
-        fontFamily: displayFont.bold, fontSize: 9, letterSpacing: 1,
-        color: colors.text3,
+        width: 36,
+        fontFamily: displayFont.bold, fontSize: fs.xs, letterSpacing: capsLetterSpacing(fs.xs),
+        color: colors.text2,
     },
     heatCells: { flex: 1, flexDirection: 'row', gap: 3 },
     heatCell: { flex: 1, height: 28, borderRadius: 2 },
     heatCellSelected: { borderWidth: 1.5, borderColor: 'rgba(255, 255, 255, 0.9)' },
 
-    trend: {
-        backgroundColor: colors.bg2,
-        borderWidth: 1, borderColor: colors.borderBright,
-        borderRadius: 4,
-        padding: 16,
-    },
     trendReadout: {
         flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline',
         marginBottom: 8,
     },
     trendReadoutDate: {
-        fontFamily: displayFont.bold, fontSize: 12, letterSpacing: 1, color: colors.text2,
+        fontFamily: displayFont.bold, fontSize: fs.xs, letterSpacing: 0, color: colors.text2,
     },
     trendReadoutValue: {
-        fontFamily: displayFont.bold, fontSize: 16, letterSpacing: -0.3, color: colors.orange,
+        fontFamily: displayFont.bold, fontSize: fs.lg, letterSpacing: -0.3, color: colors.orange,
     },
 
     row: {
@@ -830,7 +795,7 @@ const styles = StyleSheet.create({
     },
     rank: {
         width: 22, marginRight: space.sm,
-        fontFamily: displayFont.bold, fontSize: fs.xs, letterSpacing: 1,
+        fontFamily: displayFont.bold, fontSize: fs.xs, letterSpacing: 0,
         color: colors.text2,
     },
     gameCover: {
@@ -842,7 +807,7 @@ const styles = StyleSheet.create({
 
     companyMain: { flex: 1 },
     companyMeta: {
-        fontFamily: bodyFont.regular, fontSize: 12, color: colors.text3,
+        fontFamily: bodyFont.regular, fontSize: fs.xs, color: colors.text2,
         marginTop: 2,
     },
 
@@ -852,39 +817,16 @@ const styles = StyleSheet.create({
         alignItems: 'baseline', marginBottom: 4,
     },
     breakdownLabel: {
-        flex: 1, fontFamily: bodyFont.medium, fontSize: 14, color: colors.text,
+        flex: 1, fontFamily: bodyFont.medium, fontSize: fs.md, color: colors.text,
     },
     breakdownValue: {
-        fontFamily: bodyFont.medium, fontSize: 13, color: colors.text2,
-        marginLeft: 8,
+        fontFamily: bodyFont.medium, fontSize: fs.sm, color: colors.text2,
+        marginLeft: space.sm,
     },
     breakdownTrack: {
         height: 4, backgroundColor: colors.bg3, borderRadius: 2, overflow: 'hidden',
     },
     breakdownFill: { height: '100%', backgroundColor: colors.orange },
-    breakdownRight: { flexDirection: 'row', alignItems: 'baseline', gap: 6 },
-    chevron: { fontFamily: displayFont.bold, fontSize: 14, color: colors.text3 },
-
-    tagTrack: {
-        height: 30, marginBottom: 8, borderRadius: 2,
-        backgroundColor: colors.bg3, overflow: 'hidden', justifyContent: 'center',
-    },
-    tagFill: { ...StyleSheet.absoluteFill, right: undefined, borderRadius: 2 },
-    tagOverlay: {
-        flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
-        paddingHorizontal: 10,
-    },
-    tagLabel: {
-        flex: 1, fontFamily: displayFont.bold, fontSize: 13, letterSpacing: 1,
-        color: '#fff', textTransform: 'uppercase',
-        textShadowColor: 'rgba(0,0,0,0.9)', textShadowOffset: { width: 0, height: 0 }, textShadowRadius: 3,
-    },
-    tagValue: {
-        fontFamily: bodyFont.medium, fontSize: 12, color: '#fff',
-        textShadowColor: 'rgba(0,0,0,0.9)', textShadowOffset: { width: 0, height: 0 }, textShadowRadius: 3,
-    },
-    tagRight: { flexDirection: 'row', alignItems: 'center', gap: 6, marginLeft: 8 },
-    tagChevron: { fontFamily: displayFont.bold, fontSize: 15, color: '#fff', opacity: 0.85 },
 
     empty: { fontFamily: bodyFont.regular, fontSize: fs.md, color: colors.text2, marginTop: space.sm },
     errorWrap: { marginTop: 16 },
