@@ -1,6 +1,6 @@
 import React from 'react';
 import { StyleSheet } from 'react-native';
-import { render, waitFor, fireEvent } from '@testing-library/react-native';
+import { render, waitFor, fireEvent, act } from '@testing-library/react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import DashboardScreen from '../DashboardScreen';
@@ -148,6 +148,30 @@ test('stays undetermined while recents are still loading', async () => {
 
   await waitFor(() => expect(getDashboardSummary).toHaveBeenCalled());
   // recents still hold their `initialData: []`, which must NOT be read as empty
+  expect(useEmptyAccountStore.getState().isEmpty).toBeNull();
+  expect(queryByText('PRZYKŁADOWE DANE')).toBeNull();
+});
+
+test('stays undetermined when recents fail with no cached snapshot', async () => {
+  (getDashboardSummary as jest.Mock).mockClear();
+  (listSessions as jest.Mock).mockClear();
+  let inFlight = 0;
+  let calls = 0;
+  (listSessions as jest.Mock).mockImplementation(() => {
+    calls += 1;
+    inFlight += 1;
+    return Promise.reject(new Error('net')).finally(() => { inFlight -= 1; });
+  });
+
+  const { queryByText, getByTestId } = await renderScreen();
+
+  await waitFor(() => expect(getDashboardSummary).toHaveBeenCalled());
+  await waitFor(() => expect(calls).toBeGreaterThan(0));
+  await waitFor(() => expect(getByTestId('dashboardScroll')).toBeTruthy());
+  await waitFor(() => expect(inFlight).toBe(0));
+  await act(async () => { await Promise.resolve(); });
+  await waitFor(() => expect(inFlight).toBe(0));
+
   expect(useEmptyAccountStore.getState().isEmpty).toBeNull();
   expect(queryByText('PRZYKŁADOWE DANE')).toBeNull();
 });

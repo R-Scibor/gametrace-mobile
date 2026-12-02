@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { View, Text, ScrollView, TouchableOpacity, StyleSheet, RefreshControl, Linking, useWindowDimensions } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useNavigation, CompositeNavigationProp } from '@react-navigation/native';
@@ -57,7 +57,7 @@ export default function DashboardScreen() {
     const { data, loading, error, isStale, lastSyncTime, refresh } = useDashboard();
     const {
         data: recents, loading: recentsLoading, isStale: recentsStale,
-        lastSyncTime: recentsLastSync, refresh: refreshRecents,
+        lastSyncTime: recentsLastSync, error: recentsError, refresh: refreshRecents,
     } = useRecentSessions(data?.active_session?.id ?? null);
     const [refreshing, setRefreshing] = useState(false);
     // Measure the viewport and the list's top edge, never the list itself: a flex:1
@@ -76,13 +76,25 @@ export default function DashboardScreen() {
     const isEmpty = useEmptyAccountStore((s) => s.isEmpty);
     const [sampleDismissed, setSampleDismissed] = useState(false);
 
-    // Publish only once BOTH inputs have settled. Gating on the dashboard alone
-    // would publish `true` while recents still hold their `initialData: []`, then
-    // flip to `false` when the real list lands.
+    // Publish only once BOTH inputs have real snapshots. Gating on
+    // recentsLoading alone would publish `true` when recents hold `initialData: []`
+    // after a failed first fetch (recentsLastSync stays null). A stale snapshot
+    // (isStale with recentsLastSync set) is still a valid snapshot.
     useEffect(() => {
-        if (loading || !data || recentsLoading) return;
+        if (loading || !data || recentsLoading || recentsLastSync == null || recentsError) return;
         setIsEmpty(!data.active_session && !recents.some((s) => s.status === 'COMPLETED'));
-    }, [loading, data, recentsLoading, recents, setIsEmpty]);
+    }, [loading, data, recentsLoading, recentsLastSync, recentsError, recents, setIsEmpty]);
+
+    // When a dashboard poll lands while recents still lack a snapshot (e.g.
+    // after an offline first load), retry recents once per dashboard sync.
+    const prevDashboardSyncRef = useRef<number | null>(null);
+    useEffect(() => {
+        if (lastSyncTime == null || lastSyncTime === prevDashboardSyncRef.current) return;
+        prevDashboardSyncRef.current = lastSyncTime;
+        if (recentsLastSync == null && !recentsLoading) {
+            void refreshRecents();
+        }
+    }, [lastSyncTime, recentsLastSync, recentsLoading, refreshRecents]);
 
     // The card also covers ERROR-only accounts, which still need guidance.
     const showGetStarted = isEmpty === true;

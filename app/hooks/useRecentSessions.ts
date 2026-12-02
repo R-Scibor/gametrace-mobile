@@ -13,7 +13,7 @@ export const useRecentSessions = (activeSessionId: number | null | undefined) =>
     const markFresh = useSessionsStore((s) => s.markFresh);
     const prevActiveIdRef = useRef<number | null | undefined>(activeSessionId);
 
-    const { data, isLoading, isStale, lastSyncTime, refetch } = useCachedFetch<Session[]>(
+    const { data, isLoading, isStale, lastSyncTime, error, refetch } = useCachedFetch<Session[]>(
         'recent-sessions',
         () => listSessions({ status: ['COMPLETED', 'ERROR'], limit: RECENT_LIMIT }),
         { initialData: EMPTY_SESSIONS, onSuccess: markFresh },
@@ -39,5 +39,5 @@ export const useRecentSessions = (activeSessionId: number | null | undefined) =>
         if (stale) refetch();
     }, [stale, refetch]);
 
-    return { data: data ?? EMPTY_SESSIONS, loading: isLoading, isStale, lastSyncTime, refresh: refetch };
+    return { data: data ?? EMPTY_SESSIONS, loading: isLoading, isStale, lastSyncTime, error, refresh: refetch };
 };

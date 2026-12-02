@@ -72,11 +72,13 @@ test('a failure after a successful sync keeps the data and flags stale', async (
   expect(result.current.isStale).toBe(true);
 });
 
-test('a failure with no snapshot leaves data as an empty array (errors swallowed)', async () => {
+test('a failure with no snapshot leaves data as an empty array and exposes error with null lastSyncTime', async () => {
   (listSessions as jest.Mock).mockRejectedValue(new Error('net'));
 
   const { result } = await renderHook(() => useRecentSessions(null));
 
   await waitFor(() => expect(result.current.loading).toBe(false));
   expect(result.current.data).toEqual([]);
+  expect(result.current.lastSyncTime).toBeNull();
+  expect(result.current.error).toBeTruthy();
 });
