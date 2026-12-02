@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback } from 'react';
-import { View, Text, FlatList, TouchableOpacity, StyleSheet, TextInput, RefreshControl, useWindowDimensions } from 'react-native';
+import { View, Text, Animated, FlatList, TouchableOpacity, StyleSheet, TextInput, RefreshControl, useWindowDimensions } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useNavigation, useFocusEffect, useRoute, RouteProp, CompositeNavigationProp } from '@react-navigation/native';
 import { BottomTabNavigationProp } from '@react-navigation/bottom-tabs';
@@ -9,7 +9,10 @@ import { getGames } from '../api/games';
 import { Game, GameListResponse, GameSort, LibraryFilter, SortOrder } from '../types/api';
 import { LibraryStackParamList, TabParamList, RootStackParamList } from '../navigation/types';
 import { useGamesStore } from '../store/gamesStore';
-import { common } from '../theme/styles';
+import { common, refreshColors } from '../theme/styles';
+import FadeChip from '../components/FadeChip';
+import PressableScale from '../components/PressableScale';
+import { useFade } from '../hooks/useFade';
 import { colors } from '../theme/colors';
 import { displayFont, bodyFont } from '../theme/fonts';
 import { fs, capsLetterSpacing, space, radius } from '../theme/typography';
@@ -274,21 +277,18 @@ export default function LibraryScreen() {
                     const active = sort === key;
                     const label = t(`sort.${key}`);
                     return (
-                        <TouchableOpacity
+                        <FadeChip
                             key={key}
-                            style={[styles.sortPill, active && styles.sortPillActive]}
+                            style={styles.sortPill}
+                            textStyle={styles.sortPillText}
+                            active={active}
+                            label={label}
                             onPress={() => handleSortPress(key)}
-                            activeOpacity={0.85}
-                            accessibilityState={{ selected: active }}
                             accessibilityLabel={active ? `${label} ${t(`order.${effectiveOrder}`)}` : label}
-                        >
-                            <Text style={[styles.sortPillText, active && styles.sortPillTextActive]}>
-                                {label}
-                            </Text>
-                            {active && (
+                            trailing={active ? (
                                 <SortChevronIcon size={12} color={colors.orange} direction={effectiveOrder} />
-                            )}
-                        </TouchableOpacity>
+                            ) : undefined}
+                        />
                     );
                 })}
             </View>
@@ -332,8 +332,7 @@ export default function LibraryScreen() {
                     const needsReview = item.enrichment_status === 'NEEDS_REVIEW' && item.is_accepted !== true && !item.is_ignored;
                     const { playtime, lastPlayed } = formatGameMeta(item);
                     return (
-                        <TouchableOpacity
-                            activeOpacity={0.85}
+                        <PressableScale
                             disabled={preview}
                             style={[styles.cell, item.is_ignored && styles.cellIgnored]}
                             onPress={() => navigation.navigate('GameDetail', {
@@ -372,7 +371,7 @@ export default function LibraryScreen() {
                                     <Text style={styles.cellMetaText}>{lastPlayed}</Text>
                                 )}
                             </View>
-                        </TouchableOpacity>
+                        </PressableScale>
                     );
                 }}
                 onEndReached={loadMore}
@@ -381,8 +380,7 @@ export default function LibraryScreen() {
                     <RefreshControl
                         refreshing={refreshing}
                         onRefresh={onRefresh}
-                        tintColor={colors.orange}
-                        colors={[colors.orange]}
+                        {...refreshColors}
                     />
                 }
             />
@@ -391,10 +389,21 @@ export default function LibraryScreen() {
 }
 
 function TabButton({ label, active, onPress }: { label: string; active: boolean; onPress: () => void }) {
+    const progress = useFade(active);
+    const inactiveOpacity = progress.interpolate({ inputRange: [0, 1], outputRange: [1, 0] });
     return (
-        <TouchableOpacity style={styles.tab} onPress={onPress} activeOpacity={0.7}>
-            <Text style={[styles.tabLabel, active && styles.tabLabelActive]}>{label}</Text>
-            <View style={[styles.tabRule, active && styles.tabRuleActive]} />
+        <TouchableOpacity style={styles.tab} onPress={onPress} activeOpacity={0.7} accessibilityState={{ selected: active }}>
+            <View>
+                <Animated.Text style={[styles.tabLabel, { opacity: inactiveOpacity }]}>{label}</Animated.Text>
+                <Animated.Text
+                    importantForAccessibility="no-hide-descendants"
+                    accessibilityElementsHidden
+                    style={[styles.tabLabel, styles.tabLabelActive, styles.tabLabelOverlay, { opacity: progress }]}
+                >
+                    {label}
+                </Animated.Text>
+            </View>
+            <Animated.View style={[styles.tabRule, styles.tabRuleActive, { opacity: progress }]} />
         </TouchableOpacity>
     );
 }
@@ -432,9 +441,10 @@ const styles = StyleSheet.create({
         fontFamily: displayFont.bold, fontSize: fs.xs, letterSpacing: capsLetterSpacing(fs.xs), color: colors.text2,
     },
     tabLabelActive: { color: colors.orange },
+    tabLabelOverlay: { position: 'absolute', left: 0, right: 0, top: 0, textAlign: 'center' },
     tabRule: {
         position: 'absolute', left: 0, right: 0, bottom: -1,
-        height: 2, backgroundColor: 'transparent',
+        height: 2,
     },
     tabRuleActive: { backgroundColor: colors.orange },
     reviewDescription: {
@@ -468,11 +478,9 @@ const styles = StyleSheet.create({
         borderRadius: radius.md,
         paddingHorizontal: space.md, paddingVertical: 8,
     },
-    sortPillActive: { borderColor: colors.orange },
     sortPillText: {
         fontFamily: displayFont.bold, fontSize: fs.xs, letterSpacing: capsLetterSpacing(fs.xs), color: colors.text2,
     },
-    sortPillTextActive: { color: colors.orange },
     countLine: {
         marginHorizontal: space.xl, marginBottom: space.sm,
         fontFamily: displayFont.regular, fontSize: fs.xs, letterSpacing: capsLetterSpacing(fs.xs), color: colors.text2,

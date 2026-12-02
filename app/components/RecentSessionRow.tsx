@@ -1,6 +1,7 @@
-import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
+import { View, Text, StyleSheet } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import Cover from './Cover';
+import PressableScale from './PressableScale';
 import { Session } from '../types/api';
 import { colors } from '../theme/colors';
 import { displayFont, bodyFont } from '../theme/fonts';
@@ -65,9 +66,9 @@ export default function RecentSessionRow({
     const row = !onPress ? (
         <View testID="recentSessionRow" style={style}>{body}</View>
     ) : (
-        <TouchableOpacity testID="recentSessionRow" onPress={onPress} activeOpacity={0.85} style={style}>
+        <PressableScale testID="recentSessionRow" onPress={onPress} style={style}>
             {body}
-        </TouchableOpacity>
+        </PressableScale>
     );
 
     return (

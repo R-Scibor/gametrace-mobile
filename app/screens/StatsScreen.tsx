@@ -34,6 +34,7 @@ import { colors } from '../theme/colors';
 import { bodyFont, displayFont } from '../theme/fonts';
 import { fs, capsLetterSpacing, radius, space } from '../theme/typography';
 import { common } from '../theme/styles';
+import FadeChip from '../components/FadeChip';
 import ScreenHeader from '../components/ScreenHeader';
 import ErrorBanner from '../components/ErrorBanner';
 import StaleBanner from '../components/StaleBanner';
@@ -189,17 +190,15 @@ export default function StatsScreen() {
                     {PERIODS.map(p => {
                         const active = effectiveDays === p;
                         return (
-                            <TouchableOpacity
+                            <FadeChip
                                 key={p}
-                                style={[styles.pill, active && styles.pillActive]}
+                                style={styles.pill}
+                                textStyle={styles.pillText}
+                                active={active}
+                                label={p === 0 ? t('period.max') : t('period.days', { days: p })}
                                 onPress={() => selectPeriod(p)}
                                 disabled={preview}
-                                activeOpacity={0.85}
-                            >
-                                <Text style={[styles.pillText, active && styles.pillTextActive]}>
-                                    {p === 0 ? t('period.max') : t('period.days', { days: p })}
-                                </Text>
-                            </TouchableOpacity>
+                            />
                         );
                     })}
                 </View>
@@ -363,16 +362,14 @@ export default function StatsScreen() {
                     {ROLES.map(r => {
                         const active = role === r;
                         return (
-                            <TouchableOpacity
+                            <FadeChip
                                 key={r}
-                                style={[styles.pill, active && styles.pillActive]}
+                                style={styles.pill}
+                                textStyle={styles.pillText}
+                                active={active}
+                                label={t(`roles.${r}`)}
                                 onPress={() => setRole(r)}
-                                activeOpacity={0.85}
-                            >
-                                <Text style={[styles.pillText, active && styles.pillTextActive]}>
-                                    {t(`roles.${r}`)}
-                                </Text>
-                            </TouchableOpacity>
+                            />
                         );
                     })}
                 </View>
@@ -682,12 +679,10 @@ const styles = StyleSheet.create({
         paddingVertical: 10,
         alignItems: 'center',
     },
-    pillActive: { borderColor: colors.orange },
     pillText: {
         fontFamily: displayFont.bold, fontSize: fs.xs, letterSpacing: capsLetterSpacing(fs.xs),
         color: colors.text2,
     },
-    pillTextActive: { color: colors.orange },
 
     totalBlock: { flexDirection: 'row' },
     totalRule: { width: 3, backgroundColor: colors.orange },

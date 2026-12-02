@@ -10,6 +10,7 @@ import {
 import type { BottomTabBarProps } from '@react-navigation/bottom-tabs';
 import { colors } from '../theme/colors';
 import { bodyFont } from '../theme/fonts';
+import { motion } from '../theme/motion';
 import {
   TAB_BAR_CONTENT_HEIGHT,
   TAB_ICON_SIZE,
@@ -22,13 +23,8 @@ const ICON_SLOT_HEIGHT = 36;
 const ACTIVE_ICON_SCALE = 1.08;
 const ACTIVE_ICON_OFFSET_Y = -2;
 
-// Quick ~240ms settling time with subtle spring feel and no toy bounce.
-const SPRING_CONFIG = {
-  stiffness: 320,
-  damping: 28,
-  mass: 1,
-  useNativeDriver: true,
-} as const;
+// Quick settling time with subtle spring feel and no toy bounce (shared motion tokens).
+const SPRING_CONFIG = motion.spring;
 
 type TabItemProps = {
   isFocused: boolean;

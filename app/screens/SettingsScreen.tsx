@@ -29,6 +29,7 @@ import { formatAppVersion, updateLabel } from '../utils/appVersion';
 import { colors } from '../theme/colors';
 import { bodyFont, displayFont } from '../theme/fonts';
 import { common } from '../theme/styles';
+import FadeChip from '../components/FadeChip';
 import { fs, capsLetterSpacing, radius, space } from '../theme/typography';
 import ScreenHeader from '../components/ScreenHeader';
 import { ChevronRightIcon } from '../components/icons/UiIcons';
@@ -190,17 +191,15 @@ export default function SettingsScreen() {
                         {(['pl', 'en'] as const).map((lng) => {
                             const selected = activeLanguage === lng;
                             return (
-                                <TouchableOpacity
+                                <FadeChip
                                     key={lng}
-                                    style={[styles.langChip, selected && styles.langChipSelected]}
+                                    style={styles.langChip}
+                                    textStyle={styles.langChipText}
+                                    active={selected}
+                                    label={tc(`language.${lng}`)}
                                     onPress={() => selectLanguage(lng)}
                                     disabled={languagePending}
-                                    activeOpacity={0.8}
-                                >
-                                    <Text style={[styles.langChipText, selected && styles.langChipTextSelected]}>
-                                        {tc(`language.${lng}`)}
-                                    </Text>
-                                </TouchableOpacity>
+                                />
                             );
                         })}
                     </View>
@@ -439,12 +438,10 @@ const styles = StyleSheet.create({
         borderWidth: 1, borderColor: colors.borderBright, borderRadius: radius.md,
         paddingHorizontal: space.md, paddingVertical: 8,
     },
-    langChipSelected: { borderColor: colors.orange },
     langChipText: {
         fontFamily: displayFont.bold, fontSize: fs.xs, letterSpacing: capsLetterSpacing(fs.xs),
         color: colors.text2,
     },
-    langChipTextSelected: { color: colors.orange },
 
     statusValue: { fontFamily: bodyFont.medium, fontSize: fs.md, color: colors.text },
 

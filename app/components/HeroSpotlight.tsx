@@ -1,5 +1,6 @@
-import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
+import { View, Text, StyleSheet } from 'react-native';
 import { useTranslation } from 'react-i18next';
+import PressableScale from './PressableScale';
 import Cover from './Cover';
 import { GameStats, Session } from '../types/api';
 import { colors } from '../theme/colors';
@@ -37,7 +38,7 @@ export default function HeroSpotlight({ session, stats, onPress, disabled, heigh
         : null;
 
     return (
-        <TouchableOpacity activeOpacity={0.85} onPress={onPress} disabled={disabled} style={styles.card}>
+        <PressableScale onPress={onPress} disabled={disabled} style={styles.card}>
             <View style={[styles.row, { height }]}>
                 <View style={styles.coverWrap}>
                     <Cover
@@ -71,7 +72,7 @@ export default function HeroSpotlight({ session, stats, onPress, disabled, heigh
                     </View>
                 </View>
             </View>
-        </TouchableOpacity>
+        </PressableScale>
     );
 }
 
