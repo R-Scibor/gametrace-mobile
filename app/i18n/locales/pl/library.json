@@ -3,8 +3,10 @@
   "gameCount": "{{count}} GIER",
   "tabs": {
     "mine": "MOJE GRY",
+    "review": "SPRAWDŹ",
     "other": "INNE"
   },
+  "reviewDescription": "Te gry zostały dopasowane automatycznie. Ich czas gry wlicza się do statystyk po zaakceptowaniu.",
   "searchPlaceholder": "Szukaj gry...",
   "filter": {
     "clearAria": "Wyczyść filtr",
@@ -19,9 +21,17 @@
     "playtime": "CZAS GRY",
     "last_played": "OSTATNIO GRANE"
   },
+  "order": {
+    "asc": "rosnąco",
+    "desc": "malejąco"
+  },
   "empty": {
+    "review": "Żadna gra nie czeka na sprawdzenie.",
     "other": "Brak gier poza biblioteką",
     "default": "Brak gier do wyświetlenia"
+  },
+  "card": {
+    "needsReviewAria": "Do sprawdzenia"
   },
   "hidden": "UKRYTE",
   "select": {

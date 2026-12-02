@@ -3,8 +3,10 @@
   "gameCount": "{{count}} GAMES",
   "tabs": {
     "mine": "MY GAMES",
+    "review": "REVIEW",
     "other": "OTHER"
   },
+  "reviewDescription": "These games were matched automatically. Their playtime counts in your stats once you accept them.",
   "searchPlaceholder": "Search game...",
   "filter": {
     "clearAria": "Clear filter",
@@ -19,9 +21,17 @@
     "playtime": "PLAYTIME",
     "last_played": "LAST PLAYED"
   },
+  "order": {
+    "asc": "ascending",
+    "desc": "descending"
+  },
   "empty": {
+    "review": "No games need review.",
     "other": "No games outside your library",
     "default": "No games to display"
+  },
+  "card": {
+    "needsReviewAria": "Needs review"
   },
   "hidden": "HIDDEN",
   "select": {

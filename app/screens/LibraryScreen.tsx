@@ -6,25 +6,28 @@ import { BottomTabNavigationProp } from '@react-navigation/bottom-tabs';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useTranslation } from 'react-i18next';
 import { getGames } from '../api/games';
-import { Game, GameListResponse, GameSort, LibraryFilter } from '../types/api';
+import { Game, GameListResponse, GameSort, LibraryFilter, SortOrder } from '../types/api';
 import { TabParamList, RootStackParamList } from '../navigation/types';
 import { useGamesStore } from '../store/gamesStore';
 import { colors } from '../theme/colors';
 import { displayFont, bodyFont } from '../theme/fonts';
+import { fs, capsLetterSpacing, space, radius } from '../theme/typography';
 import Cover from '../components/Cover';
 import ErrorBanner from '../components/ErrorBanner';
 import { useCachedFetch } from '../hooks/useCachedFetch';
 import StaleBanner from '../components/StaleBanner';
 import SamplePreviewBanner from '../components/SamplePreviewBanner';
+import { CloseIcon, ReviewIcon, SortChevronIcon } from '../components/icons/UiIcons';
 import { useEmptyAccountStore } from '../store/emptyAccountStore';
 import { SAMPLE_GAMES } from '../utils/sampleData';
+import { getDefaultSortOrder, LibraryTab, tabQuery, toggleOrder } from '../utils/librarySort';
+import { formatGameMeta } from '../utils/libraryMeta';
 
 const PAGE_SIZE = 20;
 const EMPTY_PAGE: GameListResponse = { total: 0, items: [] };
 const SORT_KEYS: GameSort[] = ['name', 'playtime', 'last_played'];
 const GRID_PADDING = 14;
 const CELL_MARGIN = 6;
-const CELL_PADDING = 6;
 const TARGET_CELL_WIDTH = 190; // desired outer cell width; column count derived from it
 
 // Pure grid math: derive column count + cover size from the live window width so
@@ -33,12 +36,10 @@ export function computeGrid(width: number) {
     const available = width - GRID_PADDING * 2;
     const columns = Math.max(2, Math.floor(available / TARGET_CELL_WIDTH));
     const cellOuter = available / columns;
-    const cellWidth = cellOuter - (CELL_MARGIN + CELL_PADDING) * 2;
+    const cellWidth = cellOuter - CELL_MARGIN * 2;
     const cellHeight = Math.round(cellWidth * 362 / 264); // IGDB cover aspect
     return { columns, cellWidth, cellHeight };
 }
-
-type Tab = 'all' | 'other';
 
 type LibraryNavigationProp = CompositeNavigationProp<
     BottomTabNavigationProp<TabParamList, 'Library'>,
@@ -51,13 +52,14 @@ export default function LibraryScreen() {
     const { t } = useTranslation('library');
     const { width } = useWindowDimensions();
     const grid = computeGrid(width);
-    const [activeTab, setActiveTab] = useState<Tab>('all');
+    const [activeTab, setActiveTab] = useState<LibraryTab>('all');
     const [games, setGames] = useState<Game[]>([]);
     const [total, setTotal] = useState(0);
     const [refreshing, setRefreshing] = useState(false);
     const [query, setQuery] = useState('');
     const [debouncedQuery, setDebouncedQuery] = useState('');
     const [sort, setSort] = useState<GameSort>('name');
+    const [order, setOrder] = useState<SortOrder | null>(null);
     const [filter, setFilter] = useState<LibraryFilter | null>(null);
     const [loadingMore, setLoadingMore] = useState(false);
     const [paginationError, setPaginationError] = useState(false);
@@ -67,26 +69,34 @@ export default function LibraryScreen() {
     const gamesStale = useGamesStore((s) => s.stale);
     const markGamesFresh = useGamesStore((s) => s.markFresh);
 
-    // "Inne" = everything not in the main library (ignored + unaccepted NEEDS_REVIEW stubs)
-    const inLibrary = activeTab === 'all' ? undefined : false;
+    const effectiveOrder = order ?? getDefaultSortOrder(sort);
+    const tabFilter = tabQuery(activeTab);
     const hasMore = games.length < total;
 
     // Debounce the search box before hitting the server
     useEffect(() => {
-        const t = setTimeout(() => setDebouncedQuery(query.trim()), 300);
-        return () => clearTimeout(t);
+        const timer = setTimeout(() => setDebouncedQuery(query.trim()), 300);
+        return () => clearTimeout(timer);
     }, [query]);
 
     // Every input that changes the response is in the key; user text is escaped
     // so a q containing "&"/"=" can't collide with another combination.
-    const feature = `library:tab=${activeTab}&sort=${sort}&q=${encodeURIComponent(debouncedQuery)}&filter=${filter ? encodeURIComponent(`${filter.type}:${filter.value}`) : ''}`;
+    const feature = `library:tab=${activeTab}&sort=${sort}&order=${order ?? ''}&q=${encodeURIComponent(debouncedQuery)}&filter=${filter ? encodeURIComponent(`${filter.type}:${filter.value}`) : ''}`;
 
     const {
         data: page0Data, isLoading: page0Loading, isStale: page0Stale,
         lastSyncTime: page0SyncTime, error: page0Error, refetch: refetchPage0,
     } = useCachedFetch<GameListResponse>(
         feature,
-        () => getGames({ skip: 0, limit: PAGE_SIZE, q: debouncedQuery || undefined, inLibrary, sort, filter: filter ?? undefined }),
+        () => getGames({
+            skip: 0,
+            limit: PAGE_SIZE,
+            q: debouncedQuery || undefined,
+            ...tabFilter,
+            sort,
+            ...(order != null ? { order } : {}),
+            filter: filter ?? undefined,
+        }),
         { initialData: EMPTY_PAGE, onSuccess: markGamesFresh },
     );
 
@@ -129,6 +139,7 @@ export default function LibraryScreen() {
             if (incoming) {
                 setFilter(incoming);
                 setSort('playtime');
+                setOrder(null);
                 navigation.setParams({ filter: undefined });
             }
         }, [route.params?.filter, navigation])
@@ -144,11 +155,28 @@ export default function LibraryScreen() {
         }, [])
     );
 
+    const handleSortPress = (key: GameSort) => {
+        if (key === sort) {
+            setOrder(toggleOrder(effectiveOrder));
+        } else {
+            setSort(key);
+            setOrder(null);
+        }
+    };
+
     const loadMore = async () => {
         if (loadingMore || page0Loading || !hasMore) return;
         setLoadingMore(true);
         try {
-            const res = await getGames({ skip: games.length, limit: PAGE_SIZE, q: debouncedQuery || undefined, inLibrary, sort, filter: filter ?? undefined });
+            const res = await getGames({
+                skip: games.length,
+                limit: PAGE_SIZE,
+                q: debouncedQuery || undefined,
+                ...tabFilter,
+                sort,
+                ...(order != null ? { order } : {}),
+                filter: filter ?? undefined,
+            });
             setGames(prev => [...prev, ...res.items]);
             setTotal(res.total);
             setPaginationError(false);
@@ -164,6 +192,12 @@ export default function LibraryScreen() {
         setRefreshing(false);
     };
 
+    const emptyMessage = activeTab === 'review'
+        ? t('empty.review')
+        : activeTab === 'other'
+            ? t('empty.other')
+            : t('empty.default');
+
     return (
         <SafeAreaView style={styles.safe} edges={['top']}>
             {/* Header */}
@@ -172,9 +206,7 @@ export default function LibraryScreen() {
                     <Text style={styles.eyebrow}>GAMETRACE</Text>
                     <Text style={styles.title}>{t('title')}</Text>
                 </View>
-                <Text style={styles.headerCount}>
-                    {t('gameCount', { count: preview ? SAMPLE_GAMES.length : total })}
-                </Text>
+                <View style={styles.headerAccent} />
             </View>
 
             {/* Tabs */}
@@ -185,11 +217,20 @@ export default function LibraryScreen() {
                     onPress={() => setActiveTab('all')}
                 />
                 <TabButton
+                    label={t('tabs.review')}
+                    active={activeTab === 'review'}
+                    onPress={() => setActiveTab('review')}
+                />
+                <TabButton
                     label={t('tabs.other')}
                     active={activeTab === 'other'}
                     onPress={() => setActiveTab('other')}
                 />
             </View>
+
+            {activeTab === 'review' && (
+                <Text style={styles.reviewDescription}>{t('reviewDescription')}</Text>
+            )}
 
             {/* Search */}
             <View style={styles.searchWrap}>
@@ -197,7 +238,7 @@ export default function LibraryScreen() {
                 <TextInput
                     style={styles.search}
                     placeholder={t('searchPlaceholder')}
-                    placeholderTextColor={colors.text3}
+                    placeholderTextColor={colors.text2}
                     value={query}
                     onChangeText={setQuery}
                     autoCapitalize="none"
@@ -212,7 +253,7 @@ export default function LibraryScreen() {
                             {t(`filter.${filter.type}`)}: {filter.value}
                         </Text>
                         <TouchableOpacity onPress={() => setFilter(null)} hitSlop={8} accessibilityLabel={t('filter.clearAria')}>
-                            <Text style={styles.chipClear}>✕</Text>
+                            <CloseIcon size={14} color={colors.buttonTextOnOrange} />
                         </TouchableOpacity>
                     </View>
                 </View>
@@ -222,20 +263,30 @@ export default function LibraryScreen() {
             <View style={styles.sortRow}>
                 {SORT_KEYS.map((key) => {
                     const active = sort === key;
+                    const label = t(`sort.${key}`);
                     return (
                         <TouchableOpacity
                             key={key}
                             style={[styles.sortPill, active && styles.sortPillActive]}
-                            onPress={() => setSort(key)}
+                            onPress={() => handleSortPress(key)}
                             activeOpacity={0.85}
+                            accessibilityState={{ selected: active }}
+                            accessibilityLabel={active ? `${label} ${t(`order.${effectiveOrder}`)}` : label}
                         >
                             <Text style={[styles.sortPillText, active && styles.sortPillTextActive]}>
-                                {t(`sort.${key}`)}
+                                {label}
                             </Text>
+                            {active && (
+                                <SortChevronIcon size={12} color={colors.orange} direction={effectiveOrder} />
+                            )}
                         </TouchableOpacity>
                     );
                 })}
             </View>
+
+            <Text style={styles.countLine}>
+                {t('gameCount', { count: preview ? SAMPLE_GAMES.length : total })}
+            </Text>
 
             {!preview && page0Stale && page0SyncTime != null && (
                 <View style={styles.errorWrap}>
@@ -265,18 +316,17 @@ export default function LibraryScreen() {
                 columnWrapperStyle={styles.gridRow}
                 ListEmptyComponent={
                     !page0Loading ? (
-                        <Text style={styles.emptyText}>
-                            {activeTab === 'other' ? t('empty.other') : t('empty.default')}
-                        </Text>
+                        <Text style={styles.emptyText}>{emptyMessage}</Text>
                     ) : null
                 }
                 renderItem={({ item }) => {
                     const needsReview = item.enrichment_status === 'NEEDS_REVIEW' && item.is_accepted !== true && !item.is_ignored;
+                    const { playtime, lastPlayed } = formatGameMeta(item);
                     return (
                         <TouchableOpacity
                             activeOpacity={0.85}
                             disabled={preview}
-                            style={[styles.cell, needsReview && styles.cellReview, item.is_ignored && styles.cellIgnored]}
+                            style={[styles.cell, item.is_ignored && styles.cellIgnored]}
                             onPress={() => navigation.navigate('GameDetail', {
                                 gameId: item.id,
                                 gameName: item.primary_name,
@@ -294,8 +344,8 @@ export default function LibraryScreen() {
                                     placeholderChar={item.primary_name[0]}
                                 />
                                 {needsReview && (
-                                    <View style={styles.reviewBadge}>
-                                        <Text style={styles.reviewBadgeText}>⚠</Text>
+                                    <View style={styles.reviewBadge} accessibilityLabel={t('card.needsReviewAria')}>
+                                        <ReviewIcon size={14} color={colors.warn} />
                                     </View>
                                 )}
                                 {item.is_ignored && (
@@ -304,7 +354,15 @@ export default function LibraryScreen() {
                                     </View>
                                 )}
                             </View>
-                            <Text style={[styles.cellName, { width: grid.cellWidth }]} numberOfLines={2}>{item.primary_name}</Text>
+                            <Text style={[styles.cellName, { width: grid.cellWidth }]} numberOfLines={1}>
+                                {item.primary_name}
+                            </Text>
+                            <View style={[styles.cellMetaRow, { width: grid.cellWidth }]}>
+                                <Text style={styles.cellMetaText}>{playtime}</Text>
+                                {lastPlayed != null && (
+                                    <Text style={styles.cellMetaText}>{lastPlayed}</Text>
+                                )}
+                            </View>
                         </TouchableOpacity>
                     );
                 }}
@@ -335,128 +393,136 @@ function TabButton({ label, active, onPress }: { label: string; active: boolean;
 const styles = StyleSheet.create({
     safe: { flex: 1, backgroundColor: colors.bg },
 
+    // Header
     header: {
-        paddingHorizontal: 20, paddingTop: 0, paddingBottom: 12,
+        marginHorizontal: space.xl, paddingTop: 0, paddingBottom: space.md, marginBottom: space.md,
         flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-end',
+        borderBottomWidth: 1, borderBottomColor: colors.border,
+    },
+    headerAccent: {
+        position: 'absolute', left: 0, bottom: -1, width: 64, height: 1,
+        backgroundColor: colors.orange,
     },
     eyebrow: {
-        fontFamily: displayFont.bold, fontSize: 11, letterSpacing: 3,
-        color: colors.orange, marginBottom: 4,
+        fontFamily: displayFont.bold, fontSize: fs.xs, letterSpacing: capsLetterSpacing(fs.xs),
+        color: colors.orange, marginBottom: space.xs,
     },
     title: {
-        fontFamily: displayFont.bold, fontSize: 22, letterSpacing: -0.5, color: colors.text,
-    },
-    headerCount: {
-        fontFamily: displayFont.regular, fontSize: 11, letterSpacing: 1, color: colors.text3,
+        fontFamily: displayFont.bold, fontSize: fs.xl, letterSpacing: -0.5, color: colors.text,
     },
 
     // Tabs
     tabs: {
         flexDirection: 'row',
-        paddingHorizontal: 20,
-        gap: 20,
+        paddingHorizontal: space.xl,
+        gap: space.xl,
         borderBottomWidth: 1, borderBottomColor: colors.border,
     },
     tab: { flex: 1, paddingVertical: 10, alignItems: 'center' },
     tabLabel: {
-        fontFamily: displayFont.bold, fontSize: 11, letterSpacing: 2, color: colors.text3,
+        fontFamily: displayFont.bold, fontSize: fs.xs, letterSpacing: capsLetterSpacing(fs.xs), color: colors.text2,
     },
-    tabLabelActive: { color: colors.text },
+    tabLabelActive: { color: colors.orange },
     tabRule: {
         position: 'absolute', left: 0, right: 0, bottom: -1,
         height: 2, backgroundColor: 'transparent',
     },
     tabRuleActive: { backgroundColor: colors.orange },
+    reviewDescription: {
+        marginHorizontal: space.xl, marginTop: space.md,
+        fontFamily: bodyFont.regular, fontSize: fs.xs, color: colors.text2,
+    },
 
     // Search
     searchWrap: {
         flexDirection: 'row',
-        marginHorizontal: 20, marginTop: 12, marginBottom: 8,
+        marginHorizontal: space.xl, marginTop: space.md, marginBottom: space.sm,
         backgroundColor: colors.bg3,
         borderWidth: 1, borderColor: colors.borderBright,
-        borderRadius: 2, overflow: 'hidden',
+        borderRadius: radius.sm, overflow: 'hidden',
     },
     orangeBar: { width: 2, backgroundColor: colors.orange },
     search: {
-        flex: 1, paddingHorizontal: 12, paddingVertical: 10,
-        fontFamily: bodyFont.regular, fontSize: 14, color: colors.text,
+        flex: 1, paddingHorizontal: space.md, paddingVertical: 10,
+        fontFamily: bodyFont.regular, fontSize: fs.md, color: colors.text,
     },
 
     // Sort
-    sortRow: { flexDirection: 'row', gap: 8, marginHorizontal: 20, marginBottom: 8 },
+    sortRow: {
+        flexDirection: 'row', flexWrap: 'wrap', gap: space.sm,
+        marginHorizontal: space.xl, marginBottom: space.sm,
+    },
     sortPill: {
-        flex: 1,
-        backgroundColor: colors.bg3,
+        flexDirection: 'row', alignItems: 'center', gap: space.xs,
+        backgroundColor: 'transparent',
         borderWidth: 1, borderColor: colors.borderBright,
-        borderRadius: 2,
-        paddingVertical: 8,
-        alignItems: 'center',
+        borderRadius: radius.md,
+        paddingHorizontal: space.md, paddingVertical: 8,
     },
-    sortPillActive: { backgroundColor: colors.orange, borderColor: colors.orange },
+    sortPillActive: { borderColor: colors.orange },
     sortPillText: {
-        fontFamily: displayFont.bold, fontSize: 10, letterSpacing: 1, color: colors.text3,
+        fontFamily: displayFont.bold, fontSize: fs.xs, letterSpacing: capsLetterSpacing(fs.xs), color: colors.text2,
     },
-    sortPillTextActive: { color: colors.buttonTextOnOrange },
+    sortPillTextActive: { color: colors.orange },
+    countLine: {
+        marginHorizontal: space.xl, marginBottom: space.sm,
+        fontFamily: displayFont.regular, fontSize: fs.xs, letterSpacing: capsLetterSpacing(fs.xs), color: colors.text2,
+    },
 
     // Filter chip
-    chipRow: { flexDirection: 'row', marginHorizontal: 20, marginBottom: 8 },
+    chipRow: { flexDirection: 'row', marginHorizontal: space.xl, marginBottom: space.sm },
     chip: {
-        flexDirection: 'row', alignItems: 'center', gap: 8,
+        flexDirection: 'row', alignItems: 'center', gap: space.sm,
         alignSelf: 'flex-start', maxWidth: '100%',
         backgroundColor: colors.orange,
-        borderRadius: 2, paddingHorizontal: 10, paddingVertical: 6,
+        borderRadius: radius.sm, paddingHorizontal: 10, paddingVertical: 6,
     },
     chipText: {
         flexShrink: 1,
-        fontFamily: displayFont.bold, fontSize: 11, letterSpacing: 0.5,
+        fontFamily: displayFont.bold, fontSize: fs.xs, letterSpacing: 0.5,
         color: colors.buttonTextOnOrange,
-    },
-    chipClear: {
-        fontFamily: displayFont.bold, fontSize: 12, color: colors.buttonTextOnOrange,
     },
 
     // Grid
-    gridContent: { paddingHorizontal: GRID_PADDING, paddingTop: 8, paddingBottom: 24 },
+    gridContent: { paddingHorizontal: GRID_PADDING, paddingTop: space.xs, paddingBottom: 24 },
     gridRow: { justifyContent: 'flex-start' },
     cell: {
-        margin: CELL_MARGIN, alignItems: 'center',
-        padding: CELL_PADDING, borderRadius: 4,
-        borderWidth: 1, borderColor: 'transparent',
-        backgroundColor: colors.bg2,
+        marginHorizontal: CELL_MARGIN,
+        marginVertical: 10,
     },
-    cellReview: { borderColor: colors.warnBorder, backgroundColor: colors.warnTint },
     cellIgnored: { opacity: 0.6 },
     coverWrap: { position: 'relative' },
-    cover: { borderRadius: 3, backgroundColor: colors.bg3 },
-    coverPlaceholder: {
-        backgroundColor: colors.bg3,
-        alignItems: 'center', justifyContent: 'center',
-    },
-    placeholderText: {
-        fontFamily: displayFont.bold, fontSize: 48, color: colors.text3,
-    },
+    cover: { borderRadius: radius.md, backgroundColor: colors.bg3, overflow: 'hidden' },
     reviewBadge: {
         position: 'absolute', top: 6, right: 6,
-        width: 22, height: 22, borderRadius: 11,
+        width: 24, height: 24, borderRadius: 12,
         backgroundColor: colors.bg, borderWidth: 1, borderColor: colors.warn,
         alignItems: 'center', justifyContent: 'center',
     },
-    reviewBadgeText: { fontSize: 12, color: colors.warn, lineHeight: 14 },
     ignoredBadge: {
         position: 'absolute', top: 6, left: 6,
         backgroundColor: colors.bg, borderWidth: 1, borderColor: colors.border,
-        borderRadius: 2, paddingHorizontal: 4, paddingVertical: 2,
+        borderRadius: radius.sm, paddingHorizontal: 6, paddingVertical: 2,
     },
-    ignoredBadgeText: { fontFamily: displayFont.bold, fontSize: 8, letterSpacing: 1, color: colors.text3 },
+    ignoredBadgeText: {
+        fontFamily: displayFont.bold, fontSize: fs.xs, letterSpacing: capsLetterSpacing(fs.xs), color: colors.text2,
+    },
     cellName: {
-        marginTop: 8, fontSize: 12,
-        fontFamily: bodyFont.medium, color: colors.text, textAlign: 'center',
+        marginTop: 8, fontSize: fs.sm,
+        fontFamily: bodyFont.medium, color: colors.text, textAlign: 'left',
+    },
+    cellMetaRow: {
+        marginTop: 2, flexDirection: 'row',
+        justifyContent: 'space-between', alignItems: 'center',
+    },
+    cellMetaText: {
+        fontFamily: bodyFont.regular, fontSize: fs.xs, color: colors.text2,
     },
 
     emptyText: {
         textAlign: 'center', paddingVertical: 32,
-        fontFamily: bodyFont.regular, fontSize: 12, color: colors.text3,
+        fontFamily: bodyFont.regular, fontSize: fs.xs, color: colors.text2,
     },
 
-    errorWrap: { marginHorizontal: 20, marginTop: 4, marginBottom: 4 },
+    errorWrap: { marginHorizontal: space.xl, marginTop: space.xs, marginBottom: space.xs },
 });
