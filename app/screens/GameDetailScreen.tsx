@@ -15,18 +15,20 @@ import { formatDuration } from '../utils/duration';
 import { colors } from '../theme/colors';
 import { bodyFont, displayFont } from '../theme/fonts';
 import { common } from '../theme/styles';
+import { fs, capsLetterSpacing, space, radius } from '../theme/typography';
 import Cover from '../components/Cover';
 import ErrorBanner from '../components/ErrorBanner';
 import AlertSheet from '../components/AlertSheet';
 import MergeCandidateSheet from '../components/MergeCandidateSheet';
+import { ChevronLeftIcon, MoreIcon, ReviewIcon } from '../components/icons/UiIcons';
 import { useLocalCoversStore } from '../store/localCoversStore';
 import { useCachedFetch } from '../hooks/useCachedFetch';
 import StaleBanner from '../components/StaleBanner';
 import i18n from '../i18n';
 import { intlLocale } from '../i18n/resolve';
 
-const COVER_WIDTH = 264;
-const COVER_HEIGHT = 362;
+const COVER_WIDTH = 120;
+const COVER_HEIGHT = Math.round((COVER_WIDTH * 362) / 264);
 const PAGE_SIZE = 20;
 const EMPTY_SESSIONS: Session[] = [];
 
@@ -35,9 +37,13 @@ const formatDate = (iso: string) => {
     return d.toLocaleString(intlLocale(i18n.language), { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' });
 };
 
-// The detail cover renders large (264px logical → upscaled on retina), so request a
-// higher-res IGDB rendition. Steam (library_600x900) and local covers have no size
-// token and are left untouched.
+const formatShortDate = (iso: string) => {
+    const d = new Date(iso);
+    return d.toLocaleDateString(intlLocale(i18n.language), { day: '2-digit', month: 'short' });
+};
+
+// Request a higher-res IGDB rendition (upscaled on retina). Steam (library_600x900)
+// and local covers have no size token and are left untouched.
 const upgradeIgdbCover = (url: string | null): string | null =>
     url && url.includes('igdb.com') ? url.replace(/\/t_[a-z0-9_]+\//, '/t_1080p/') : url;
 
@@ -147,7 +153,7 @@ export default function GameDetailScreen() {
     };
 
     // Refetch when returning after a session was edited/discarded elsewhere.
-    // Fresh is marked on network success — a failed reload retries next focus.
+    // Fresh is marked on network success; a failed reload retries next focus.
     useFocusEffect(
         useCallback(() => {
             if (sessionsStale) {
@@ -194,22 +200,22 @@ export default function GameDetailScreen() {
         statsIsStale ? statsSyncTime : null,
     ].filter((t): t is number => t != null);
 
+    const displayTitle = gameName?.trim() || '-';
+    const heroEyebrow = stats?.last_played
+        ? t('eyebrow.lastPlayed', { when: formatShortDate(stats.last_played) })
+        : t('eyebrow.inLibrary');
+
     const header = (
         <View style={styles.headerWrap}>
             <View style={[common.headerTop, styles.headerTopRow]}>
-                <TouchableOpacity onPress={() => navigation.goBack()} hitSlop={12}>
+                <TouchableOpacity style={styles.backButton} onPress={() => navigation.goBack()} hitSlop={12}>
+                    <ChevronLeftIcon size={14} color={colors.text2} />
                     <Text style={common.back}>{t('back')}</Text>
                 </TouchableOpacity>
-                <Text style={common.eyebrow}>GAMETRACE</Text>
-            </View>
-            <View style={styles.titleRow}>
-                <Text style={common.title}>{t('title')}</Text>
-                <TouchableOpacity style={styles.menuButton} onPress={() => setGameMenu(true)} hitSlop={12}>
-                    <Text style={styles.menuDots}>⋯</Text>
-                </TouchableOpacity>
+                <Text style={[common.eyebrow, styles.headerEyebrow]}>GAMETRACE</Text>
             </View>
 
-            <View style={styles.coverWrap}>
+            <View style={styles.heroRow}>
                 <View style={styles.coverFrame}>
                     <Cover
                         gameId={gameId}
@@ -217,19 +223,44 @@ export default function GameDetailScreen() {
                         style={styles.cover}
                         placeholderStyle={styles.coverPlaceholder}
                         placeholderTextStyle={styles.placeholderText}
-                        placeholderChar={gameName?.[0]}
+                        placeholderChar={gameName?.trim()?.[0]}
                     />
                 </View>
-            </View>
 
-            <Text style={styles.gameTitle} numberOfLines={2}>{gameName}</Text>
-
-            {(isAccepted === true || isIgnored) && (
-                <View style={styles.tagsRow}>
-                    {isAccepted === true && <Text style={[styles.tag, styles.tagAccepted]}>{t('accepted')}</Text>}
-                    {isIgnored && <Text style={[styles.tag, styles.tagIgnored]}>{t('ignored')}</Text>}
+                <View style={styles.heroInfo}>
+                    <Text style={styles.heroEyebrow}>{heroEyebrow}</Text>
+                    <Text style={styles.gameTitle} numberOfLines={3}>{displayTitle}</Text>
+                    {(canAccept || isAccepted === true || isIgnored) && (
+                        <View style={styles.tagsRow}>
+                            {canAccept && (
+                                <View style={[styles.tag, styles.tagReview]}>
+                                    <ReviewIcon size={12} color={colors.warn} />
+                                    <Text style={[styles.tagText, styles.tagTextReview]}>{t('needsReview')}</Text>
+                                </View>
+                            )}
+                            {isAccepted === true && (
+                                <View style={[styles.tag, styles.tagAccepted]}>
+                                    <Text style={[styles.tagText, styles.tagTextAccepted]}>{t('accepted')}</Text>
+                                </View>
+                            )}
+                            {isIgnored && (
+                                <View style={[styles.tag, styles.tagIgnored]}>
+                                    <Text style={[styles.tagText, styles.tagTextIgnored]}>{t('ignored')}</Text>
+                                </View>
+                            )}
+                        </View>
+                    )}
                 </View>
-            )}
+
+                <TouchableOpacity
+                    style={styles.menuButton}
+                    onPress={() => setGameMenu(true)}
+                    hitSlop={12}
+                    accessibilityLabel={t('menu.title')}
+                >
+                    <MoreIcon size={22} color={colors.text} />
+                </TouchableOpacity>
+            </View>
 
             <View style={styles.statsRow}>
                 <View style={styles.statCell}>
@@ -284,7 +315,12 @@ export default function GameDetailScreen() {
                         >
                             <View style={styles.sessionTop}>
                                 <Text style={styles.sessionDate}>{formatDate(item.start_time)}</Text>
-                                <Text style={styles.sessionDuration}>{duration}</Text>
+                                <Text style={[
+                                    styles.sessionDuration,
+                                    item.status === 'ERROR' && styles.sessionDurationError,
+                                ]}>
+                                    {duration}
+                                </Text>
                             </View>
                             {label && (
                                 <Text style={[
@@ -362,71 +398,85 @@ export default function GameDetailScreen() {
 
 const styles = StyleSheet.create({
     listContent: { paddingBottom: 40 },
-    headerWrap: { paddingHorizontal: 20, paddingTop: 0 },
+    headerWrap: { paddingHorizontal: space.xl, paddingTop: 0 },
 
-    coverWrap: { alignItems: 'center', paddingTop: 20, paddingBottom: 16 },
-    cover: { width: COVER_WIDTH, height: COVER_HEIGHT, borderRadius: 2, backgroundColor: colors.bg3 },
+    headerTopRow: { justifyContent: 'space-between', alignItems: 'center' },
+    backButton: { flexDirection: 'row', alignItems: 'center', gap: space.xs },
+    headerEyebrow: { marginBottom: 0 },
+
+    heroRow: {
+        flexDirection: 'row', alignItems: 'flex-start', gap: space.lg,
+        marginTop: space.lg, marginBottom: space.lg, position: 'relative',
+    },
+    coverFrame: { width: COVER_WIDTH, height: COVER_HEIGHT },
+    cover: {
+        width: COVER_WIDTH, height: COVER_HEIGHT,
+        borderRadius: radius.md, backgroundColor: colors.bg3, overflow: 'hidden',
+    },
     coverPlaceholder: { alignItems: 'center', justifyContent: 'center' },
-    placeholderText: { fontFamily: displayFont.bold, fontSize: 64, color: colors.text3 },
+    placeholderText: { fontFamily: displayFont.bold, fontSize: 40, color: colors.text3 },
 
-    coverFrame: {
-        width: COVER_WIDTH,
-        height: COVER_HEIGHT,
-        position: 'relative',
-    },
+    heroInfo: { flex: 1, minWidth: 0, gap: space.sm, paddingRight: 40 },
+    heroEyebrow: { fontFamily: bodyFont.regular, fontSize: fs.xs, color: colors.text2 },
     gameTitle: {
-        fontFamily: displayFont.bold, fontSize: 22, letterSpacing: -0.5,
-        color: colors.text, textAlign: 'center', marginBottom: 16,
+        fontFamily: displayFont.bold, fontSize: fs.xl, letterSpacing: -0.5,
+        color: colors.text, textAlign: 'left',
     },
 
-    headerTopRow: { justifyContent: 'space-between' },
-    titleRow: {
-        flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center',
-        marginTop: 8,
-    },
     menuButton: {
-        width: 40, height: 40, borderRadius: 20,
-        backgroundColor: colors.bg2, borderWidth: 1, borderColor: colors.border,
+        position: 'absolute', top: 0, right: 0,
+        width: 40, height: 40,
         alignItems: 'center', justifyContent: 'center',
     },
-    menuDots: { fontFamily: displayFont.bold, fontSize: 22, color: colors.text, marginBottom: 2 },
 
-    tagsRow: { flexDirection: 'row', justifyContent: 'center', gap: 8, marginTop: -4, marginBottom: 16 },
+    tagsRow: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
     tag: {
-        fontFamily: displayFont.bold, fontSize: 10, letterSpacing: 2,
-        paddingHorizontal: 8, paddingVertical: 4, borderRadius: 2,
-        borderWidth: 1, overflow: 'hidden',
+        flexDirection: 'row', alignItems: 'center', gap: space.xs,
+        borderWidth: 1, borderRadius: radius.sm,
+        paddingHorizontal: space.sm, paddingVertical: space.xs,
     },
-    tagAccepted: { color: colors.orange, borderColor: colors.orange },
-    tagIgnored: { color: colors.text3, borderColor: colors.border },
+    tagText: {
+        fontFamily: displayFont.bold, fontSize: fs.xs, letterSpacing: capsLetterSpacing(fs.xs),
+    },
+    tagReview: { borderColor: colors.warn },
+    tagTextReview: { color: colors.warn },
+    tagAccepted: { borderColor: colors.orange },
+    tagTextAccepted: { color: colors.orange },
+    tagIgnored: { borderColor: colors.border },
+    tagTextIgnored: { color: colors.text2 },
 
     statsRow: {
         flexDirection: 'row',
-        borderTopWidth: 1, borderBottomWidth: 1, borderColor: colors.border,
-        paddingVertical: 14,
+        borderTopWidth: StyleSheet.hairlineWidth, borderBottomWidth: StyleSheet.hairlineWidth,
+        borderColor: colors.border, paddingVertical: 14,
     },
     statCell: { flex: 1, alignItems: 'center' },
-    statCellMid: { flex: 1, alignItems: 'center', borderLeftWidth: 1, borderRightWidth: 1, borderColor: colors.border },
-    statValue: { fontFamily: displayFont.bold, fontSize: 20, color: colors.text },
+    statCellMid: {
+        flex: 1, alignItems: 'center',
+        borderLeftWidth: StyleSheet.hairlineWidth, borderRightWidth: StyleSheet.hairlineWidth,
+        borderColor: colors.border,
+    },
+    statValue: { fontFamily: displayFont.bold, fontSize: fs.xl, color: colors.text },
     statLabel: {
-        fontFamily: displayFont.bold, fontSize: 10, letterSpacing: 2,
-        color: colors.text3, marginTop: 4,
+        fontFamily: displayFont.bold, fontSize: fs.xs, letterSpacing: capsLetterSpacing(fs.xs),
+        color: colors.text2, marginTop: space.xs,
     },
 
-    historyLabel: { marginTop: 24, marginBottom: 4 },
-    errorWrap: { marginTop: 8 },
+    historyLabel: { marginTop: 24, marginBottom: space.xs },
+    errorWrap: { marginTop: space.sm },
 
     sessionRow: {
-        paddingHorizontal: 20, paddingVertical: 14,
-        borderBottomWidth: 1, borderBottomColor: colors.border,
+        paddingHorizontal: space.xl, paddingVertical: 14,
+        borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.border,
     },
     sessionTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' },
-    sessionDate: { fontFamily: bodyFont.medium, fontSize: 14, color: colors.text },
-    sessionDuration: { fontFamily: bodyFont.regular, fontSize: 14, color: colors.text2 },
+    sessionDate: { fontFamily: bodyFont.medium, fontSize: fs.md, color: colors.text },
+    sessionDuration: { fontFamily: displayFont.bold, fontSize: fs.md, color: colors.orange },
+    sessionDurationError: { color: colors.warn },
     sessionStatus: {
-        fontFamily: displayFont.bold, fontSize: 10, letterSpacing: 2,
-        color: colors.orange, marginTop: 4,
+        fontFamily: displayFont.bold, fontSize: fs.xs, letterSpacing: capsLetterSpacing(fs.xs),
+        color: colors.orange, marginTop: space.xs,
     },
     sessionStatusError: { color: colors.warn },
-    sessionNotes: { fontFamily: bodyFont.regular, fontSize: 13, color: colors.text3, marginTop: 6 },
+    sessionNotes: { fontFamily: bodyFont.regular, fontSize: fs.sm, color: colors.text2, marginTop: 6 },
 });

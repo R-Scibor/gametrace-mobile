@@ -1,6 +1,10 @@
 {
   "back": "BIBLIOTEKA",
-  "title": "Szczegóły gry",
+  "eyebrow": {
+    "lastPlayed": "Ostatnio grane {{when}}",
+    "inLibrary": "W bibliotece"
+  },
+  "needsReview": "DO SPRAWDZENIA",
   "accepted": "ZAAKCEPTOWANA",
   "ignored": "IGNOROWANA",
   "stats": {

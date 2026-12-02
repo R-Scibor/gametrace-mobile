@@ -1,6 +1,10 @@
 {
   "back": "LIBRARY",
-  "title": "Game details",
+  "eyebrow": {
+    "lastPlayed": "Last played {{when}}",
+    "inLibrary": "In your library"
+  },
+  "needsReview": "NEEDS REVIEW",
   "accepted": "ACCEPTED",
   "ignored": "IGNORED",
   "stats": {
