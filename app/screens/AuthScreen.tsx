@@ -1,12 +1,13 @@
 import { useEffect, useState } from 'react';
 import { View, Text, TextInput, TouchableOpacity, StyleSheet } from 'react-native';
-import { Image } from 'expo-image';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
 import { useAuth } from '../hooks/useAuth';
 import { getHealth } from '../api/health';
 import { colors } from '../theme/colors';
 import { displayFont, bodyFont } from '../theme/fonts';
+import { fs, capsLetterSpacing, radius, space } from '../theme/typography';
+import Wordmark from '../components/Wordmark';
 import { formatLinkCode, normalizeLinkCode, isCompleteLinkCode } from '../utils/linkCode';
 import { DEV_USERNAME_LOGIN, DISCORD_OAUTH_LOGIN, DISCORD_CLIENT_ID, APP_VERSION } from '../config';
 
@@ -56,18 +57,7 @@ export default function AuthScreen() {
   return (
     <SafeAreaView style={styles.safe} edges={['top', 'bottom']}>
       <View style={styles.center}>
-        <View style={styles.wordmark}>
-          <Image
-            source={require('../../assets/splash-icon.png')}
-            style={styles.logo}
-            contentFit="contain"
-          />
-          <Text style={styles.title}>
-            Game<Text style={styles.titleAccent}>Trace</Text>
-          </Text>
-          <Text style={styles.tagline}>{t('tagline')}</Text>
-          <View style={styles.rule} />
-        </View>
+        <Wordmark tagline={t('tagline')} />
 
         <View style={styles.errorSlot}>
           {error && (
@@ -88,7 +78,7 @@ export default function AuthScreen() {
                   value={formatLinkCode(code)}
                   onChangeText={(text) => setCode(normalizeLinkCode(text))}
                   placeholder={t('linkCodePlaceholder')}
-                  placeholderTextColor={colors.text3}
+                  placeholderTextColor={colors.text2}
                   keyboardType="number-pad"
                   maxLength={7}
                   onSubmitEditing={onPress}
@@ -105,7 +95,7 @@ export default function AuthScreen() {
                   value={username}
                   onChangeText={setUsername}
                   placeholder={t('usernamePlaceholder')}
-                  placeholderTextColor={colors.text3}
+                  placeholderTextColor={colors.text2}
                   autoCapitalize="none"
                   autoCorrect={false}
                   onSubmitEditing={onPress}
@@ -189,32 +179,18 @@ const styles = StyleSheet.create({
     flex: 1, justifyContent: 'center', alignItems: 'center',
     paddingHorizontal: 28,
   },
-  wordmark: { alignItems: 'center', marginBottom: 20 },
-  logo: { width: 168, height: 168},
-  errorSlot: { minHeight: 20, justifyContent: 'center', marginBottom: 12, alignSelf: 'stretch' },
-  title: {
-    fontFamily: displayFont.bold, fontSize: 38, letterSpacing: -1,
-    color: colors.text, lineHeight: 38,
-  },
-  titleAccent: { color: colors.orange },
-  tagline: {
-    fontFamily: bodyFont.regular, fontSize: 12, letterSpacing: 1,
-    color: colors.text3, marginTop: 8,
-  },
-  rule: {
-    width: 40, height: 1, backgroundColor: colors.orange, marginTop: 16,
-  },
-  form: { width: '100%', gap: 12 },
+  errorSlot: { minHeight: 20, justifyContent: 'center', marginBottom: space.md, alignSelf: 'stretch' },
+  form: { width: '100%', gap: space.md },
   label: {
-    fontFamily: displayFont.regular, fontSize: 11, letterSpacing: 1,
-    color: colors.text3,
+    fontFamily: displayFont.bold, fontSize: fs.xs, letterSpacing: capsLetterSpacing(fs.xs),
+    color: colors.text2,
   },
   inputWrapper: {
     flexDirection: 'row',
     backgroundColor: colors.bg3,
     borderWidth: 1,
     borderColor: colors.borderBright,
-    borderRadius: 2,
+    borderRadius: radius.sm,
     overflow: 'hidden',
   },
   orangeBar: {
@@ -231,53 +207,53 @@ const styles = StyleSheet.create({
     borderWidth: 0,
   },
   button: {
-    backgroundColor: colors.orange, borderRadius: 2,
-    paddingVertical: 15, alignItems: 'center', marginTop: 4,
+    backgroundColor: colors.orange, borderRadius: radius.sm,
+    paddingVertical: 15, alignItems: 'center', marginTop: space.xs,
   },
   buttonDisabled: { backgroundColor: colors.bg4 },
   buttonText: {
-    fontFamily: displayFont.bold, fontSize: 14, letterSpacing: 2,
+    fontFamily: displayFont.bold, fontSize: fs.sm, letterSpacing: capsLetterSpacing(fs.sm),
     color: colors.buttonTextOnOrange,
   },
-  buttonTextDisabled: { color: colors.text3 },
-  orDivider: { flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 4 },
-  orLine: { flex: 1, height: 1, backgroundColor: colors.borderBright },
+  buttonTextDisabled: { color: colors.text2 },
+  orDivider: { flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: space.xs },
+  orLine: { flex: 1, height: 1, backgroundColor: colors.border },
   orText: {
-    fontFamily: displayFont.regular, fontSize: 10, letterSpacing: 2, color: colors.text3,
+    fontFamily: displayFont.bold, fontSize: fs.xs, letterSpacing: capsLetterSpacing(fs.xs), color: colors.text2,
   },
   discordButton: {
-    borderWidth: 1, borderColor: colors.orange, borderRadius: 2,
+    borderWidth: 1, borderColor: colors.orange, borderRadius: radius.sm,
     paddingVertical: 14, alignItems: 'center',
   },
   discordButtonText: {
-    fontFamily: displayFont.bold, fontSize: 13, letterSpacing: 2, color: colors.orange,
+    fontFamily: displayFont.bold, fontSize: fs.sm, letterSpacing: capsLetterSpacing(fs.sm), color: colors.orange,
   },
   errorText: {
-    fontFamily: bodyFont.regular, fontSize: 12, lineHeight: 18, color: colors.orange,
+    fontFamily: bodyFont.regular, fontSize: fs.sm, lineHeight: 18, color: colors.orange,
     textAlign: 'center',
   },
   helper: { marginTop: 32, alignItems: 'center' },
   helperLine: {
-    fontFamily: bodyFont.regular, fontSize: 11, color: colors.text3,
+    fontFamily: bodyFont.regular, fontSize: fs.xs, color: colors.text2,
     lineHeight: 18, textAlign: 'center',
   },
-  switcher: { marginTop: 16, paddingVertical: 6 },
+  switcher: { marginTop: space.lg, paddingVertical: 6 },
   switcherText: {
-    fontFamily: displayFont.regular, fontSize: 11, letterSpacing: 1,
-    color: colors.text3, textDecorationLine: 'underline',
+    fontFamily: displayFont.bold, fontSize: fs.xs, letterSpacing: capsLetterSpacing(fs.xs),
+    color: colors.orange,
   },
   footer: {
     flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center',
-    paddingHorizontal: 20, paddingBottom: 16,
+    paddingHorizontal: space.xl, paddingBottom: space.lg,
   },
   footerLeft: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   footerDot: { width: 6, height: 6 },
-  footerDotChecking: { backgroundColor: colors.text3 },
+  footerDotChecking: { backgroundColor: colors.text2 },
   footerDotUp: { backgroundColor: colors.orange },
   footerDotDown: { backgroundColor: colors.danger },
   footerText: {
-    fontFamily: displayFont.bold, fontSize: 9, letterSpacing: 2,
-    color: colors.text3,
+    fontFamily: displayFont.bold, fontSize: fs.xs, letterSpacing: capsLetterSpacing(fs.xs),
+    color: colors.text2,
   },
   footerTextUp: { color: colors.orange },
   footerTextDown: { color: colors.danger },
