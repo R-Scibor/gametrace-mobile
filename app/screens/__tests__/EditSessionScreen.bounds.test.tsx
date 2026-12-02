@@ -89,10 +89,12 @@ test('an ERROR with no end and a start older than 48h offers discard instead of 
   const start = new Date(Date.now() - SESSION_MAX_DURATION_MS - 60 * 60_000);
   get.mockResolvedValue(session(start, null));
 
-  const { findByText } = await render(<EditSessionScreen />);
+  const { findByText, queryByText } = await render(<EditSessionScreen />);
   await findByText('Celeste');
   expect(await findByText(/nie da się jej zamknąć/)).toBeTruthy();
   expect(await findByText('ODRZUĆ SESJĘ')).toBeTruthy();
+  expect(queryByText('—')).toBeNull();
+  expect(await findByText('-')).toBeTruthy();
   await fireEvent.press(await findByText('ZAPISZ ZMIANY'));
   expect(patch).not.toHaveBeenCalled();
 });
