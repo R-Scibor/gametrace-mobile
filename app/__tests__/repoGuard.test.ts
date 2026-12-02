@@ -1,0 +1,95 @@
+import fs from 'fs';
+import path from 'path';
+
+const appDir = path.join(__dirname, '..');
+const localesDir = path.join(appDir, 'i18n', 'locales');
+
+const FORBIDDEN_COPY = /[–—·;→←↑↓×›▶✓⚠◈⬡✎✕⋯]/;
+const FORBIDDEN_GLYPHS = /[–—·→←↑↓×›▶✓⚠◈⬡✎✕⋯]/;
+const EMOJI_RE = /\p{Extended_Pictographic}/u;
+
+const stripComments = (source: string): string =>
+  source.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:'"`])\/\/[^\n]*/g, '$1');
+
+function walk(dir: string, out: string[] = []): string[] {
+  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+    const full = path.join(dir, entry.name);
+    if (entry.isDirectory()) {
+      if (entry.name === '__tests__' || entry.name === 'node_modules') continue;
+      walk(full, out);
+    } else if (/\.(ts|tsx)$/.test(entry.name)) {
+      out.push(full);
+    }
+  }
+  return out;
+}
+
+function collectStrings(obj: unknown, prefix = ''): Array<{ key: string; value: string }> {
+  if (typeof obj === 'string') return [{ key: prefix, value: obj }];
+  if (obj === null || typeof obj !== 'object' || Array.isArray(obj)) return [];
+  return Object.entries(obj as Record<string, unknown>).flatMap(([k, v]) =>
+    collectStrings(v, prefix ? `${prefix}.${k}` : k),
+  );
+}
+
+const sources = walk(appDir).map((f) => ({ file: path.relative(appDir, f), text: fs.readFileSync(f, 'utf8') }));
+
+describe('repo-wide copy rules for every locale file', () => {
+  for (const lang of ['en', 'pl']) {
+    const files = fs.readdirSync(path.join(localesDir, lang)).filter((f) => f.endsWith('.json'));
+    const entries = files.flatMap((f) =>
+      collectStrings(JSON.parse(fs.readFileSync(path.join(localesDir, lang, f), 'utf8')), `${lang}/${f}`),
+    );
+
+    test(`${lang} has no forbidden symbols, semicolons, dashes or emoji`, () => {
+      const bad = entries.filter(({ value }) => FORBIDDEN_COPY.test(value) || EMOJI_RE.test(value));
+      expect(bad).toEqual([]);
+    });
+
+    test(`${lang} has no spaced hyphen`, () => {
+      const bad = entries.filter(({ value }) => value.includes(' - '));
+      expect(bad).toEqual([]);
+    });
+  }
+});
+
+describe('repo-wide source rules', () => {
+  test('no fontSize literal below 12', () => {
+    const bad: string[] = [];
+    for (const { file, text } of sources) {
+      for (const m of stripComments(text).matchAll(/fontSize:\s*(-?\d+(?:\.\d+)?)/g)) {
+        if (Number(m[1]) < 12) bad.push(`${file}: fontSize ${m[1]}`);
+      }
+    }
+    expect(bad).toEqual([]);
+  });
+
+  test('no positive letterSpacing literal, caps tracking comes from capsLetterSpacing', () => {
+    const bad: string[] = [];
+    for (const { file, text } of sources) {
+      for (const m of stripComments(text).matchAll(/letterSpacing:\s*(-?\d+(?:\.\d+)?)/g)) {
+        if (Number(m[1]) > 0) bad.push(`${file}: letterSpacing ${m[1]}`);
+      }
+    }
+    expect(bad).toEqual([]);
+  });
+
+  test('no dash, arrow, middle dot or decorative glyph or emoji in code outside comments', () => {
+    const bad: string[] = [];
+    for (const { file, text } of sources) {
+      const stripped = stripComments(text);
+      stripped.split('\n').forEach((line, i) => {
+        if (FORBIDDEN_GLYPHS.test(line) || EMOJI_RE.test(line)) bad.push(`${file}:${i + 1}: ${line.trim()}`);
+      });
+    }
+    expect(bad).toEqual([]);
+  });
+
+  test('colors.text3 is only used for decorative glyphs and cover placeholders', () => {
+    const decorative = ['components/Cover.tsx', 'components/InfoButton.tsx', 'screens/GameDetailScreen.tsx'];
+    const bad = sources
+      .filter(({ text, file }) => text.includes('colors.text3') && !decorative.includes(file.replace(/\\/g, '/')))
+      .map(({ file }) => file);
+    expect(bad).toEqual([]);
+  });
+});
