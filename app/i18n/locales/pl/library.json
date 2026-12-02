@@ -31,7 +31,8 @@
   "empty": {
     "review": "Żadna gra nie czeka na sprawdzenie.",
     "other": "Brak gier poza biblioteką",
-    "default": "Brak gier do wyświetlenia"
+    "default": "Brak gier do wyświetlenia",
+    "noResults": "Brak gier pasujących do wyszukiwania"
   },
   "card": {
     "needsReviewAria": "Do sprawdzenia"

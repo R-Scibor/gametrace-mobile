@@ -31,7 +31,8 @@
   "empty": {
     "review": "No games need review.",
     "other": "No games outside your library",
-    "default": "No games to display"
+    "default": "No games to display",
+    "noResults": "No games match your search"
   },
   "card": {
     "needsReviewAria": "Needs review"

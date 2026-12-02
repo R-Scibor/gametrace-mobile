@@ -199,11 +199,13 @@ export default function LibraryScreen() {
     };
 
     const shownCount = preview ? SAMPLE_GAMES.length : total;
-    const emptyMessage = activeTab === 'review'
-        ? t('empty.review')
-        : activeTab === 'other'
-            ? t('empty.other')
-            : t('empty.default');
+    const emptyMessage = debouncedQuery
+        ? t('empty.noResults')
+        : activeTab === 'review'
+            ? t('empty.review')
+            : activeTab === 'other'
+                ? t('empty.other')
+                : t('empty.default');
 
     return (
         <SafeAreaView style={styles.safe} edges={['top']}>

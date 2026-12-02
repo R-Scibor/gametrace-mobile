@@ -211,6 +211,19 @@ test('typing a search query hides the preview', async () => {
   expect(queryByText("Baldur's Gate 3")).toBeNull();
 });
 
+test('review tab with a search that matches nothing shows the no-results message', async () => {
+  useEmptyAccountStore.setState({ isEmpty: false });
+  const { getByText, getByPlaceholderText, queryByText } = await renderScreen();
+
+  await fireEvent.press(getByText('SPRAWDŹ'));
+  await waitFor(() => expect(getByText('Żadna gra nie czeka na sprawdzenie.')).toBeTruthy());
+
+  await fireEvent.changeText(getByPlaceholderText('Szukaj gry...'), 'zzzz');
+
+  await waitFor(() => expect(getByText('Brak gier pasujących do wyszukiwania')).toBeTruthy());
+  expect(queryByText('Żadna gra nie czeka na sprawdzenie.')).toBeNull();
+});
+
 test('pressing a sample cell during preview does not navigate to GameDetail', async () => {
   useEmptyAccountStore.setState({ isEmpty: true });
   (getGames as jest.Mock).mockResolvedValue({ total: 0, items: [] });
