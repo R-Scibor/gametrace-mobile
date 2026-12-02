@@ -1,5 +1,5 @@
 import client from './client';
-import { CreateGamePayload, CreatedGame, EnrichmentStatus, Game, GameListResponse, GameResolveResponse, GameSort, GameStats, GameSuggestResponse, IGDBCandidate, LibraryFilter, Session, UserPreference } from '../types/api';
+import { CreateGamePayload, CreatedGame, EnrichmentStatus, Game, GameListResponse, GameResolveResponse, GameSort, GameStats, GameSuggestResponse, IGDBCandidate, LibraryFilter, Session, SortOrder, UserPreference } from '../types/api';
 
 export const getGames = async (opts: {
     skip?: number;
@@ -8,10 +8,12 @@ export const getGames = async (opts: {
     q?: string;
     inLibrary?: boolean;
     sort?: GameSort;
+    order?: SortOrder;
     filter?: LibraryFilter;
 } = {}): Promise<GameListResponse> => {
-    const { skip = 0, limit = 20, status, q, inLibrary, sort, filter } = opts;
+    const { skip = 0, limit = 20, status, q, inLibrary, sort, order, filter } = opts;
     const params: Record<string, unknown> = { skip, limit, status, q, in_library: inLibrary, sort };
+    if (order !== undefined) params.order = order;
     if (filter) params[filter.type] = filter.value;
     const response = await client.get<GameListResponse>('/games', { params });
     return response.data;

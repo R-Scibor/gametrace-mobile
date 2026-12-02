@@ -54,6 +54,7 @@ export interface GameListResponse {
 }
 
 export type GameSort = 'name' | 'playtime' | 'last_played';
+export type SortOrder = 'asc' | 'desc';
 
 export interface GameSuggestItem {
   game_id: number;
