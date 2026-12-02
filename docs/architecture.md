@@ -161,6 +161,8 @@ First loads with no cached data show flat placeholder shapes instead of a spinne
 
 When a first fetch fails with no cached snapshot, Dashboard, Library and Stats show one clean offline state: the usual screen header (Library keeps its tabs and sort chrome, Stats keeps the period chips), `ErrorBanner` (warn bar, connection label and one message), and a flat orange `TRY AGAIN` action from `common.actions.retry`. The empty-state copy ("No games to display", "No sessions in this period", "No data") is not shown underneath. Retry calls the existing refetch for that screen. A later refresh failure that still has a snapshot can still show the banner on top of the existing content.
 
+The empty-account sample preview (`useEmptyAccountStore.isEmpty`) is published by Dashboard only once both the dashboard summary and `useRecentSessions` hold a real snapshot (`recentsLastSync != null`, not just `initialData: []`), so a reconnect whose dashboard poll succeeds while recents are still a failed initial list leaves `isEmpty` undetermined and never shows sample data to a logged-in user.
+
 Opening GameDetail from the Dashboard last-played card, a recent session, or the active session now passes `gameName` and `coverImageUrl` through `openGameDetail`, so the header title is visible immediately. The screen also falls back to `sessions[0].game.primary_name` if the param was omitted.
 
 ## Offline read cache
