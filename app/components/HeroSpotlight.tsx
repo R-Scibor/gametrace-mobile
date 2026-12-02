@@ -52,20 +52,20 @@ export default function HeroSpotlight({ session, stats, onPress, disabled, heigh
                     <Text style={styles.recency}>{fmtRecency(session.end_time ?? session.start_time)}</Text>
                     <View style={styles.bottom}>
                         <View>
-                            <Text style={styles.statLabel}>{t('hero.total')}</Text>
+                            <Text maxFontSizeMultiplier={HERO_FONT_CAP} style={styles.statLabel}>{t('hero.total')}</Text>
                             <View style={styles.bigRow}>
-                                <Text style={styles.big}>{stats ? fmtHours(stats.total_seconds) : '-'}</Text>
-                                <Text style={styles.bigUnit}>h</Text>
+                                <Text maxFontSizeMultiplier={HERO_FONT_CAP} style={styles.big}>{stats ? fmtHours(stats.total_seconds) : '-'}</Text>
+                                <Text maxFontSizeMultiplier={HERO_FONT_CAP} style={styles.bigUnit}>h</Text>
                             </View>
                         </View>
                         <View style={styles.sideStats}>
                             <View>
-                                <Text style={styles.statLabel}>{t('hero.sessions')}</Text>
-                                <Text style={styles.statValue}>{stats ? stats.session_count : '-'}</Text>
+                                <Text maxFontSizeMultiplier={HERO_FONT_CAP} style={styles.statLabel}>{t('hero.sessions')}</Text>
+                                <Text maxFontSizeMultiplier={HERO_FONT_CAP} style={styles.statValue}>{stats ? stats.session_count : '-'}</Text>
                             </View>
                             <View>
-                                <Text style={styles.statLabel}>{t('hero.avgSession')}</Text>
-                                <Text style={styles.statValue}>{avgSeconds != null ? `${fmtHours(avgSeconds)}h` : '-'}</Text>
+                                <Text maxFontSizeMultiplier={HERO_FONT_CAP} style={styles.statLabel}>{t('hero.avgSession')}</Text>
+                                <Text maxFontSizeMultiplier={HERO_FONT_CAP} style={styles.statValue}>{avgSeconds != null ? `${fmtHours(avgSeconds)}h` : '-'}</Text>
                             </View>
                         </View>
                     </View>
@@ -74,6 +74,9 @@ export default function HeroSpotlight({ session, stats, onPress, disabled, heigh
         </TouchableOpacity>
     );
 }
+
+// The hero packs a big number and two stats on one row: cap system font scaling so they never collide.
+const HERO_FONT_CAP = 1.1;
 
 const styles = StyleSheet.create({
     card: {
