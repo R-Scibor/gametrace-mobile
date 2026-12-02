@@ -157,6 +157,12 @@ Every tappable row (Dashboard, Library, Stats game, company and taste rows, Game
 
 First loads with no cached data show flat placeholder shapes instead of a spinner. `app/components/Skeleton.tsx` has `SkeletonPulse` (one native-driver opacity loop per group, range and duration from `motion.skeleton`, skipped when reduce motion is on), `SkeletonBlock` (flat `colors.bg3`, no border) and `SkeletonRow` (3:4 cover plus two text lines). `app/components/skeletons.tsx` composes the Dashboard, Library grid and Stats layouts. They only appear while `useCachedFetch` reports `isLoading`, which is true only for a first fetch without a snapshot, so cached screens never flash them. Stats hides its real sections with `display: none` during that first load, which keeps the existing component tree untouched.
 
+## First-load offline error and GameDetail title
+
+When a first fetch fails with no cached snapshot, Dashboard, Library and Stats show one clean offline state: the usual screen header (Library keeps its tabs and sort chrome, Stats keeps the period chips), `ErrorBanner` (warn bar, connection label and one message), and a flat orange `TRY AGAIN` action from `common.actions.retry`. The empty-state copy ("No games to display", "No sessions in this period", "No data") is not shown underneath. Retry calls the existing refetch for that screen. A later refresh failure that still has a snapshot can still show the banner on top of the existing content.
+
+Opening GameDetail from the Dashboard last-played card, a recent session, or the active session now passes `gameName` and `coverImageUrl` through `openGameDetail`, so the header title is visible immediately. The screen also falls back to `sessions[0].game.primary_name` if the param was omitted.
+
 ## Offline read cache
 
 Selected list/summary fetches go through `useCachedFetch`. On success, a snapshot is written under a dedicated AsyncStorage prefix. On failure, the last snapshot is returned with `isStale` so screens can show a `StaleBanner` instead of pretending the network is fine or showing a blank library. This is phase-1 read caching — not a full offline write queue.
