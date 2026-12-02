@@ -20,6 +20,8 @@ import { intlLocale } from '../i18n/resolve';
 import { Game } from '../types/api';
 import { colors } from '../theme/colors';
 import { bodyFont, displayFont } from '../theme/fonts';
+import { fs, capsLetterSpacing } from '../theme/typography';
+import { CloseIcon } from './icons/UiIcons';
 
 export type MergeCandidateSheetProps = {
     visible: boolean;
@@ -202,7 +204,7 @@ export default function MergeCandidateSheet({ visible, onClose, source }: MergeC
         }
     };
 
-    const sourceDisplay = source.name.trim() || '—';
+    const sourceDisplay = source.name.trim() || '-';
 
     return (
         <BottomSheet visible={visible} onClose={handleClose} title={t('merge.title')} keyboardAware>
@@ -233,7 +235,7 @@ export default function MergeCandidateSheet({ visible, onClose, source }: MergeC
                             value={query}
                             onChangeText={handleQueryChange}
                             placeholder={t('merge.searchPlaceholder')}
-                            placeholderTextColor={colors.text3}
+                            placeholderTextColor={colors.text2}
                             autoCorrect={false}
                             autoCapitalize="none"
                         />
@@ -248,7 +250,7 @@ export default function MergeCandidateSheet({ visible, onClose, source }: MergeC
                                 onPress={() => setSelected(null)}
                                 hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
                             >
-                                <Text style={styles.clearSelection}>✕</Text>
+                                <CloseIcon size={14} color={colors.text2} />
                             </TouchableOpacity>
                         </View>
                     ) : null}
@@ -272,7 +274,7 @@ export default function MergeCandidateSheet({ visible, onClose, source }: MergeC
                                 return (
                                     <TouchableOpacity
                                         key={g.id}
-                                        style={[styles.gameRow, isSelected && styles.gameRowSelected]}
+                                        style={styles.gameRow}
                                         onPress={() => {
                                             setSelected(g);
                                             setSubmitError(null);
@@ -304,7 +306,7 @@ export default function MergeCandidateSheet({ visible, onClose, source }: MergeC
                     value={note}
                     onChangeText={setNote}
                     placeholder={t('merge.notePlaceholder')}
-                    placeholderTextColor={colors.text3}
+                    placeholderTextColor={colors.text2}
                     multiline
                     maxLength={NOTE_MAX}
                     textAlignVertical="top"
@@ -330,9 +332,9 @@ export default function MergeCandidateSheet({ visible, onClose, source }: MergeC
 const styles = StyleSheet.create({
     sourceLabel: {
         fontFamily: displayFont.bold,
-        fontSize: 10,
-        letterSpacing: 2,
-        color: colors.text3,
+        fontSize: fs.xs,
+        letterSpacing: capsLetterSpacing(fs.xs),
+        color: colors.text2,
         marginTop: 4,
         textAlign: 'center',
     },
@@ -346,9 +348,9 @@ const styles = StyleSheet.create({
     },
     fieldLabel: {
         fontFamily: displayFont.bold,
-        fontSize: 10,
-        letterSpacing: 2,
-        color: colors.text3,
+        fontSize: fs.xs,
+        letterSpacing: capsLetterSpacing(fs.xs),
+        color: colors.text2,
         marginTop: 12,
         marginBottom: 8,
     },
@@ -385,10 +387,6 @@ const styles = StyleSheet.create({
         marginTop: 10,
         paddingVertical: 8,
         paddingHorizontal: 12,
-        backgroundColor: 'rgba(255,122,26,0.12)',
-        borderWidth: 1,
-        borderColor: colors.orange,
-        borderRadius: 2,
         gap: 8,
     },
     selectedChipText: {
@@ -396,12 +394,6 @@ const styles = StyleSheet.create({
         fontFamily: bodyFont.regular,
         fontSize: 14,
         color: colors.orange,
-    },
-    clearSelection: {
-        fontFamily: displayFont.bold,
-        fontSize: 14,
-        color: colors.text3,
-        paddingHorizontal: 4,
     },
     list: {
         maxHeight: 180,
@@ -413,9 +405,6 @@ const styles = StyleSheet.create({
         borderBottomWidth: 1,
         borderBottomColor: colors.border,
     },
-    gameRowSelected: {
-        backgroundColor: 'rgba(255,122,26,0.08)',
-    },
     gameRowText: {
         fontFamily: bodyFont.regular,
         fontSize: 14,
@@ -426,8 +415,8 @@ const styles = StyleSheet.create({
     },
     empty: {
         fontFamily: bodyFont.regular,
-        fontSize: 13,
-        color: colors.text3,
+        fontSize: fs.sm,
+        color: colors.text2,
         marginTop: 12,
         textAlign: 'center',
     },
@@ -453,8 +442,8 @@ const styles = StyleSheet.create({
     },
     retryText: {
         fontFamily: displayFont.bold,
-        fontSize: 12,
-        letterSpacing: 1,
+        fontSize: fs.xs,
+        letterSpacing: capsLetterSpacing(fs.xs),
         color: colors.orange,
     },
 });

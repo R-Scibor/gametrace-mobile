@@ -2,6 +2,7 @@ import { View, Text, StyleSheet, StyleProp, ViewStyle } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { colors } from '../theme/colors';
 import { displayFont, bodyFont } from '../theme/fonts';
+import { fs, space, capsLetterSpacing } from '../theme/typography';
 
 type Props = {
     message?: string;
@@ -32,16 +33,14 @@ export default function ErrorBanner({
 const styles = StyleSheet.create({
     container: {
         flexDirection: 'row',
-        backgroundColor: colors.warnTint,
-        borderWidth: 1, borderColor: colors.warnBorder,
     },
     bar: { width: 2, backgroundColor: colors.warn },
-    body: { flex: 1, paddingHorizontal: 14, paddingVertical: 10 },
+    body: { flex: 1, paddingHorizontal: space.md, paddingVertical: space.xs },
     label: {
-        fontFamily: displayFont.bold, fontSize: 10, letterSpacing: 2.5,
-        color: colors.warn, marginBottom: 4,
+        fontFamily: displayFont.bold, fontSize: fs.xs, letterSpacing: capsLetterSpacing(fs.xs),
+        color: colors.warn, marginBottom: space.xs,
     },
     message: {
-        fontFamily: bodyFont.regular, fontSize: 13, color: colors.text2, lineHeight: 18,
+        fontFamily: bodyFont.regular, fontSize: fs.sm, color: colors.text2, lineHeight: 18,
     },
 });

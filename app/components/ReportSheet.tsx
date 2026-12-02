@@ -54,7 +54,7 @@ export default function ReportSheet() {
                     value={message}
                     onChangeText={setMessage}
                     placeholder={t('placeholder')}
-                    placeholderTextColor={colors.text3}
+                    placeholderTextColor={colors.text2}
                     multiline
                     autoFocus
                     maxLength={1000}

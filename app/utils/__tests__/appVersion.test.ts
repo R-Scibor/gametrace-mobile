@@ -35,5 +35,5 @@ test('falls back to a dash when there is no config at all', () => {
   (Constants as any).expoConfig = null;
   (Application as any).nativeBuildVersion = null;
 
-  expect(formatAppVersion()).toBe('v—');
+  expect(formatAppVersion()).toBe('v-');
 });

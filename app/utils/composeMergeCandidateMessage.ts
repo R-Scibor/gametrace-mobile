@@ -6,7 +6,7 @@ export type MergeCandidateGameRef = {
 const MESSAGE_MAX = 4000;
 
 function normalizeName(name: string): string {
-  return name.replace(/\s+/g, ' ').trim() || '—';
+  return name.replace(/\s+/g, ' ').trim() || '-';
 }
 
 export function composeMergeCandidateMessage(args: {

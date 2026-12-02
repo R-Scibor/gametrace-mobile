@@ -249,7 +249,7 @@ const styles = StyleSheet.create({
         fontFamily: bodyFont.medium, fontSize: fs.lg, color: colors.text,
     },
     chipAction: {
-        fontFamily: displayFont.regular, fontSize: fs.xs, letterSpacing: 1,
+        fontFamily: displayFont.regular, fontSize: fs.xs, letterSpacing: capsLetterSpacing(fs.xs),
         color: colors.text2, paddingRight: 14,
     },
     dropdown: {

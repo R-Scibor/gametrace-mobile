@@ -380,7 +380,7 @@ const styles = StyleSheet.create({
         fontFamily: displayFont.bold, fontSize: fs.lg, color: colors.text, lineHeight: 20,
     },
     timer: {
-        fontFamily: displayFont.bold, fontSize: 28, letterSpacing: 1, color: colors.orange,
+        fontFamily: displayFont.bold, fontSize: 28, color: colors.orange,
         marginTop: 2, fontVariant: ['tabular-nums'],
     },
     activeStartedAt: {

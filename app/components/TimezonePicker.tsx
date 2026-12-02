@@ -126,7 +126,6 @@ const styles = StyleSheet.create({
     row: {
         flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
         paddingVertical: space.md,
-        borderBottomWidth: 1, borderBottomColor: colors.border,
     },
     rowText: { flex: 1, fontFamily: bodyFont.regular, fontSize: fs.md, color: colors.text },
     rowTextSelected: { color: colors.orange, fontFamily: bodyFont.medium },

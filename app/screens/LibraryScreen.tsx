@@ -485,7 +485,7 @@ const styles = StyleSheet.create({
     },
     chipText: {
         flexShrink: 1,
-        fontFamily: displayFont.bold, fontSize: fs.xs, letterSpacing: 0.5,
+        fontFamily: displayFont.bold, fontSize: fs.xs, letterSpacing: capsLetterSpacing(fs.xs),
         color: colors.buttonTextOnOrange,
     },
 

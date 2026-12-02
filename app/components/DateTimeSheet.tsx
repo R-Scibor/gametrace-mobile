@@ -220,7 +220,7 @@ const styles = StyleSheet.create({
         marginBottom: 4,
     },
     navBtn: { paddingHorizontal: 10 },
-    monthLabel: { fontFamily: displayFont.bold, fontSize: 15, letterSpacing: 1, color: colors.text },
+    monthLabel: { fontFamily: displayFont.bold, fontSize: fs.lg, letterSpacing: capsLetterSpacing(fs.lg), color: colors.text },
 
     weekRow: { flexDirection: 'row' },
     dayCell: {
@@ -257,10 +257,10 @@ const styles = StyleSheet.create({
     btn: { flex: 1, borderRadius: 2, alignItems: 'center' },
     btnConfirm: { backgroundColor: colors.orange },
     btnConfirmText: {
-        fontFamily: displayFont.bold, fontSize: 13, letterSpacing: 2, color: colors.buttonTextOnOrange,
+        fontFamily: displayFont.bold, fontSize: fs.sm, letterSpacing: capsLetterSpacing(fs.sm), color: colors.buttonTextOnOrange,
     },
     btnCancel: { borderWidth: 1, borderColor: colors.borderBright },
     btnCancelText: {
-        fontFamily: displayFont.bold, fontSize: fs.sm, letterSpacing: 2, color: colors.text2,
+        fontFamily: displayFont.bold, fontSize: fs.sm, letterSpacing: capsLetterSpacing(fs.sm), color: colors.text2,
     },
 });

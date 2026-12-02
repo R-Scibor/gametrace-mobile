@@ -2,7 +2,7 @@ import { ReactNode } from 'react';
 import { Modal, Pressable, View, Text, StyleSheet, KeyboardAvoidingView, Platform } from 'react-native';
 import { colors } from '../theme/colors';
 import { displayFont, bodyFont } from '../theme/fonts';
-import { capsLetterSpacing } from '../theme/typography';
+import { fs, capsLetterSpacing } from '../theme/typography';
 
 export function BottomSheet({ visible, onClose, title, children, keyboardAware = false }: {
     visible: boolean;
@@ -61,7 +61,7 @@ export const sheetStyles = StyleSheet.create({
     },
     rowLast: { borderBottomWidth: 0 },
     rowText: {
-        fontFamily: displayFont.bold, fontSize: 14, letterSpacing: 1, color: colors.text,
+        fontFamily: displayFont.bold, fontSize: fs.md, letterSpacing: capsLetterSpacing(fs.md), color: colors.text,
         textAlign: 'center',
     },
     rowDesc: {
@@ -82,7 +82,7 @@ export const sheetStyles = StyleSheet.create({
         marginBottom: 8,
     },
     primaryRowText: {
-        fontFamily: displayFont.bold, fontSize: 14, letterSpacing: 1, color: colors.orange,
+        fontFamily: displayFont.bold, fontSize: fs.md, letterSpacing: capsLetterSpacing(fs.md), color: colors.orange,
         textAlign: 'center',
     },
 });

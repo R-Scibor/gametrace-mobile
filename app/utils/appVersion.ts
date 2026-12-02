@@ -5,7 +5,7 @@ import * as Updates from 'expo-updates';
 // EAS remote versioning does not touch expo.version, so Constants.expoConfig
 // stays accurate across OTAs — safe to read here.
 export function appVersion(): string {
-    return Constants.expoConfig?.version ?? '—';
+    return Constants.expoConfig?.version ?? '-';
 }
 
 // Constants.expoConfig reflects the currently loaded manifest, which after an

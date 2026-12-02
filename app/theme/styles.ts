@@ -45,7 +45,7 @@ export const common = StyleSheet.create({
         fontFamily: displayFont.bold, fontSize: fs.sm, letterSpacing: capsLetterSpacing(fs.sm),
         color: colors.buttonTextOnOrange,
     },
-    buttonTextDisabled: { color: colors.text3 },
+    buttonTextDisabled: { color: colors.text2 },
     secondaryButton: {
         borderWidth: 1, borderColor: colors.borderBright, borderRadius: radius.sm,
         paddingVertical: 13, alignItems: 'center', marginTop: 10,
