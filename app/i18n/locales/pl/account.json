@@ -2,8 +2,8 @@
   "dialog": {
     "title": "Usunąć konto?",
     "lead": "Ta operacja jest nieodwracalna po okresie karencji.",
-    "inventoryLabel": "Zostanie usunięte",
-    "consequencesLabel": "Co się stanie",
+    "inventoryLabel": "ZOSTANIE USUNIĘTE",
+    "consequencesLabel": "CO SIĘ STANIE",
     "consequences": {
       "disabled": "Dostęp zostanie wyłączony natychmiast. Zostaniesz wylogowany na wszystkich urządzeniach, a trwająca sesja gry zakończy się błędem.",
       "purge": "Dane zostaną trwale usunięte po {{days}} dniach lub wkrótce po tym terminie.",

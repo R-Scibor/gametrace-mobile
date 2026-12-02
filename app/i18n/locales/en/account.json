@@ -2,8 +2,8 @@
   "dialog": {
     "title": "Delete your account?",
     "lead": "This cannot be undone once the grace period ends.",
-    "inventoryLabel": "What gets deleted",
-    "consequencesLabel": "What happens",
+    "inventoryLabel": "WHAT GETS DELETED",
+    "consequencesLabel": "WHAT HAPPENS",
     "consequences": {
       "disabled": "Access is disabled immediately. You are signed out everywhere, and any ongoing game session ends in an error.",
       "purge": "Data is permanently deleted after {{days}} days, or shortly after.",
