@@ -106,6 +106,12 @@ Stats uses the shared `ScreenHeader` (GAMETRACE eyebrow, title, hairline, short 
 
 Pure helpers live in `app/utils/statsFormat.ts` (hours, delta text, bucket labels with ` - ` ranges, company count plural key via `plural.ts`). Stats copy has no dashes, dots, arrows, `x` signs or symbols (`app/i18n/__tests__/statsCopy.test.ts`), Polish company counts have One/Few/Many/Other forms, and `statsFontFloor.test.ts` scans `StatsScreen.tsx` for fonts below 12, `text3`, positive letter spacing literals, banned glyphs and `bg2` card backgrounds.
 
+### Settings, Trash and Delete account
+
+Settings uses the shared `ScreenHeader` above the scroll area with no extra bottom padding. Sections are a left caps label with a hairline, rows are flat with hairline dividers and `text2` subtext at 12 px or more. Language is a pair of outlined chips (orange text and border when selected, no filled background), the admin marker and the timezone "change" action are plain colored caps text, and Delete account is an outlined warn chip. The timezone picker is a flat row with a hairline list and a color-only selected zone. Navigation rows use `ChevronRightIcon`, empty values render as `-`, and the footer joins the update id and API version with a comma. The server dialog keeps one `bg2` surface because it is a modal.
+
+Trash and Delete account use `ScreenHeader` with the chevron back link. Trash rows have a 36x48 cover with hairlines, and the purge countdown picks `inDaysOne/Few/Many/Other` through `plural.ts`. Delete account is a hairline list under caps section labels, the type-to-confirm footer has an outlined danger button and keeps its keyboard lift and loading guards. Copy for these screens has no dashes, semicolons or symbols (`settingsCopy.test.ts`), and `settingsFontFloor.test.ts` scans the four files for small fonts, `text3`, positive letter spacing literals, banned glyphs and filled card backgrounds. Behaviour is unchanged.
+
 ## Offline read cache
 
 Selected list/summary fetches go through `useCachedFetch`. On success, a snapshot is written under a dedicated AsyncStorage prefix. On failure, the last snapshot is returned with `isStale` so screens can show a `StaleBanner` instead of pretending the network is fine or showing a blank library. This is phase-1 read caching — not a full offline write queue.
