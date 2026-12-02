@@ -100,4 +100,16 @@ describe('repo-wide source rules', () => {
       expect(src).not.toMatch(/\bemptyText:/);
     }
   });
+
+  test('sheet primary action is flat: no fill or box border', () => {
+    const src = sources.find((x) => x.file.replace(/\\/g, '/') === 'components/BottomSheet.tsx')!.text;
+    const block = src.slice(src.indexOf('primaryRow: {'), src.indexOf('primaryRowText'));
+    expect(block).not.toMatch(/backgroundColor|borderWidth:|rgba\(/);
+  });
+
+  test('Dashboard pending errors banner is flat', () => {
+    const src = sources.find((x) => x.file.replace(/\\/g, '/') === 'screens/DashboardScreen.tsx')!.text;
+    const block = src.slice(src.indexOf('errorBanner: {'), src.indexOf('errorTitle'));
+    expect(block).not.toMatch(/backgroundColor|borderWidth:|borderRadius|warnTint/);
+  });
 });

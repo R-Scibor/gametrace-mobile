@@ -49,7 +49,7 @@ export const sheetStyles = StyleSheet.create({
         textAlign: 'center',
     },
     message: {
-        fontFamily: bodyFont.regular, fontSize: 13, color: colors.text2,
+        fontFamily: bodyFont.regular, fontSize: fs.sm, color: colors.text2,
         marginTop: 4, marginBottom: 8, lineHeight: 18,
         textAlign: 'center',
     },
@@ -69,17 +69,16 @@ export const sheetStyles = StyleSheet.create({
         textAlign: 'center',
     },
     rowWarn: { color: colors.warn },
+    rowDanger: { color: colors.danger },
     rowMuted: { color: colors.text2 },
 
-    // Tinted primary action (for main action in alerts/confirms)
+    // Primary action for alerts and confirms: flat orange caps text between hairlines.
     primaryRow: {
-        paddingVertical: 10,
-        backgroundColor: 'rgba(255,122,26,0.12)',
-        borderWidth: 1,
-        borderColor: colors.orange,
+        paddingVertical: 12,
+        borderTopWidth: 1, borderTopColor: colors.border,
+        borderBottomWidth: 1, borderBottomColor: colors.border,
         flexDirection: 'column',
         alignItems: 'center',
-        marginBottom: 8,
     },
     primaryRowText: {
         fontFamily: displayFont.bold, fontSize: fs.md, letterSpacing: capsLetterSpacing(fs.md), color: colors.orange,
