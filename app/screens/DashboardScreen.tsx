@@ -279,17 +279,23 @@ export default function DashboardScreen() {
                     onLayout={(e) => setListTop(e.nativeEvent.layout.y)}
                 >
                     {preview ? (
-                        SAMPLE_SESSIONS.slice(0, sampleVisibleCount).map((s) => (
-                            <RecentSessionRow key={s.id} session={s} rowHeight={sampleRowHeight} />
+                        SAMPLE_SESSIONS.slice(0, sampleVisibleCount).map((s, i) => (
+                            <RecentSessionRow
+                                key={s.id}
+                                session={s}
+                                rowHeight={sampleRowHeight}
+                                showDivider={i < sampleVisibleCount - 1}
+                            />
                         ))
                     ) : recents.length === 0 ? (
                         <Text style={styles.emptyText}>{t('empty')}</Text>
                     ) : (
-                        recents.slice(0, visibleCount).map((s) => (
+                        recents.slice(0, visibleCount).map((s, i) => (
                             <RecentSessionRow
                                 key={s.id}
                                 session={s}
                                 rowHeight={rowHeight}
+                                showDivider={i < visibleCount - 1}
                                 onPress={() => openSession(s)}
                             />
                         ))

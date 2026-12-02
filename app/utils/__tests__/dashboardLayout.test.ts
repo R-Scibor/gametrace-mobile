@@ -12,7 +12,7 @@ describe('computeRecentLayout', () => {
   it('shows 3 rows on small screens and clamps to ROW_MIN when tight', () => {
     const at200 = computeRecentLayout(200, 10);
     expect(at200.visibleCount).toBe(MIN_VISIBLE_ROWS);
-    expect(at200.rowHeight).toBe(62);
+    expect(at200.rowHeight).toBe(66);
 
     const tiny = computeRecentLayout(140, 10);
     expect(tiny).toEqual({ visibleCount: MIN_VISIBLE_ROWS, rowHeight: ROW_MIN });
@@ -23,7 +23,7 @@ describe('computeRecentLayout', () => {
     expect(layout.visibleCount).toBe(8);
     expect(layout.rowHeight).toBeGreaterThanOrEqual(ROW_MIN);
     expect(layout.rowHeight).toBeLessThanOrEqual(ROW_MAX);
-    expect(layout.rowHeight).toBe(57);
+    expect(layout.rowHeight).toBe(61);
   });
 
   it('caps row height at ROW_MAX on a tall tablet with few sessions', () => {
@@ -72,10 +72,10 @@ describe('computeRecentLayout', () => {
 });
 
 describe('coverSizeForRow', () => {
-  it('subtracts vertical padding and borders and preserves 32:44 cover ratio', () => {
-    expect(coverSizeForRow(ROW_MIN)).toEqual({ width: 28, height: 38 });
-    expect(coverSizeForRow(62)).toEqual({ width: 32, height: 44 });
-    expect(coverSizeForRow(ROW_MAX)).toEqual({ width: 42, height: 58 });
+  it('uses nearly the full row height and a 3:4 portrait cover ratio', () => {
+    expect(coverSizeForRow(ROW_MIN)).toEqual({ width: 42, height: 56 });
+    expect(coverSizeForRow(68)).toEqual({ width: 48, height: 64 });
+    expect(coverSizeForRow(ROW_MAX)).toEqual({ width: 60, height: 80 });
   });
 });
 

@@ -1,14 +1,15 @@
-export const ROW_MIN = 56;
-export const ROW_MAX = 76;
-export const ROW_GAP = 6;
+export const ROW_MIN = 60;
+export const ROW_MAX = 84;
+export const ROW_GAP = 1;
 export const MIN_VISIBLE_ROWS = 3;
 /** Breathing room kept below the last row, above the tab bar. */
 export const LIST_BOTTOM_PADDING = 12;
 
 const HERO_MIN = 112;
 const HERO_MAX = 148;
-const ROW_VERTICAL_PADDING = 8;
-const ROW_BORDER = 1;
+/** Small inset so the cover sits almost flush with the row, 3:4 portrait. */
+const COVER_INSET = 2;
+const COVER_ASPECT = 3 / 4;
 
 const clamp = (value: number, min: number, max: number): number =>
   Math.min(max, Math.max(min, value));
@@ -41,8 +42,8 @@ export const computeRecentLayout = (
 };
 
 export const coverSizeForRow = (rowHeight: number): { width: number; height: number } => {
-  const height = rowHeight - 2 * ROW_VERTICAL_PADDING - 2 * ROW_BORDER;
-  const width = Math.round((height * 32) / 44);
+  const height = Math.max(0, rowHeight - 2 * COVER_INSET);
+  const width = Math.round(height * COVER_ASPECT);
   return { width, height };
 };
 

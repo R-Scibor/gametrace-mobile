@@ -20,21 +20,29 @@ const baseSession: Session = {
   created_at: '2026-10-12T19:15:00.000Z',
 };
 
-test('uses ROW_MIN height by default and applies custom rowHeight style', async () => {
-  const { getByTestId, rerender } = await render(<RecentSessionRow session={baseSession} />);
+test('uses ROW_MIN height by default, stays flat, and applies custom rowHeight', async () => {
+  const { getByTestId, queryByTestId, rerender } = await render(
+    <RecentSessionRow session={baseSession} />,
+  );
   expect(StyleSheet.flatten(getByTestId('recentSessionRow').props.style)).toMatchObject({
     height: ROW_MIN,
-    backgroundColor: colors.bg2,
-    borderColor: colors.border,
+    backgroundColor: 'transparent',
   });
+  expect(StyleSheet.flatten(getByTestId('recentSessionRow').props.style).borderWidth).toBeUndefined();
+  expect(queryByTestId('sessionDivider')).toBeNull();
 
-  await rerender(<RecentSessionRow session={baseSession} rowHeight={70} />);
+  await rerender(<RecentSessionRow session={baseSession} rowHeight={70} showDivider />);
   expect(StyleSheet.flatten(getByTestId('recentSessionRow').props.style)).toMatchObject({
     height: 70,
   });
+  expect(getByTestId('sessionDivider')).toBeTruthy();
+  expect(StyleSheet.flatten(getByTestId('sessionDivider').props.style)).toMatchObject({
+    height: StyleSheet.hairlineWidth,
+    backgroundColor: colors.border,
+  });
 });
 
-test('renders error badge and warning styling for ERROR sessions', async () => {
+test('renders error badge and a left accent for ERROR sessions', async () => {
   const errorSession: Session = {
     ...baseSession,
     id: 2,
@@ -50,9 +58,9 @@ test('renders error badge and warning styling for ERROR sessions', async () => {
   const row = getByTestId('recentSessionRow');
   expect(StyleSheet.flatten(row.props.style)).toMatchObject({
     height: 64,
-    backgroundColor: colors.warnTint,
-    borderColor: colors.warnBorder,
+    backgroundColor: 'transparent',
   });
+  expect(StyleSheet.flatten(row.props.style).borderWidth).toBeUndefined();
 
   const badge = getByText('BŁĄD');
   expect(StyleSheet.flatten(badge.props.style)).toMatchObject({
