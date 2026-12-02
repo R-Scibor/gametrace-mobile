@@ -71,17 +71,24 @@ afterEach(() => {
 
 test('renders all 5 Polish nav labels, tab roles, selected state, height, and label typography', async () => {
   const props = buildProps(0);
-  const { getAllByRole, getByTestId, getByText } = await render(<AppTabBar {...props} />);
+  const { getAllByRole, getByTestId, getAllByText, queryByTestId } = await render(<AppTabBar {...props} />);
 
   const expectedLabels = ['Dashboard', 'Biblioteka', 'Dodaj', 'Statystyki', 'Ustawienia'];
   for (const label of expectedLabels) {
-    const labelNode = getByText(label);
-    expect(labelNode).toBeTruthy();
-    const flatLabelStyle = StyleSheet.flatten(labelNode.props.style);
-    expect(flatLabelStyle.fontSize).toBe(TAB_LABEL_SIZE);
-    expect(flatLabelStyle.fontSize).toBeGreaterThanOrEqual(12);
-    expect(flatLabelStyle.fontFamily).toBe(bodyFont.medium);
-    expect(flatLabelStyle.letterSpacing).toBe(0);
+    // Active and inactive colors are two stacked texts used for a crossfade.
+    const labelNodes = getAllByText(label);
+    expect(labelNodes).toHaveLength(2);
+    const colorsFound = new Set(
+      labelNodes.map((node) => StyleSheet.flatten(node.props.style).color),
+    );
+    expect(colorsFound).toEqual(new Set([colors.orange, colors.text2]));
+    for (const labelNode of labelNodes) {
+      const flatLabelStyle = StyleSheet.flatten(labelNode.props.style);
+      expect(flatLabelStyle.fontSize).toBe(TAB_LABEL_SIZE);
+      expect(flatLabelStyle.fontSize).toBeGreaterThanOrEqual(12);
+      expect(flatLabelStyle.fontFamily).toBe(bodyFont.medium);
+      expect(flatLabelStyle.letterSpacing).toBe(0);
+    }
   }
 
   const tabs = getAllByRole('tab');
@@ -96,6 +103,7 @@ test('renders all 5 Polish nav labels, tab roles, selected state, height, and la
   const flatBarStyle = StyleSheet.flatten(bar.props.style);
   expect(flatBarStyle.height).toBe(TAB_BAR_CONTENT_HEIGHT + 20);
   expect(flatBarStyle.backgroundColor).toBe(colors.bg2);
+  expect(queryByTestId('tab-pill')).toBeNull();
 });
 
 test('updates selected tab when state index changes from 0 to 2 and skips double-push on focused press', async () => {
@@ -132,6 +140,16 @@ test('passes TAB_ICON_SIZE and active/inactive colors to tabBarIcon', async () =
 
   expect(spy).toHaveBeenCalledWith({
     focused: true,
+    color: colors.orange,
+    size: TAB_ICON_SIZE,
+  });
+  expect(spy).toHaveBeenCalledWith({
+    focused: true,
+    color: colors.text2,
+    size: TAB_ICON_SIZE,
+  });
+  expect(libSpy).toHaveBeenCalledWith({
+    focused: false,
     color: colors.orange,
     size: TAB_ICON_SIZE,
   });

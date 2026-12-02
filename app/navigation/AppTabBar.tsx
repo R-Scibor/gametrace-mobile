@@ -1,13 +1,10 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef } from 'react';
 import type { ReactNode, RefObject } from 'react';
 import {
   AccessibilityInfo,
   Animated,
-  LayoutChangeEvent,
   StyleSheet,
-  Text,
   TouchableOpacity,
-  useWindowDimensions,
   View,
 } from 'react-native';
 import type { BottomTabBarProps } from '@react-navigation/bottom-tabs';
@@ -19,13 +16,9 @@ import {
   TAB_LABEL_SIZE,
 } from './tabBarLayout';
 
-const PILL_WIDTH = 52;
-const PILL_HEIGHT = 36;
-const PILL_RADIUS = 16;
+const ICON_SLOT_HEIGHT = 36;
 const ACTIVE_ICON_SCALE = 1.08;
 const ACTIVE_ICON_OFFSET_Y = -2;
-// colors.orange (#ff7a1a) at 0.16 opacity
-const PILL_BG = 'rgba(255, 122, 26, 0.16)';
 
 // Quick ~240ms settling time with subtle spring feel and no toy bounce.
 const SPRING_CONFIG = {
@@ -35,19 +28,15 @@ const SPRING_CONFIG = {
   useNativeDriver: true,
 } as const;
 
-function computePillX(index: number, barWidth: number, routeCount: number): number {
-  const count = Math.max(1, routeCount);
-  const tabWidth = barWidth / count;
-  return (index + 0.5) * tabWidth - PILL_WIDTH / 2;
-}
-
 type TabItemProps = {
   isFocused: boolean;
   label: string;
   accessibilityLabel: string;
   testID?: string;
-  color: string;
-  icon: ReactNode;
+  activeColor: string;
+  inactiveColor: string;
+  activeIcon: ReactNode;
+  inactiveIcon: ReactNode;
   reduceMotionRef: RefObject<boolean>;
   onPress: () => void;
   onLongPress: () => void;
@@ -58,8 +47,10 @@ function TabItem({
   label,
   accessibilityLabel,
   testID,
-  color,
-  icon,
+  activeColor,
+  inactiveColor,
+  activeIcon,
+  inactiveIcon,
   reduceMotionRef,
   onPress,
   onLongPress,
@@ -93,6 +84,11 @@ function TabItem({
     inputRange: [0, 1],
     outputRange: [0, ACTIVE_ICON_OFFSET_Y],
   });
+  const activeOpacity = focusAnim;
+  const inactiveOpacity = focusAnim.interpolate({
+    inputRange: [0, 1],
+    outputRange: [1, 0],
+  });
 
   return (
     <TouchableOpacity
@@ -105,20 +101,41 @@ function TabItem({
       activeOpacity={0.75}
       style={styles.tab}
     >
-      <View style={styles.iconSlot}>
-        <Animated.View style={{ transform: [{ scale }, { translateY }] }}>
-          {icon}
+      <Animated.View style={[styles.iconSlot, { transform: [{ scale }, { translateY }] }]}>
+        <Animated.View
+          pointerEvents="none"
+          style={[styles.iconLayer, { opacity: inactiveOpacity }]}
+        >
+          {inactiveIcon}
         </Animated.View>
+        <Animated.View
+          pointerEvents="none"
+          style={[styles.iconLayer, { opacity: activeOpacity }]}
+        >
+          {activeIcon}
+        </Animated.View>
+      </Animated.View>
+      <View style={styles.labelSlot}>
+        <Animated.Text
+          numberOfLines={1}
+          style={[styles.label, styles.labelOverlay, { color: inactiveColor, opacity: inactiveOpacity }]}
+        >
+          {label}
+        </Animated.Text>
+        <Animated.Text
+          numberOfLines={1}
+          style={[styles.label, { color: activeColor, opacity: activeOpacity }]}
+        >
+          {label}
+        </Animated.Text>
       </View>
-      <Text numberOfLines={1} style={[styles.label, { color }]}>
-        {label}
-      </Text>
     </TouchableOpacity>
   );
 }
 
 /**
- * Custom bottom tab bar with a sliding active-icon pill and reduced-motion support.
+ * Custom bottom tab bar. Active state is an orange color crossfade plus a
+ * short icon scale/lift. Reduced motion snaps both with no animation.
  */
 export default function AppTabBar({
   state,
@@ -126,15 +143,7 @@ export default function AppTabBar({
   navigation,
   insets,
 }: BottomTabBarProps) {
-  const { width: windowWidth } = useWindowDimensions();
-  const [barWidth, setBarWidth] = useState(windowWidth);
   const reduceMotionRef = useRef(false);
-
-  const pillX = useRef(
-    new Animated.Value(computePillX(state.index, barWidth, state.routes.length)),
-  ).current;
-  const prevIndexRef = useRef(state.index);
-  const prevWidthRef = useRef(barWidth);
 
   useEffect(() => {
     let mounted = true;
@@ -159,40 +168,10 @@ export default function AppTabBar({
     };
   }, []);
 
-  useEffect(() => {
-    const targetX = computePillX(state.index, barWidth, state.routes.length);
-    const indexChanged = prevIndexRef.current !== state.index;
-    const widthChanged = prevWidthRef.current !== barWidth;
-    prevIndexRef.current = state.index;
-    prevWidthRef.current = barWidth;
-
-    if (!indexChanged && !widthChanged) {
-      return;
-    }
-
-    if (!indexChanged || reduceMotionRef.current) {
-      pillX.setValue(targetX);
-      return;
-    }
-
-    Animated.spring(pillX, {
-      toValue: targetX,
-      ...SPRING_CONFIG,
-    }).start();
-  }, [state.index, state.routes.length, barWidth, pillX]);
-
-  const handleLayout = (event: LayoutChangeEvent) => {
-    const nextWidth = event.nativeEvent.layout.width;
-    if (nextWidth > 0 && nextWidth !== barWidth) {
-      setBarWidth(nextWidth);
-    }
-  };
-
   return (
     <View
       testID="app-tab-bar"
       accessibilityRole="tablist"
-      onLayout={handleLayout}
       style={[
         styles.bar,
         {
@@ -201,13 +180,6 @@ export default function AppTabBar({
         },
       ]}
     >
-      <Animated.View
-        pointerEvents="none"
-        style={[
-          styles.pill,
-          { transform: [{ translateX: pillX }] },
-        ]}
-      />
       {state.routes.map((route, index) => {
         const descriptor = descriptors[route.key];
         const options = descriptor?.options ?? {};
@@ -215,7 +187,6 @@ export default function AppTabBar({
 
         const activeColor = options.tabBarActiveTintColor ?? colors.orange;
         const inactiveColor = options.tabBarInactiveTintColor ?? colors.text2;
-        const color = isFocused ? activeColor : inactiveColor;
 
         const label =
           typeof options.tabBarLabel === 'string'
@@ -244,11 +215,9 @@ export default function AppTabBar({
           });
         };
 
-        const icon = options.tabBarIcon?.({
-          focused: isFocused,
-          color,
-          size: TAB_ICON_SIZE,
-        });
+        const iconArgs = { focused: isFocused, size: TAB_ICON_SIZE };
+        const activeIcon = options.tabBarIcon?.({ ...iconArgs, color: activeColor });
+        const inactiveIcon = options.tabBarIcon?.({ ...iconArgs, color: inactiveColor });
 
         return (
           <TabItem
@@ -257,8 +226,10 @@ export default function AppTabBar({
             label={label}
             accessibilityLabel={accessibilityLabel}
             testID={options.tabBarButtonTestID}
-            color={color}
-            icon={icon}
+            activeColor={activeColor}
+            inactiveColor={inactiveColor}
+            activeIcon={activeIcon}
+            inactiveIcon={inactiveIcon}
             reduceMotionRef={reduceMotionRef}
             onPress={onPress}
             onLongPress={onLongPress}
@@ -275,16 +246,6 @@ const styles = StyleSheet.create({
     backgroundColor: colors.bg2,
     borderTopWidth: 1,
     borderTopColor: colors.border,
-    position: 'relative',
-  },
-  pill: {
-    position: 'absolute',
-    top: 7,
-    left: 0,
-    width: PILL_WIDTH,
-    height: PILL_HEIGHT,
-    borderRadius: PILL_RADIUS,
-    backgroundColor: PILL_BG,
   },
   tab: {
     flex: 1,
@@ -295,9 +256,25 @@ const styles = StyleSheet.create({
     paddingHorizontal: 2,
   },
   iconSlot: {
-    height: PILL_HEIGHT,
+    height: ICON_SLOT_HEIGHT,
+    width: '100%',
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  iconLayer: {
+    position: 'absolute', top: 0, right: 0, bottom: 0, left: 0,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  labelSlot: {
+    marginTop: 3,
+    width: '100%',
+    justifyContent: 'center',
+  },
+  labelOverlay: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
   },
   label: {
     fontFamily: bodyFont.medium,
@@ -305,7 +282,6 @@ const styles = StyleSheet.create({
     letterSpacing: 0,
     lineHeight: TAB_LABEL_SIZE + 3,
     includeFontPadding: false,
-    marginTop: 3,
     textAlign: 'center',
   },
 });
