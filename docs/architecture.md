@@ -124,6 +124,16 @@ Welcome, OfficialPolicy, CustomServer, AuthScreen and the Pending and Scheduled 
 - Behaviour is unchanged: setup stack only when `serverUrl` is unset, Auth when unauthenticated, Pending and Scheduled are exclusive RootNavigator branches.
 - Guard tests: `app/i18n/__tests__/authCopy.test.ts` (copy scan and key parity) and `app/utils/__tests__/authFontFloor.test.ts` (font floor, text3, letter spacing, cards).
 
+## Repo-wide style guard and state messages
+
+`app/__tests__/repoGuard.test.ts` scans every locale file (en and pl) and every non-test source file under `app/`:
+
+- Copy: no middle dots, en/em dashes, semicolons, arrows, `›`, `×`, decorative glyphs or emoji, and no spaced hyphen. Empty values are written as `-`.
+- Style: no `fontSize` literal below 12, no positive `letterSpacing` literal (caps tracking comes from `capsLetterSpacing`), no glyph characters in code outside comments.
+- `colors.text3` is allowed only for decorative glyphs and cover placeholders (`Cover`, `InfoButton`, the GameDetail cover letter). Readable text uses `text2`.
+- Loading, empty and error messages share `common.stateText` (centered, muted `fs.sm`, no box) on Dashboard, Library, Trash and Stats. `ErrorBanner` and `StaleBanner` are flat: a short accent bar and text, no fill or border.
+- Rows inside a section have no divider. Hairlines come only from section headers (Settings, Trash, Delete account, timezone list).
+
 ## Offline read cache
 
 Selected list/summary fetches go through `useCachedFetch`. On success, a snapshot is written under a dedicated AsyncStorage prefix. On failure, the last snapshot is returned with `isStale` so screens can show a `StaleBanner` instead of pretending the network is fine or showing a blank library. This is phase-1 read caching — not a full offline write queue.
