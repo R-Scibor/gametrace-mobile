@@ -15,8 +15,11 @@ import SaveErrorSheet from '../components/SaveErrorSheet';
 import { apiErrorMessage } from '../utils/apiError';
 import { sessionSaveError, type SaveError } from '../utils/conflict';
 import { colors } from '../theme/colors';
-import { bodyFont, displayFont } from '../theme/fonts';
+import { bodyFont } from '../theme/fonts';
 import { common } from '../theme/styles';
+import { fs, space, radius } from '../theme/typography';
+import ScreenHeader from '../components/ScreenHeader';
+import { pluralForm } from '../utils/plural';
 import i18n from '../i18n';
 import { intlLocale } from '../i18n/resolve';
 
@@ -44,7 +47,7 @@ export default function TrashScreen() {
         if (Number.isNaN(days)) return '';
         if (days <= 0) return t('purge.soon');
         if (days === 1) return t('purge.tomorrow');
-        return t('purge.inDays', { days });
+        return t(`purge.inDays${pluralForm(i18n.language, days)}`, { days });
     };
 
     const loadMore = async () => {
@@ -108,16 +111,8 @@ export default function TrashScreen() {
 
     return (
         <SafeAreaView style={common.safe} edges={['top']}>
-            <View style={styles.header}>
-                <View style={common.headerTop}>
-                    <TouchableOpacity onPress={() => navigation.goBack()} hitSlop={12}>
-                        <Text style={common.back}>{t('back')}</Text>
-                    </TouchableOpacity>
-                    <Text style={common.eyebrow}>GAMETRACE</Text>
-                </View>
-                <Text style={common.title}>{t('title')}</Text>
-                <Text style={styles.subtitle}>{t('subtitle')}</Text>
-            </View>
+            <ScreenHeader title={t('title')} onBack={() => navigation.goBack()} backLabel={t('back')} />
+            <Text style={styles.subtitle}>{t('subtitle')}</Text>
 
             {loadError && <View style={styles.errorWrap}><ErrorBanner /></View>}
 
@@ -199,23 +194,25 @@ export default function TrashScreen() {
 }
 
 const styles = StyleSheet.create({
-    header: { paddingHorizontal: 20, paddingTop: 0, paddingBottom: 12 },
-    subtitle: { fontFamily: bodyFont.regular, fontSize: 12, color: colors.text3, marginTop: 8 },
-    errorWrap: { marginHorizontal: 20, marginBottom: 4 },
-    listContent: { paddingHorizontal: 20, paddingBottom: 40, paddingTop: 4 },
+    subtitle: {
+        fontFamily: bodyFont.regular, fontSize: fs.xs, color: colors.text2,
+        marginHorizontal: space.xl, marginBottom: space.xs,
+    },
+    errorWrap: { marginHorizontal: space.xl, marginBottom: space.xs },
+    listContent: { paddingHorizontal: space.xl, paddingBottom: space.md },
 
     row: {
-        flexDirection: 'row', alignItems: 'center', gap: 12,
-        paddingVertical: 10,
+        flexDirection: 'row', alignItems: 'center', gap: space.md,
+        paddingVertical: space.md,
         borderBottomWidth: 1, borderBottomColor: colors.border,
     },
-    cover: { width: 32, height: 44, borderRadius: 2, backgroundColor: colors.bg3 },
-    name: { fontFamily: bodyFont.medium, fontSize: 14, color: colors.text },
-    meta: { fontFamily: bodyFont.regular, fontSize: 11, color: colors.text3, marginTop: 2 },
-    purge: { fontFamily: displayFont.regular, fontSize: 11, color: colors.text3, textAlign: 'right' },
+    cover: { width: 36, height: 48, borderRadius: radius.sm, backgroundColor: colors.bg3 },
+    name: { fontFamily: bodyFont.medium, fontSize: fs.md, color: colors.text },
+    meta: { fontFamily: bodyFont.regular, fontSize: fs.xs, color: colors.text2, marginTop: 2 },
+    purge: { fontFamily: bodyFont.regular, fontSize: fs.xs, color: colors.text2, textAlign: 'right' },
 
     empty: {
         textAlign: 'center', paddingVertical: 40,
-        fontFamily: bodyFont.regular, fontSize: 12, color: colors.text3,
+        fontFamily: bodyFont.regular, fontSize: fs.md, color: colors.text2,
     },
 });
