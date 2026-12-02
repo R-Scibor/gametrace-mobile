@@ -264,3 +264,34 @@ test('changing period collapses an expanded top-games list back to 5 rows', asyn
   expect(queryByText('Game 6')).toBeNull();
   expect(getByText('Pokaż więcej')).toBeTruthy();
 });
+
+test('first fetch failure with no cache shows ErrorBanner with retry and hides empty sections', async () => {
+  (getStatsSummary as jest.Mock).mockClear();
+  const err = new Error('net');
+  (getStatsSummary as jest.Mock).mockRejectedValueOnce(err);
+  (getHeatmap as jest.Mock).mockRejectedValueOnce(err);
+  (getTrend as jest.Mock).mockRejectedValueOnce(err);
+  (getGenres as jest.Mock).mockRejectedValueOnce(err);
+  (getThemes as jest.Mock).mockRejectedValueOnce(err);
+  (getReleaseYears as jest.Mock).mockRejectedValueOnce(err);
+  (getCompanies as jest.Mock).mockRejectedValueOnce(err);
+
+  const { getByText, queryByText } = await renderScreen();
+
+  await waitFor(() => expect(getByText('BŁĄD POŁĄCZENIA')).toBeTruthy());
+  expect(getByText('GAMETRACE')).toBeTruthy();
+  expect(getByText('Statystyki')).toBeTruthy();
+  expect(getByText('7 DNI')).toBeTruthy();
+  expect(getByText('Nie udało się pobrać statystyk.')).toBeTruthy();
+  expect(getByText('SPRÓBUJ PONOWNIE')).toBeTruthy();
+  expect(queryByText('Brak sesji w tym okresie')).toBeNull();
+  expect(queryByText('Brak danych')).toBeNull();
+  expect(queryByText('PRZEGLĄD')).toBeNull();
+  expect(queryByText('-')).toBeNull();
+
+  await fireEvent.press(getByText('SPRÓBUJ PONOWNIE'));
+
+  await waitFor(() => expect(getByText('Adventure')).toBeTruthy());
+  expect(getStatsSummary).toHaveBeenCalledTimes(2);
+  expect(queryByText('BŁĄD POŁĄCZENIA')).toBeNull();
+});

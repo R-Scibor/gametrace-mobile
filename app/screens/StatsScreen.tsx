@@ -173,6 +173,13 @@ export default function StatsScreen() {
     // One flag per fetch group so a partial failure can't be cleared by another
     // group's success; the banner shows if any group failed with no snapshot.
     const loadError = groups.some((g) => g.error != null);
+    const hasAnyData = groups.some((g) => g.data != null);
+    const noSnapshotError = !preview && !statsLoading && loadError && !hasAnyData;
+    const retryFailed = () => {
+        for (const g of groups) {
+            if (g.error != null) void g.refetch();
+        }
+    };
     const staleSyncTimes = groups
         .filter((g) => g.isStale && g.lastSyncTime != null)
         .map((g) => g.lastSyncTime as number);
@@ -211,7 +218,9 @@ export default function StatsScreen() {
                 {!preview && staleSyncTimes.length > 0 && (
                     <StaleBanner lastSyncTime={Math.min(...staleSyncTimes)} style={styles.errorWrap} />
                 )}
-                {!preview && loadError && <ErrorBanner message={t('errors.load')} style={styles.errorWrap} />}
+                {!preview && !statsLoading && loadError && (
+                    <ErrorBanner message={t('errors.load')} onRetry={retryFailed} style={styles.errorWrap} />
+                )}
 
                 {preview && (
                     <SamplePreviewBanner
@@ -222,6 +231,7 @@ export default function StatsScreen() {
                 )}
 
                 {statsLoading && <StatsSkeleton />}
+                {!noSnapshotError && (
                 <View style={statsLoading ? styles.hidden : undefined}>
                 {/* ── PRZEGLĄD ── */}
                 <SectionHeader label={t('sections.overview')} />
@@ -414,6 +424,7 @@ export default function StatsScreen() {
                 )}
 
                 </View>
+                )}
             </ScrollView>
         </SafeAreaView>
     );

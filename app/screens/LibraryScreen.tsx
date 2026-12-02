@@ -203,6 +203,7 @@ export default function LibraryScreen() {
     };
 
     const shownCount = preview ? SAMPLE_GAMES.length : total;
+    const firstLoadError = !preview && !page0Loading && page0Error != null;
     const emptyMessage = debouncedQuery
         ? t('empty.noResults')
         : activeTab === 'review'
@@ -303,9 +304,9 @@ export default function LibraryScreen() {
                     <StaleBanner lastSyncTime={page0SyncTime} />
                 </View>
             )}
-            {!preview && (page0Error != null || paginationError) && (
+            {!preview && (firstLoadError || paginationError) && (
                 <View style={styles.errorWrap}>
-                    <ErrorBanner />
+                    <ErrorBanner onRetry={firstLoadError ? refetchPage0 : undefined} />
                 </View>
             )}
             {preview && (
@@ -325,10 +326,10 @@ export default function LibraryScreen() {
                 contentContainerStyle={styles.gridContent}
                 columnWrapperStyle={styles.gridRow}
                 ListEmptyComponent={
-                    !page0Loading ? (
-                        <Text style={common.stateText}>{emptyMessage}</Text>
-                    ) : (
+                    page0Loading ? (
                         <GridSkeleton columns={grid.columns} cellWidth={grid.cellWidth} cellHeight={grid.cellHeight} />
+                    ) : firstLoadError ? null : (
+                        <Text style={common.stateText}>{emptyMessage}</Text>
                     )
                 }
                 renderItem={({ item }) => {

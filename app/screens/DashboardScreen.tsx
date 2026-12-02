@@ -1,8 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import {
-    View, Text, ScrollView, TouchableOpacity, StyleSheet,
-    RefreshControl, ActivityIndicator, Linking, useWindowDimensions,
-} from 'react-native';
+import { View, Text, ScrollView, TouchableOpacity, StyleSheet, RefreshControl, Linking, useWindowDimensions } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useNavigation, CompositeNavigationProp } from '@react-navigation/native';
 import { BottomTabNavigationProp } from '@react-navigation/bottom-tabs';
@@ -20,6 +17,7 @@ import RecentSessionRow from '../components/RecentSessionRow';
 import GetStartedCard from '../components/GetStartedCard';
 import SamplePreviewBanner from '../components/SamplePreviewBanner';
 import Cover from '../components/Cover';
+import ErrorBanner from '../components/ErrorBanner';
 import StaleBanner from '../components/StaleBanner';
 import { Session } from '../types/api';
 import { common, refreshColors } from '../theme/styles';
@@ -122,17 +120,21 @@ export default function DashboardScreen() {
         }
     };
 
+    const header = (
+        <View style={styles.header}>
+            <View>
+                <Text style={styles.eyebrow}>GAMETRACE</Text>
+                <Text style={styles.title}>{t('title')}</Text>
+            </View>
+            <Text style={styles.headerDate}>{fmtHeaderDate()}</Text>
+            <View style={styles.headerAccent} />
+        </View>
+    );
+
     if (loading && !data) {
         return (
             <SafeAreaView style={styles.safe} edges={['top']}>
-                <View style={styles.header}>
-                    <View>
-                        <Text style={styles.eyebrow}>GAMETRACE</Text>
-                        <Text style={styles.title}>{t('title')}</Text>
-                    </View>
-                    <Text style={styles.headerDate}>{fmtHeaderDate()}</Text>
-                    <View style={styles.headerAccent} />
-                </View>
+                {header}
                 <DashboardSkeleton />
             </SafeAreaView>
         );
@@ -141,12 +143,11 @@ export default function DashboardScreen() {
     if (error && !data) {
         return (
             <SafeAreaView style={styles.safe} edges={['top']}>
-                <View style={styles.center}>
-                    <Text style={styles.errorText}>{error}</Text>
-                    <TouchableOpacity onPress={refresh} style={styles.retryBtn}>
-                        <Text style={styles.retryText}>{t('retry')}</Text>
-                    </TouchableOpacity>
-                </View>
+                {header}
+                <ErrorBanner
+                    onRetry={() => { void refresh(); void refreshRecents(); }}
+                    style={styles.staleWrap}
+                />
             </SafeAreaView>
         );
     }
@@ -179,14 +180,7 @@ export default function DashboardScreen() {
                 }
             >
                 {/* Header */}
-                <View style={styles.header}>
-                    <View>
-                        <Text style={styles.eyebrow}>GAMETRACE</Text>
-                        <Text style={styles.title}>{t('title')}</Text>
-                    </View>
-                    <Text style={styles.headerDate}>{fmtHeaderDate()}</Text>
-                    <View style={styles.headerAccent} />
-                </View>
+                {header}
 
                 {!preview && staleSyncTimes.length > 0 && (
                     <StaleBanner lastSyncTime={Math.min(...staleSyncTimes)} style={styles.staleWrap} />
@@ -338,7 +332,6 @@ function StatTile({ label, value, unit, seconds }: { label: string; value: strin
 
 const styles = StyleSheet.create({
     safe: { flex: 1, backgroundColor: colors.bg },
-    center: { flex: 1, justifyContent: 'center', alignItems: 'center', padding: 24 },
     content: {},
 
     // Header
@@ -453,15 +446,4 @@ const styles = StyleSheet.create({
 
     // Recent sessions list region: row count and height derive from viewport minus list top
     listRegion: { paddingBottom: LIST_BOTTOM_PADDING },
-
-    errorText: {
-        fontFamily: bodyFont.regular, fontSize: fs.sm, color: colors.text2,
-        textAlign: 'center', paddingHorizontal: space.xl,
-    },
-    retryBtn: {
-        paddingHorizontal: space.lg, paddingVertical: space.md, marginTop: space.sm,
-    },
-    retryText: {
-        fontFamily: displayFont.bold, fontSize: fs.xs, letterSpacing: capsLetterSpacing(fs.xs), color: colors.orange,
-    },
 });

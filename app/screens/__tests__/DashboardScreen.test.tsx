@@ -265,3 +265,33 @@ test('tapping a completed recent session opens GameDetail via Library stack rese
     },
   });
 });
+
+test('first fetch failure with no cache shows header, ErrorBanner with retry, and no empty-state copy', async () => {
+  (getDashboardSummary as jest.Mock).mockClear();
+  (listSessions as jest.Mock).mockClear();
+  (getDashboardSummary as jest.Mock).mockRejectedValue(new Error('net'));
+  (listSessions as jest.Mock).mockRejectedValue(new Error('net'));
+
+  const { getByText, queryByText, getByTestId, getAllByText } = await renderScreen();
+
+  await waitFor(() => expect(getByText('BŁĄD POŁĄCZENIA')).toBeTruthy());
+  expect(getByText('GAMETRACE')).toBeTruthy();
+  expect(getByText('Dashboard')).toBeTruthy();
+  expect(getByText('Nie udało się pobrać danych. Sprawdź połączenie.')).toBeTruthy();
+  expect(getByText('SPRÓBUJ PONOWNIE')).toBeTruthy();
+  expect(queryByText('Brak sesji do wyświetlenia')).toBeNull();
+
+  const summaryCallsBeforeRetry = (getDashboardSummary as jest.Mock).mock.calls.length;
+  const sessionCallsBeforeRetry = (listSessions as jest.Mock).mock.calls.length;
+  (getDashboardSummary as jest.Mock).mockResolvedValue(EMPTY_SUMMARY);
+  (listSessions as jest.Mock).mockResolvedValue([completedSession]);
+
+  await fireEvent.press(getByText('SPRÓBUJ PONOWNIE'));
+
+  await waitFor(() => expect(getByTestId('dashboardScroll')).toBeTruthy());
+  await layoutList(getByTestId, 400);
+  expect(getAllByText('Hollow Knight').length).toBeGreaterThanOrEqual(1);
+  expect((getDashboardSummary as jest.Mock).mock.calls.length).toBeGreaterThan(summaryCallsBeforeRetry);
+  expect((listSessions as jest.Mock).mock.calls.length).toBeGreaterThan(sessionCallsBeforeRetry);
+  expect(queryByText('BŁĄD POŁĄCZENIA')).toBeNull();
+});

@@ -21,7 +21,8 @@
     "cancel": "CANCEL",
     "loading": "LOADING...",
     "understood": "GOT IT",
-    "back": "BACK"
+    "back": "BACK",
+    "retry": "TRY AGAIN"
   },
   "alert": {
     "defaultTitle": "ERROR"

@@ -21,7 +21,8 @@
     "cancel": "ANULUJ",
     "loading": "ŁADOWANIE...",
     "understood": "ROZUMIEM",
-    "back": "WSTECZ"
+    "back": "WSTECZ",
+    "retry": "SPRÓBUJ PONOWNIE"
   },
   "alert": {
     "defaultTitle": "BŁĄD"

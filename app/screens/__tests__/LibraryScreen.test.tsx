@@ -292,3 +292,24 @@ test('the count line uses the right Polish plural form', async () => {
   const { findByText } = await renderScreen();
   expect(await findByText('1 GRA')).toBeTruthy();
 });
+
+test('first fetch failure with no cache shows ErrorBanner with retry and hides empty-state copy', async () => {
+  (getGames as jest.Mock)
+    .mockRejectedValueOnce(new Error('net'))
+    .mockResolvedValueOnce({ total: 1, items: [GAME] });
+
+  const { getByText, queryByText } = await renderScreen();
+
+  await waitFor(() => expect(getByText('BŁĄD POŁĄCZENIA')).toBeTruthy());
+  expect(getByText('GAMETRACE')).toBeTruthy();
+  expect(getByText('Biblioteka')).toBeTruthy();
+  expect(getByText('Nie udało się pobrać danych. Sprawdź połączenie.')).toBeTruthy();
+  expect(getByText('SPRÓBUJ PONOWNIE')).toBeTruthy();
+  expect(queryByText('Brak gier do wyświetlenia')).toBeNull();
+
+  await fireEvent.press(getByText('SPRÓBUJ PONOWNIE'));
+
+  await waitFor(() => expect(getByText('Hollow Knight')).toBeTruthy());
+  expect(getGames).toHaveBeenCalledTimes(2);
+  expect(queryByText('BŁĄD POŁĄCZENIA')).toBeNull();
+});
