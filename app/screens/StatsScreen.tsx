@@ -41,8 +41,14 @@ import Cover from '../components/Cover';
 import { InfoLabel } from '../components/InfoButton';
 import { NightIcon, MorningIcon, AfternoonIcon, EveningIcon } from '../components/icons/TimeIcons';
 import i18n from '../i18n';
-import { intlLocale } from '../i18n/resolve';
 import { useEmptyAccountStore } from '../store/emptyAccountStore';
+import {
+    companyCountKey,
+    formatBucketLabel,
+    formatHours,
+    formatHoursShort,
+    periodDelta,
+} from '../utils/statsFormat';
 import {
     SAMPLE_PERIOD_DAYS, SAMPLE_STATS_SUMMARY, SAMPLE_HEATMAP, SAMPLE_TREND,
     SAMPLE_GENRES, SAMPLE_THEMES, SAMPLE_RELEASE_YEARS,
@@ -70,19 +76,6 @@ const HEAT_BUCKETS = [
 const TAG_HEAT = ['#ff7a1a', '#f2691a', '#d9591b', '#b8491a', '#8f3a18'];
 
 const TOP_N = 5;
-
-function formatHours(seconds: number) {
-    const h = Math.floor(seconds / 3600);
-    const m = Math.floor((seconds % 3600) / 60);
-    return m > 0 ? `${h}h ${m}m` : `${h}h`;
-}
-
-function formatHoursShort(seconds: number) {
-    const h = seconds / 3600;
-    if (h >= 10) return `${Math.round(h)}h`;
-    return `${h.toFixed(1)}h`;
-}
-
 
 type StatsNavigationProp = CompositeNavigationProp<
     BottomTabNavigationProp<TabParamList, 'Stats'>,
@@ -229,7 +222,7 @@ export default function StatsScreen() {
                     <View style={styles.totalRule} />
                     <View style={styles.totalBody}>
                         <Text style={styles.totalLabel}>{t('overview.total')}</Text>
-                        <Text style={styles.totalValue}>{summary ? formatHours(summary.total_seconds) : '—'}</Text>
+                        <Text style={styles.totalValue}>{summary ? formatHours(summary.total_seconds) : '-'}</Text>
                         <View style={styles.totalMeta}>
                             {summary && (
                                 <DeltaMetric total={summary.total_seconds} previous={summary.previous_total_seconds} />
@@ -317,9 +310,7 @@ export default function StatsScreen() {
                 <InfoLabel label={t('labels.activity')} title={t('labels.activityTitle')} body={t('info.activity')} />
                 <Heatmap data={heatmap} />
                 <InfoLabel
-                    label={trend
-                        ? t('labels.trendsWithGranularity', { granularity: t(`granularity.${trend.granularity}`) })
-                        : t('labels.trends')}
+                    label={trend ? t(`labels.trend.${trend.granularity}`) : t('labels.trends')}
                     title={t('labels.trends')}
                     body={t('info.trend')}
                 />
@@ -402,9 +393,7 @@ export default function StatsScreen() {
                                         <View style={styles.companyMain}>
                                             <Text style={styles.gameName} numberOfLines={1}>{item.name}</Text>
                                             <Text style={styles.companyMeta}>
-                                                {item.game_count === 1
-                                                    ? t('gameCountOne', { count: item.game_count })
-                                                    : t('gameCountOther', { count: item.game_count })}
+                                                {t(companyCountKey(i18n.language, item.game_count), { count: item.game_count })}
                                             </Text>
                                         </View>
                                         <Text style={styles.gameTime}>{formatHours(item.total_seconds)}</Text>
@@ -435,7 +424,7 @@ type BreakdownItem = { label: string; seconds: number };
 function BreakdownList({ items, onItemPress }: { items: BreakdownItem[] | null; onItemPress?: (label: string) => void }) {
     const { t } = useTranslation('stats');
     if (!items) {
-        return <Text style={styles.empty}>—</Text>;
+        return <Text style={styles.empty}>-</Text>;
     }
     if (items.length === 0) {
         return <Text style={styles.empty}>{t('empty.data')}</Text>;
@@ -472,20 +461,16 @@ function SectionHeader({ label }: { label: string }) {
     );
 }
 
-// Short "↑23%" delta + trailing dot for the inline metrics row. Renders nothing when
+// Short "+23%" delta for the inline metrics row. Renders nothing when
 // there's no prior window to compare (previous=0), which also covers all-time.
-// Up = orange, down = muted; arrow signs it.
+// Up = orange, down = muted.
 function DeltaMetric({ total, previous }: { total: number; previous: number }) {
-    if (previous <= 0) return null;
-    const delta = (total - previous) / previous;
-    const up = delta >= 0;
+    const delta = periodDelta(total, previous);
+    if (!delta) return null;
     return (
-        <>
-            <Text style={[styles.metricItem, { color: up ? colors.orange : colors.text2 }]}>
-                {up ? '↑' : '↓'}{Math.abs(Math.round(delta * 100))}%
-            </Text>
-            <Text style={styles.metricDot}>·</Text>
-        </>
+        <Text style={[styles.metricItem, { color: delta.up ? colors.orange : colors.text2 }]}>
+            {delta.text}
+        </Text>
     );
 }
 
@@ -537,7 +522,7 @@ function Heatmap({ data }: { data: HeatmapResponse | null }) {
         <View style={styles.heatmap}>
             <View style={styles.heatReadout}>
                 <Text style={styles.heatReadoutSlot} numberOfLines={1}>
-                    {t(`dow.full.${sel.dow}`)} · {t(`heat.${HEAT_BUCKETS[sel.b].key}`)}
+                    {t('heat.readout', { day: t(`dow.full.${sel.dow}`), bucket: t(`heat.${HEAT_BUCKETS[sel.b].key}`) })}
                 </Text>
                 <Text style={styles.heatReadoutValue}>{formatHours(grid[sel.dow][sel.b])}</Text>
             </View>
@@ -593,20 +578,6 @@ const TREND_PLOT_W = TREND_W - TREND_PAD_X * 2;         // usable horizontal ran
 
 const TREND_MIN_SPACING = 30; // px between points; below this we scroll instead of crowd
 
-// bucket_start → axis label per granularity: day "DD.MM", week "DD.MM–DD.MM", month via Intl.
-function formatBucket(granularity: TrendGranularity, iso: string) {
-    const d = new Date(iso);
-    const locale = intlLocale(i18n.language);
-    const f = (x: Date) => `${String(x.getDate()).padStart(2, '0')}.${String(x.getMonth() + 1).padStart(2, '0')}`;
-    if (granularity === 'day') return f(d);
-    if (granularity === 'week') {
-        const end = new Date(d);
-        end.setDate(d.getDate() + 6);
-        return `${f(d)}–${f(end)}`;
-    }
-    return d.toLocaleDateString(locale, { month: 'short', year: 'numeric' });
-}
-
 function TrendLine({ buckets, granularity, max }: { buckets: TrendBucket[]; granularity: TrendGranularity; max: number }) {
     const [selected, setSelected] = useState<number | null>(null);
     const scrollRef = useRef<ScrollView>(null);
@@ -637,7 +608,7 @@ function TrendLine({ buckets, granularity, max }: { buckets: TrendBucket[]; gran
     return (
         <View>
             <View style={styles.trendReadout}>
-                <Text style={styles.trendReadoutDate}>{formatBucket(granularity, selBucket.bucket_start)}</Text>
+                <Text style={styles.trendReadoutDate}>{formatBucketLabel(granularity, selBucket.bucket_start, i18n.language)}</Text>
                 <Text style={styles.trendReadoutValue}>{formatHours(selBucket.total_seconds)}</Text>
             </View>
             <ScrollView ref={scrollRef} horizontal showsHorizontalScrollIndicator={false} style={{ width: TREND_W }}>
@@ -774,7 +745,6 @@ const styles = StyleSheet.create({
     },
     totalSub: { fontFamily: bodyFont.regular, fontSize: 13, color: colors.text3 },
     metricItem: { fontFamily: bodyFont.medium, fontSize: 13, color: colors.text },
-    metricDot: { fontFamily: bodyFont.medium, fontSize: 13, color: colors.text3 },
 
     tilesRow: { flexDirection: 'row', gap: 10, marginTop: 10 },
     tile: {

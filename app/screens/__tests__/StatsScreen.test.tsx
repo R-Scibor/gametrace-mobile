@@ -101,7 +101,7 @@ test('tapping the longest-session record card opens that game detail', async () 
 
   const { getByText } = await renderScreen();
 
-  await fireEvent.press(getByText('REKORD · NAJDŁUŻSZA SESJA'));
+  await fireEvent.press(getByText('REKORD: NAJDŁUŻSZA SESJA'));
 
   expect(mockNavigate).toHaveBeenCalledWith('Library', {
     state: {

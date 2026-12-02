@@ -21,7 +21,7 @@
     "newGames": "NOWE GRY",
     "subtitleAll": "w całym okresie",
     "subtitleDays": "w ciągu ostatnich {{days}} dni",
-    "recordLabel": "REKORD · NAJDŁUŻSZA SESJA"
+    "recordLabel": "REKORD: NAJDŁUŻSZA SESJA"
   },
   "empty": {
     "sessions": "Brak sesji w tym okresie",
@@ -30,25 +30,24 @@
   "showMore": "Pokaż więcej",
   "showLess": "Pokaż mniej",
   "labels": {
-    "activity": "AKTYWNOŚĆ · DZIEŃ × PORA DNIA",
+    "activity": "AKTYWNOŚĆ",
     "activityTitle": "AKTYWNOŚĆ",
     "trends": "TRENDY",
-    "trendsWithGranularity": "TRENDY · {{granularity}}",
+    "trend": {
+      "day": "TREND DZIENNY",
+      "week": "TREND TYGODNIOWY",
+      "month": "TREND MIESIĘCZNY"
+    },
     "genres": "GATUNKI",
     "themes": "MOTYWY",
     "decades": "DEKADY WYDANIA"
   },
   "info": {
-    "activity": "Kiedy w tygodniu grasz. Doba podzielona na 4 pory po 6 h: Noc (0–6), Rano (6–12), Popołudnie (12–18), Wieczór (18–24). Jaśniejsze pole = więcej czasu. Dotknij pola, by zobaczyć szczegóły.",
-    "trend": "Czas gry w kolejnych okresach. Podziałka zależy od wybranego okresu: dziennie / tygodniowo / miesięcznie. Dotknij punktu, by zobaczyć wartość.",
-    "genres": "Gra ma zwykle kilka gatunków, więc każda sesja liczy się do każdego z nich. Słupki pokazują, w co grasz najwięcej — nie sumują się do 100%.",
-    "themes": "Jak przy gatunkach: gra ma wiele motywów, więc sesje liczą się do każdego. To ranking najczęstszych motywów, nie podział procentowy.",
-    "decades": "Czas gry pogrupowany według dekady premiery gry — z jakich epok są gry, w które grasz."
-  },
-  "granularity": {
-    "day": "DZIENNIE",
-    "week": "TYGODNIOWO",
-    "month": "MIESIĘCZNIE"
+    "activity": "Kiedy w tygodniu grasz. Doba jest podzielona na cztery pory po 6 godzin: Noc (0 do 6), Rano (6 do 12), Popołudnie (12 do 18) i Wieczór (18 do 24). Jaśniejsze pole oznacza więcej czasu. Dotknij pola, by zobaczyć szczegóły.",
+    "trend": "Czas gry w kolejnych okresach. Wielkość przedziału zależy od wybranego okresu: dzienna, tygodniowa lub miesięczna. Dotknij punktu, by zobaczyć wartość.",
+    "genres": "Gra ma zwykle kilka gatunków, więc każda sesja liczy się do każdego z nich. Słupki pokazują, w co grasz najwięcej. Nie sumują się do 100%.",
+    "themes": "Jak przy gatunkach: gra ma wiele motywów, więc sesje liczą się do każdego z nich. To ranking najczęstszych motywów, nie podział procentowy.",
+    "decades": "Czas gry pogrupowany według dekady premiery każdej gry, żeby było widać, z jakich epok są twoje gry."
   },
   "roles": {
     "developer": "DEWELOPERZY",
@@ -58,7 +57,8 @@
     "night": "Noc",
     "morning": "Rano",
     "afternoon": "Popołudnie",
-    "evening": "Wieczór"
+    "evening": "Wieczór",
+    "readout": "{{day}}, {{bucket}}"
   },
   "dow": {
     "short": {
@@ -81,5 +81,7 @@
     }
   },
   "gameCountOne": "{{count}} gra",
+  "gameCountFew": "{{count}} gry",
+  "gameCountMany": "{{count}} gier",
   "gameCountOther": "{{count}} gier"
 }
