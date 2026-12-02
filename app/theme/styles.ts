@@ -1,7 +1,7 @@
 import { StyleSheet } from 'react-native';
 import { colors } from './colors';
 import { displayFont, bodyFont } from './fonts';
-import { fs, capsLetterSpacing } from './typography';
+import { fs, capsLetterSpacing, radius } from './typography';
 
 export const common = StyleSheet.create({
     safe: { flex: 1, backgroundColor: colors.bg },
@@ -28,7 +28,7 @@ export const common = StyleSheet.create({
         flexDirection: 'row',
         backgroundColor: colors.bg3,
         borderWidth: 1, borderColor: colors.borderBright,
-        borderRadius: 2, overflow: 'hidden',
+        borderRadius: radius.sm, overflow: 'hidden',
     },
     orangeBar: { width: 2, backgroundColor: colors.orange },
     input: {
@@ -37,20 +37,21 @@ export const common = StyleSheet.create({
     },
 
     button: {
-        backgroundColor: colors.orange, borderRadius: 2,
+        backgroundColor: colors.orange, borderRadius: radius.sm,
         paddingVertical: 15, alignItems: 'center', marginTop: 32,
     },
     buttonDisabled: { backgroundColor: colors.bg4 },
     buttonText: {
-        fontFamily: displayFont.bold, fontSize: 13, letterSpacing: 2,
+        fontFamily: displayFont.bold, fontSize: fs.sm, letterSpacing: capsLetterSpacing(fs.sm),
         color: colors.buttonTextOnOrange,
     },
     buttonTextDisabled: { color: colors.text3 },
     secondaryButton: {
-        borderWidth: 1, borderColor: colors.borderBright, borderRadius: 2,
+        borderWidth: 1, borderColor: colors.borderBright, borderRadius: radius.sm,
         paddingVertical: 13, alignItems: 'center', marginTop: 10,
     },
     secondaryButtonText: {
-        fontFamily: displayFont.bold, fontSize: 13, letterSpacing: 2, color: colors.text3,
+        fontFamily: displayFont.bold, fontSize: fs.sm, letterSpacing: capsLetterSpacing(fs.sm),
+        color: colors.text2,
     },
 });

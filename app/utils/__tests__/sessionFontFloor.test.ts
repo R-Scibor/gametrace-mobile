@@ -10,6 +10,10 @@ const FILES = [
   'components/GamePicker.tsx',
   'components/ConflictSheet.tsx',
   'components/BottomSheet.tsx',
+  'screens/AddSessionScreen.tsx',
+  'screens/EditSessionScreen.tsx',
+  'screens/VoiceScreen.tsx',
+  'theme/styles.ts',
 ];
 
 describe('session UI font floor', () => {
@@ -19,5 +23,10 @@ describe('session UI font floor', () => {
     for (const match of matches) {
       expect(Number(match[1])).toBeGreaterThanOrEqual(12);
     }
+  });
+
+  test('EditSessionScreen.tsx does not contain the em dash literal', () => {
+    const source = fs.readFileSync(path.join(appDir, 'screens/EditSessionScreen.tsx'), 'utf8');
+    expect(source).not.toContain('—');
   });
 });
