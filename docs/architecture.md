@@ -92,6 +92,12 @@ Grid cells have no box: a full-width 3:4 cover (radius 8), a one-line 13 px titl
 
 Game detail uses a compact hero: a 120 dp cover next to the last-played line, title, and outlined tags (needs review, accepted, ignored), then the sessions / total / average row and a hairline-divided history with orange durations. Shared `common.eyebrow`, `common.label`, and `common.back` are 12 px with caps tracking; the eyebrow is plain GAMETRACE and back links carry no arrow (a vector chevron icon is used instead). Empty durations render as `-`.
 
+### Session screens
+
+Add session, Edit session and Voice share `app/components/ScreenHeader.tsx`: a GAMETRACE eyebrow, a title with a hairline and a short orange accent, and, when `onBack` is passed, a chevron back link above it. Date fields show `formatFieldDateTime` (`app/utils/dateFormat.ts`, for example `30 Nov, 19:39`, no seconds, localized month). `DateTimeSheet` uses vector chevrons, uppercase 12 px weekday labels and a plain orange filled selected day. `GamePicker` rows show a 32x42 cover with hairline dividers, group headers are 12 px caps in `colors.text2`. `ConflictSheet` and the shared `BottomSheet` keep descriptions and times at 12 px or more in `text2`.
+
+Shared buttons and inputs (`app/theme/styles.ts`) use `radius.sm`, 13 px caps button text with `capsLetterSpacing` and `text2` for the secondary button. Edit session is flat: a larger 60x80 cover, hairline-separated start and duration, an orange duration and `-` for an empty value. Session copy has no dashes, arrows or symbols (`app/i18n/__tests__/sessionsCopy.test.ts`), and `sessionFontFloor.test.ts` scans the session files for font sizes below 12. Save, discard and recording behaviour is unchanged.
+
 ## Offline read cache
 
 Selected list/summary fetches go through `useCachedFetch`. On success, a snapshot is written under a dedicated AsyncStorage prefix. On failure, the last snapshot is returned with `isStale` so screens can show a `StaleBanner` instead of pretending the network is fine or showing a blank library. This is phase-1 read caching — not a full offline write queue.
