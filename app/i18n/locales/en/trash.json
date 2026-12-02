@@ -8,7 +8,10 @@
   "purge": {
     "soon": "deleting soon",
     "tomorrow": "deleting tomorrow",
-    "inDays": "deleting in {{days}} days"
+    "inDaysOne": "deleting in {{days}} days",
+    "inDaysFew": "deleting in {{days}} days",
+    "inDaysMany": "deleting in {{days}} days",
+    "inDaysOther": "deleting in {{days}} days"
   },
   "menu": {
     "restore": "Restore session",

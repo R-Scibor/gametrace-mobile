@@ -8,7 +8,10 @@
   "purge": {
     "soon": "usuwane wkrótce",
     "tomorrow": "usuwane jutro",
-    "inDays": "usuwane za {{days}} dni"
+    "inDaysOne": "usuwane za {{days}} dni",
+    "inDaysFew": "usuwane za {{days}} dni",
+    "inDaysMany": "usuwane za {{days}} dni",
+    "inDaysOther": "usuwane za {{days}} dni"
   },
   "menu": {
     "restore": "Przywróć sesję",

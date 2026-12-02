@@ -18,7 +18,7 @@
       "auth": "Sign-in uses a Discord link code or OAuth — your Discord password is never sent to GameTrace."
     },
     "fullTitle": "PRIVACY POLICY",
-    "summary": "The official GameTrace server stores your Discord identity, your game sessions, and your settings. It is run as a personal, best-effort project — not a company — and your data is never sold.\n\nYou can delete your account at any time in Settings. If you connect to your own server instead, its operator is responsible for the data on it.",
+    "summary": "The official GameTrace server stores your Discord identity, your game sessions, and your settings. It is run as a personal, best-effort project and not a company, and your data is never sold.\n\nYou can delete your account at any time in Settings. If you connect to your own server instead, its operator is responsible for the data on it.",
     "openFull": "Read the full privacy policy",
     "accept": "ACCEPT AND CONTINUE",
     "connecting": "CONNECTING...",

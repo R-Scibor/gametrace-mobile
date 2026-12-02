@@ -5,14 +5,15 @@
     "inventoryLabel": "Zostanie usunięte",
     "consequencesLabel": "Co się stanie",
     "consequences": {
-      "disabled": "Dostęp zostanie wyłączony natychmiast — zostaniesz wylogowany na wszystkich urządzeniach, a trwająca sesja gry zakończy się błędem.",
+      "disabled": "Dostęp zostanie wyłączony natychmiast. Zostaniesz wylogowany na wszystkich urządzeniach, a trwająca sesja gry zakończy się błędem.",
       "purge": "Dane zostaną trwale usunięte po {{days}} dniach lub wkrótce po tym terminie.",
       "cancel": "Możesz anulować usunięcie przed tym terminem, logując się ponownie kodem z Discorda."
     },
     "confirmLabel": "Wpisz {{username}}, aby potwierdzić",
     "submit": "Usuń konto",
     "cancel": "Anuluj",
-    "error": "Nie udało się zlecić usunięcia konta. Spróbuj ponownie."
+    "error": "Nie udało się zlecić usunięcia konta. Spróbuj ponownie.",
+    "back": "WSTECZ"
   },
   "inventory": {
     "sessions": "Sesje gry i cała historia grania",
@@ -36,7 +37,7 @@
     "title": "Twoje konto zostanie usunięte",
     "lead": "Dostęp został wyłączony. Zostałeś wylogowany na wszystkich urządzeniach.",
     "cancelTitle": "Zmieniłeś zdanie?",
-    "cancelBody": "Zaloguj się ponownie kodem z Discorda przed tą datą — usunięcie zostanie anulowane. Nie ma tu przycisku anulowania, bo nie jesteś już zalogowany.",
+    "cancelBody": "Zaloguj się ponownie kodem z Discorda przed tą datą, a usunięcie zostanie anulowane. Nie ma tu przycisku anulowania, bo nie jesteś już zalogowany.",
     "loginCta": "Zaloguj się, aby anulować",
     "okCta": "OK"
   },

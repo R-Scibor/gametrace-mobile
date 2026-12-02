@@ -5,14 +5,15 @@
     "inventoryLabel": "What gets deleted",
     "consequencesLabel": "What happens",
     "consequences": {
-      "disabled": "Access is disabled immediately — you are signed out everywhere, and any ongoing game session ends in an error.",
+      "disabled": "Access is disabled immediately. You are signed out everywhere, and any ongoing game session ends in an error.",
       "purge": "Data is permanently deleted after {{days}} days, or shortly after.",
       "cancel": "You can cancel the deletion before that date by signing in again with a Discord code."
     },
     "confirmLabel": "Type {{username}} to confirm",
     "submit": "Delete account",
     "cancel": "Cancel",
-    "error": "Could not schedule the deletion. Please try again."
+    "error": "Could not schedule the deletion. Please try again.",
+    "back": "BACK"
   },
   "inventory": {
     "sessions": "Game sessions and your full play history",
