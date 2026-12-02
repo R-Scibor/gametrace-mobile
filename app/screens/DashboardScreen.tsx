@@ -73,28 +73,55 @@ export default function DashboardScreen() {
     const { data: spotlightStats } = useGameStats(lastPlayed?.game_id);
 
     const setIsEmpty = useEmptyAccountStore((s) => s.setIsEmpty);
+    const resetIsEmpty = useEmptyAccountStore((s) => s.reset);
     const isEmpty = useEmptyAccountStore((s) => s.isEmpty);
     const [sampleDismissed, setSampleDismissed] = useState(false);
+
+    const hasCompletedRecent = recents.some((s) => s.status === 'COMPLETED');
+    const hasSummaryHistory = Boolean(
+        data && (
+            data.active_session ||
+            (data.pending_errors?.length ?? 0) > 0 ||
+            data.total_seconds_today > 0 ||
+            data.total_seconds_7d > 0 ||
+            data.total_seconds_30d > 0
+        ),
+    );
 
     // Publish only once BOTH inputs have real snapshots. Gating on
     // recentsLoading alone would publish `true` when recents hold `initialData: []`
     // after a failed first fetch (recentsLastSync stays null). A stale snapshot
     // (isStale with recentsLastSync set) is still a valid snapshot.
+    // Never publish `true` when summary already shows history: a contradictory
+    // empty recents list must leave the store undetermined (`null`).
     useEffect(() => {
         if (loading || !data || recentsLoading || recentsLastSync == null || recentsError) return;
-        setIsEmpty(!data.active_session && !recents.some((s) => s.status === 'COMPLETED'));
-    }, [loading, data, recentsLoading, recentsLastSync, recentsError, recents, setIsEmpty]);
+        if (hasCompletedRecent) {
+            setIsEmpty(false);
+            return;
+        }
+        if (hasSummaryHistory) {
+            if (isEmpty === true) resetIsEmpty();
+            return;
+        }
+        setIsEmpty(true);
+    }, [
+        loading, data, recentsLoading, recentsLastSync, recentsError,
+        hasCompletedRecent, hasSummaryHistory, isEmpty, setIsEmpty, resetIsEmpty,
+    ]);
 
     // When a dashboard poll lands while recents still lack a snapshot (e.g.
-    // after an offline first load), retry recents once per dashboard sync.
+    // after an offline first load) or contradict summary history with an empty
+    // list, retry recents once per dashboard sync.
+    const isContradictoryEmpty = hasSummaryHistory && recents.length === 0;
     const prevDashboardSyncRef = useRef<number | null>(null);
     useEffect(() => {
         if (lastSyncTime == null || lastSyncTime === prevDashboardSyncRef.current) return;
         prevDashboardSyncRef.current = lastSyncTime;
-        if (recentsLastSync == null && !recentsLoading) {
+        if ((recentsLastSync == null || isContradictoryEmpty) && !recentsLoading) {
             void refreshRecents();
         }
-    }, [lastSyncTime, recentsLastSync, recentsLoading, refreshRecents]);
+    }, [lastSyncTime, recentsLastSync, isContradictoryEmpty, recentsLoading, refreshRecents]);
 
     // The card also covers ERROR-only accounts, which still need guidance.
     const showGetStarted = isEmpty === true;

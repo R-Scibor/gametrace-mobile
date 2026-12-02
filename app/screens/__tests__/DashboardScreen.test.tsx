@@ -176,6 +176,37 @@ test('stays undetermined when recents fail with no cached snapshot', async () =>
   expect(queryByText('PRZYKŁADOWE DANE')).toBeNull();
 });
 
+test('stays undetermined when summary has history but recents return an empty list', async () => {
+  (getDashboardSummary as jest.Mock).mockClear();
+  (listSessions as jest.Mock).mockClear();
+  let inFlight = 0;
+  let calls = 0;
+  (getDashboardSummary as jest.Mock).mockResolvedValue({
+    ...EMPTY_SUMMARY,
+    total_seconds_30d: 3600,
+  });
+  (listSessions as jest.Mock).mockImplementation(() => {
+    calls += 1;
+    inFlight += 1;
+    return Promise.resolve([]).finally(() => { inFlight -= 1; });
+  });
+
+  const { queryByText, getByText, getByTestId } = await renderScreen();
+
+  await waitFor(() => expect(getDashboardSummary).toHaveBeenCalled());
+  await waitFor(() => expect(calls).toBeGreaterThan(0));
+  await waitFor(() => expect(getByTestId('dashboardScroll')).toBeTruthy());
+  await waitFor(() => expect(getByText('1.0')).toBeTruthy());
+  await waitFor(() => expect(inFlight).toBe(0));
+  await act(async () => { await Promise.resolve(); });
+  await waitFor(() => expect(inFlight).toBe(0));
+  await layoutList(getByTestId, 400);
+
+  expect(useEmptyAccountStore.getState().isEmpty).toBeNull();
+  expect(queryByText('PRZYKŁADOWE DANE')).toBeNull();
+  expect(queryByText('PIERWSZE KROKI')).toBeNull();
+});
+
 test('ERROR-only recents keep their real rows and get no sample overlay', async () => {
   (listSessions as jest.Mock).mockResolvedValue([errorSession]);
 
