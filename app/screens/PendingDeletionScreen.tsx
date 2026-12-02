@@ -8,6 +8,9 @@ import { daysLeftUntil, formatPurgeDateOnly } from '../utils/accountDeletion';
 import { colors } from '../theme/colors';
 import { bodyFont, displayFont } from '../theme/fonts';
 import { common } from '../theme/styles';
+import { fs, capsLetterSpacing, space } from '../theme/typography';
+import ScreenHeader from '../components/ScreenHeader';
+import { pluralForm } from '../utils/plural';
 
 const CAVEAT_KEYS = ['restore', 'lost', 'permanent'] as const;
 
@@ -16,7 +19,7 @@ const CAVEAT_KEYS = ['restore', 'lost', 'permanent'] as const;
  * Exclusive RootNavigator branch is Task 6/10 — clearing pending lets Main show.
  */
 export default function PendingDeletionScreen() {
-  const { t } = useTranslation('account');
+  const { t, i18n } = useTranslation('account');
   const pending = useAuthStore((s) => s.pendingDeletion);
   const setPending = useAuthStore((s) => s.setPendingDeletion);
   const [busy, setBusy] = useState(false);
@@ -65,9 +68,9 @@ export default function PendingDeletionScreen() {
 
   return (
     <SafeAreaView style={common.safe} edges={['top', 'bottom']}>
+      <ScreenHeader title={t('pending.title')} />
       <ScrollView contentContainerStyle={styles.content}>
-        <Text style={common.eyebrow}>{t('pending.eyebrow')}</Text>
-        <Text style={styles.title}>{t('pending.title')}</Text>
+        <Text style={styles.eyebrow}>{t('pending.eyebrow')}</Text>
         <Text style={styles.lead}>{t('pending.lead')}</Text>
 
         {pending ? (
@@ -81,7 +84,7 @@ export default function PendingDeletionScreen() {
             <View style={styles.panelItem}>
               <Text style={styles.panelLabel}>{t('status.daysLeftLabel')}</Text>
               <Text style={styles.panelValue}>
-                {t('status.daysLeft', { count: days })}
+                {t(`status.daysLeft${pluralForm(i18n.language, days)}`, { count: days })}
               </Text>
             </View>
             <Text style={styles.panelNote}>{t('status.purgeNote')}</Text>
@@ -90,11 +93,13 @@ export default function PendingDeletionScreen() {
 
         {pending ? (
           <>
-            <Text style={styles.sectionTitle}>{t('pending.caveatsLabel')}</Text>
+            <View style={styles.sectionHeader}>
+              <Text style={styles.sectionLabel}>{t('pending.caveatsLabel')}</Text>
+              <View style={styles.sectionRule} />
+            </View>
             {CAVEAT_KEYS.map((key) => (
-              <View key={key} style={styles.bulletRow}>
-                <Text style={styles.bullet}>—</Text>
-                <Text style={styles.bulletText}>
+              <View key={key} style={styles.listRow}>
+                <Text style={styles.listText}>
                   {t(`pending.caveats.${key}`)}
                 </Text>
               </View>
@@ -150,82 +155,46 @@ export default function PendingDeletionScreen() {
 }
 
 const styles = StyleSheet.create({
-  content: { paddingHorizontal: 20, paddingBottom: 40, paddingTop: 12 },
-  title: {
-    fontFamily: displayFont.bold,
-    fontSize: 22,
-    letterSpacing: -0.5,
-    color: colors.text,
-  },
-  lead: {
-    fontFamily: bodyFont.regular,
-    fontSize: 14,
-    color: colors.text2,
-    marginTop: 8,
-    lineHeight: 20,
-  },
-  panel: {
-    marginTop: 20,
-    backgroundColor: colors.bg2,
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: 2,
-    padding: 14,
-    gap: 14,
-  },
-  panelItem: { gap: 4 },
-  panelLabel: {
-    fontFamily: displayFont.bold,
-    fontSize: 11,
-    letterSpacing: 2,
-    color: colors.text3,
-  },
-  panelValue: {
-    fontFamily: bodyFont.regular,
-    fontSize: 14,
-    color: colors.text,
-    lineHeight: 20,
-  },
-  panelNote: {
-    fontFamily: bodyFont.regular,
-    fontSize: 12,
-    color: colors.text3,
-    lineHeight: 17,
-  },
-  sectionTitle: {
-    fontFamily: displayFont.bold,
-    fontSize: 15,
-    letterSpacing: -0.2,
-    color: colors.text,
-    marginTop: 24,
-    marginBottom: 8,
-  },
-  bulletRow: {
-    flexDirection: 'row',
-    gap: 8,
-    marginBottom: 6,
-  },
-  bullet: {
-    fontFamily: bodyFont.regular,
-    fontSize: 13,
-    color: colors.text3,
-  },
-  bulletText: {
-    flex: 1,
-    fontFamily: bodyFont.regular,
-    fontSize: 13,
-    color: colors.text2,
-    lineHeight: 18,
-  },
-  feedback: {
-    fontFamily: bodyFont.regular,
-    fontSize: 13,
-    color: colors.text,
-    marginTop: 16,
-    lineHeight: 18,
-  },
-  feedbackErr: {
+  content: { paddingHorizontal: space.xl, paddingBottom: space.md },
+  eyebrow: {
+    fontFamily: displayFont.bold, fontSize: fs.xs, letterSpacing: capsLetterSpacing(fs.xs),
     color: colors.warn,
   },
-  actions: { marginTop: 28 },
+  lead: {
+    fontFamily: bodyFont.regular, fontSize: fs.md, color: colors.text2,
+    marginTop: space.sm, lineHeight: 20,
+  },
+  panel: { marginTop: space.lg },
+  panelItem: {
+    paddingVertical: space.md, gap: 4,
+    borderTopWidth: 1, borderTopColor: colors.border,
+  },
+  panelLabel: {
+    fontFamily: displayFont.bold, fontSize: fs.xs, letterSpacing: capsLetterSpacing(fs.xs),
+    color: colors.text2,
+  },
+  panelValue: {
+    fontFamily: bodyFont.regular, fontSize: fs.md, color: colors.text, lineHeight: 20,
+  },
+  panelNote: {
+    fontFamily: bodyFont.regular, fontSize: fs.xs, color: colors.text2, lineHeight: 17,
+    paddingTop: space.md, borderTopWidth: 1, borderTopColor: colors.border,
+  },
+  sectionHeader: {
+    flexDirection: 'row', alignItems: 'center', gap: space.sm,
+    marginTop: space.xl + space.sm, marginBottom: space.xs,
+  },
+  sectionLabel: {
+    fontFamily: displayFont.bold, fontSize: fs.xs, letterSpacing: capsLetterSpacing(fs.xs),
+    color: colors.text2,
+  },
+  sectionRule: { flex: 1, height: 1, backgroundColor: colors.border },
+  listRow: { paddingVertical: space.md, borderBottomWidth: 1, borderBottomColor: colors.border },
+  listText: { fontFamily: bodyFont.regular, fontSize: fs.md, color: colors.text, lineHeight: 20 },
+  feedback: {
+    fontFamily: bodyFont.regular, fontSize: fs.md, color: colors.text,
+    marginTop: space.lg, lineHeight: 18,
+  },
+  feedbackErr: { color: colors.warn },
+  actions: { marginTop: space.xl },
 });

@@ -6,6 +6,9 @@ import { daysLeftUntil, formatPurgeDateOnly } from '../utils/accountDeletion';
 import { colors } from '../theme/colors';
 import { bodyFont, displayFont } from '../theme/fonts';
 import { common } from '../theme/styles';
+import { fs, capsLetterSpacing, space } from '../theme/typography';
+import ScreenHeader from '../components/ScreenHeader';
+import { pluralForm } from '../utils/plural';
 
 /**
  * Post-logout confirmation after scheduling deletion. Mounted only while
@@ -13,7 +16,7 @@ import { common } from '../theme/styles';
  * Both CTAs clear handoff so the navigator falls through to Auth.
  */
 export default function DeletionScheduledScreen() {
-  const { t } = useTranslation('account');
+  const { t, i18n } = useTranslation('account');
   const status = useDeletionHandoffStore((s) => s.status);
   const clear = useDeletionHandoffStore((s) => s.clear);
 
@@ -24,9 +27,9 @@ export default function DeletionScheduledScreen() {
 
   return (
     <SafeAreaView style={common.safe} edges={['top', 'bottom']}>
+      <ScreenHeader title={t('scheduled.title')} />
       <ScrollView contentContainerStyle={styles.content}>
-        <Text style={common.eyebrow}>{t('scheduled.eyebrow')}</Text>
-        <Text style={styles.title}>{t('scheduled.title')}</Text>
+        <Text style={styles.eyebrow}>{t('scheduled.eyebrow')}</Text>
         <Text style={styles.lead}>{t('scheduled.lead')}</Text>
 
         <View style={styles.panel}>
@@ -39,13 +42,16 @@ export default function DeletionScheduledScreen() {
           <View style={styles.panelItem}>
             <Text style={styles.panelLabel}>{t('status.daysLeftLabel')}</Text>
             <Text style={styles.panelValue}>
-              {t('status.daysLeft', { count: days })}
+              {t(`status.daysLeft${pluralForm(i18n.language, days)}`, { count: days })}
             </Text>
           </View>
           <Text style={styles.panelNote}>{t('status.purgeNote')}</Text>
         </View>
 
-        <Text style={styles.sectionTitle}>{t('scheduled.cancelTitle')}</Text>
+        <View style={styles.sectionHeader}>
+          <Text style={styles.sectionLabel}>{t('scheduled.cancelTitle')}</Text>
+          <View style={styles.sectionRule} />
+        </View>
         <Text style={styles.body}>{t('scheduled.cancelBody')}</Text>
 
         <View style={styles.actions}>
@@ -70,61 +76,43 @@ export default function DeletionScheduledScreen() {
 }
 
 const styles = StyleSheet.create({
-  content: { paddingHorizontal: 20, paddingBottom: 40, paddingTop: 12 },
-  title: {
-    fontFamily: displayFont.bold,
-    fontSize: 22,
-    letterSpacing: -0.5,
-    color: colors.text,
+  content: { paddingHorizontal: space.xl, paddingBottom: space.md },
+  eyebrow: {
+    fontFamily: displayFont.bold, fontSize: fs.xs, letterSpacing: capsLetterSpacing(fs.xs),
+    color: colors.warn,
   },
   lead: {
-    fontFamily: bodyFont.regular,
-    fontSize: 14,
-    color: colors.text2,
-    marginTop: 8,
-    lineHeight: 20,
+    fontFamily: bodyFont.regular, fontSize: fs.md, color: colors.text2,
+    marginTop: space.sm, lineHeight: 20,
   },
-  panel: {
-    marginTop: 20,
-    backgroundColor: colors.bg2,
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: 2,
-    padding: 14,
-    gap: 14,
+  panel: { marginTop: space.lg },
+  panelItem: {
+    paddingVertical: space.md, gap: 4,
+    borderTopWidth: 1, borderTopColor: colors.border,
   },
-  panelItem: { gap: 4 },
   panelLabel: {
-    fontFamily: displayFont.bold,
-    fontSize: 11,
-    letterSpacing: 2,
-    color: colors.text3,
+    fontFamily: displayFont.bold, fontSize: fs.xs, letterSpacing: capsLetterSpacing(fs.xs),
+    color: colors.text2,
   },
   panelValue: {
-    fontFamily: bodyFont.regular,
-    fontSize: 14,
-    color: colors.text,
-    lineHeight: 20,
+    fontFamily: bodyFont.regular, fontSize: fs.md, color: colors.text, lineHeight: 20,
   },
   panelNote: {
-    fontFamily: bodyFont.regular,
-    fontSize: 12,
-    color: colors.text3,
-    lineHeight: 17,
+    fontFamily: bodyFont.regular, fontSize: fs.xs, color: colors.text2, lineHeight: 17,
+    paddingTop: space.md, borderTopWidth: 1, borderTopColor: colors.border,
   },
-  sectionTitle: {
-    fontFamily: displayFont.bold,
-    fontSize: 15,
-    letterSpacing: -0.2,
-    color: colors.text,
-    marginTop: 24,
+  sectionHeader: {
+    flexDirection: 'row', alignItems: 'center', gap: space.sm,
+    marginTop: space.xl + space.sm, marginBottom: space.xs,
   },
-  body: {
-    fontFamily: bodyFont.regular,
-    fontSize: 14,
+  sectionLabel: {
+    fontFamily: displayFont.bold, fontSize: fs.xs, letterSpacing: capsLetterSpacing(fs.xs),
     color: colors.text2,
-    marginTop: 8,
-    lineHeight: 20,
   },
-  actions: { marginTop: 28 },
+  sectionRule: { flex: 1, height: 1, backgroundColor: colors.border },
+  body: {
+    fontFamily: bodyFont.regular, fontSize: fs.md, color: colors.text2,
+    marginTop: space.sm, lineHeight: 20,
+  },
+  actions: { marginTop: space.xl },
 });
