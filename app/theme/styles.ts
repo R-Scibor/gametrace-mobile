@@ -61,3 +61,10 @@ export const common = StyleSheet.create({
         textAlign: 'center', paddingVertical: 32,
     },
 });
+
+/** RefreshControl colors shared by every pull-to-refresh list. */
+export const refreshColors = {
+    tintColor: colors.orange,
+    colors: [colors.orange],
+    progressBackgroundColor: colors.bg3,
+};

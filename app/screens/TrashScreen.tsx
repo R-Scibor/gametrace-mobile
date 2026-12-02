@@ -16,7 +16,7 @@ import { apiErrorMessage } from '../utils/apiError';
 import { sessionSaveError, type SaveError } from '../utils/conflict';
 import { colors } from '../theme/colors';
 import { bodyFont } from '../theme/fonts';
-import { common } from '../theme/styles';
+import { common, refreshColors } from '../theme/styles';
 import { fs, space, radius } from '../theme/typography';
 import ScreenHeader from '../components/ScreenHeader';
 import { pluralForm } from '../utils/plural';
@@ -142,8 +142,7 @@ export default function TrashScreen() {
                     <RefreshControl
                         refreshing={refreshing}
                         onRefresh={onRefresh}
-                        tintColor={colors.orange}
-                        colors={[colors.orange]}
+                        {...refreshColors}
                     />
                 }
             />

@@ -22,7 +22,7 @@ import SamplePreviewBanner from '../components/SamplePreviewBanner';
 import Cover from '../components/Cover';
 import StaleBanner from '../components/StaleBanner';
 import { Session } from '../types/api';
-import { common } from '../theme/styles';
+import { common, refreshColors } from '../theme/styles';
 import { colors } from '../theme/colors';
 import { displayFont, bodyFont } from '../theme/fonts';
 import { fs, capsLetterSpacing, radius, space } from '../theme/typography';
@@ -167,8 +167,7 @@ export default function DashboardScreen() {
                     <RefreshControl
                         refreshing={refreshing}
                         onRefresh={onPullRefresh}
-                        tintColor={colors.orange}
-                        colors={[colors.orange]}
+                        {...refreshColors}
                     />
                 }
             >

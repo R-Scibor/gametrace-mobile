@@ -112,4 +112,16 @@ describe('repo-wide source rules', () => {
     const block = src.slice(src.indexOf('errorBanner: {'), src.indexOf('errorTitle'));
     expect(block).not.toMatch(/backgroundColor|borderWidth:|borderRadius|warnTint/);
   });
+
+  test('animations use the core Animated API only, no reanimated', () => {
+    const bad = sources.filter(({ text }) => /react-native-reanimated/.test(text)).map(({ file }) => file);
+    expect(bad).toEqual([]);
+  });
+
+  test('every RefreshControl takes the shared refreshColors', () => {
+    const bad = sources
+      .filter(({ text }) => text.includes('<RefreshControl') && !text.includes('{...refreshColors}'))
+      .map(({ file }) => file);
+    expect(bad).toEqual([]);
+  });
 });

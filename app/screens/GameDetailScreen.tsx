@@ -17,7 +17,7 @@ import { BottomSheet, sheetStyles } from '../components/BottomSheet';
 import { formatDuration } from '../utils/duration';
 import { colors } from '../theme/colors';
 import { bodyFont, displayFont } from '../theme/fonts';
-import { common } from '../theme/styles';
+import { common, refreshColors } from '../theme/styles';
 import { fs, capsLetterSpacing, space, radius } from '../theme/typography';
 import Cover from '../components/Cover';
 import CoverBackdrop from '../components/CoverBackdrop';
@@ -323,8 +323,7 @@ export default function GameDetailScreen() {
                     <RefreshControl
                         refreshing={refreshing}
                         onRefresh={onRefresh}
-                        tintColor={colors.orange}
-                        colors={[colors.orange]}
+                        {...refreshColors}
                     />
                 }
                 renderItem={({ item }) => {
