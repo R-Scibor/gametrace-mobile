@@ -32,7 +32,9 @@ import { TabParamList, RootStackParamList } from '../navigation/types';
 import { openGameDetail } from '../navigation/gameDetailNav';
 import { colors } from '../theme/colors';
 import { bodyFont, displayFont } from '../theme/fonts';
+import { fs, capsLetterSpacing, radius, space } from '../theme/typography';
 import { common } from '../theme/styles';
+import ScreenHeader from '../components/ScreenHeader';
 import ErrorBanner from '../components/ErrorBanner';
 import StaleBanner from '../components/StaleBanner';
 import SamplePreviewBanner from '../components/SamplePreviewBanner';
@@ -118,6 +120,12 @@ export default function StatsScreen() {
         );
     };
 
+    const selectPeriod = (p: Period) => {
+        setDays(p);
+        setGamesExpanded(false);
+        setCompaniesExpanded(false);
+    };
+
     // Period-bound: summary + heatmap share the user-selected window (one cache entry).
     const summaryQ = useCachedFetch<SummaryPayload>(
         `stats-summary:days=${days}`,
@@ -174,13 +182,8 @@ export default function StatsScreen() {
 
     return (
         <SafeAreaView style={common.safe} edges={['top']}>
+            <ScreenHeader title={t('title')} />
             <ScrollView contentContainerStyle={styles.content}>
-
-                {/* Header */}
-                <View style={styles.header}>
-                    <Text style={common.eyebrow}>GAMETRACE</Text>
-                    <Text style={common.title}>{t('title')}</Text>
-                </View>
 
                 {/* Period selector */}
                 <Text style={common.label}>{t('period.label')}</Text>
@@ -191,7 +194,7 @@ export default function StatsScreen() {
                             <TouchableOpacity
                                 key={p}
                                 style={[styles.pill, active && styles.pillActive]}
-                                onPress={() => setDays(p)}
+                                onPress={() => selectPeriod(p)}
                                 disabled={preview}
                                 activeOpacity={0.85}
                             >
@@ -218,7 +221,7 @@ export default function StatsScreen() {
 
                 {/* ── PRZEGLĄD ── */}
                 <SectionHeader label={t('sections.overview')} />
-                <View style={styles.totalCard}>
+                <View style={styles.totalBlock}>
                     <View style={styles.totalRule} />
                     <View style={styles.totalBody}>
                         <Text style={styles.totalLabel}>{t('overview.total')}</Text>
@@ -236,15 +239,15 @@ export default function StatsScreen() {
                 {summary && (
                     <View style={styles.tilesRow}>
                         <Tile label={t('overview.avgSession')} value={formatHours(summary.avg_session_seconds)} />
+                        <View style={styles.tileDivider} />
                         <Tile label={t('overview.newGames')} value={String(summary.new_games_count)} />
                     </View>
                 )}
 
-                {/* Record: longest single session — mirrors the dashboard active-session card.
-                    Tap opens the game's detail screen. */}
+                {/* Record: longest single session. Tap opens the game's detail screen. */}
                 {summary && summary.longest_session_seconds > 0 && (
                     <TouchableOpacity
-                        style={styles.recordCard}
+                        style={styles.recordRow}
                         activeOpacity={0.7}
                         disabled={summary.longest_session_game_id == null}
                         onPress={() => summary.longest_session_game_id != null && openGame(
@@ -253,22 +256,18 @@ export default function StatsScreen() {
                             summary.per_game.find(g => g.game_id === summary.longest_session_game_id)?.cover_image_url,
                         )}
                     >
-                        <View style={styles.recordRow}>
-                            <View style={styles.recordCoverWrap}>
-                                <Cover
-                                    gameId={summary.longest_session_game_id}
-                                    fallbackUri={summary.per_game.find(g => g.game_id === summary.longest_session_game_id)?.cover_image_url}
-                                    style={styles.recordCover}
-                                    placeholderChar={summary.longest_session_game_name?.[0]}
-                                />
-                            </View>
-                            <View style={styles.recordMeta}>
-                                <Text style={styles.recordLabel}>{t('overview.recordLabel')}</Text>
-                                {summary.longest_session_game_name && (
-                                    <Text style={styles.recordGame} numberOfLines={2}>{summary.longest_session_game_name}</Text>
-                                )}
-                                <Text style={styles.recordValue}>{formatHours(summary.longest_session_seconds)}</Text>
-                            </View>
+                        <Cover
+                            gameId={summary.longest_session_game_id}
+                            fallbackUri={summary.per_game.find(g => g.game_id === summary.longest_session_game_id)?.cover_image_url}
+                            style={styles.recordCover}
+                            placeholderChar={summary.longest_session_game_name?.[0]}
+                        />
+                        <View style={styles.recordMeta}>
+                            <Text style={styles.recordLabel}>{t('overview.recordLabel')}</Text>
+                            {summary.longest_session_game_name && (
+                                <Text style={styles.recordGame} numberOfLines={2}>{summary.longest_session_game_name}</Text>
+                            )}
+                            <Text style={styles.recordValue}>{formatHours(summary.longest_session_seconds)}</Text>
                         </View>
                     </TouchableOpacity>
                 )}
@@ -290,6 +289,12 @@ export default function StatsScreen() {
                                         style={[styles.row, i < rows.length - 1 && styles.rowBorder]}
                                     >
                                         <Text style={styles.rank}>{String(i + 1).padStart(2, '0')}</Text>
+                                        <Cover
+                                            gameId={item.game_id}
+                                            fallbackUri={item.cover_image_url}
+                                            style={styles.gameCover}
+                                            placeholderChar={item.game_name?.[0]}
+                                        />
                                         <Text style={styles.gameName} numberOfLines={1}>{item.game_name}</Text>
                                         <Text style={styles.gameTime}>{formatHours(item.total_seconds)}</Text>
                                     </TouchableOpacity>
@@ -308,7 +313,7 @@ export default function StatsScreen() {
                 {/* ── KIEDY GRASZ ── */}
                 <SectionHeader label={t('sections.whenYouPlay')} />
                 <InfoLabel label={t('labels.activity')} title={t('labels.activityTitle')} body={t('info.activity')} />
-                <Heatmap data={heatmap} />
+                <Heatmap key={days} data={heatmap} />
                 <InfoLabel
                     label={trend ? t(`labels.trend.${trend.granularity}`) : t('labels.trends')}
                     title={t('labels.trends')}
@@ -449,12 +454,10 @@ function BreakdownList({ items, onItemPress }: { items: BreakdownItem[] | null; 
     );
 }
 
-// Group divider — small caps label + hairline rule, mirrors the dashboard's section
-// headers. Brighter than the per-stat sub-labels (common.label) to read as a tier above.
+// Group divider — left-aligned small caps label + hairline rule, mirrors the dashboard's section headers.
 function SectionHeader({ label }: { label: string }) {
     return (
         <View style={styles.sectionHeader}>
-            <View style={styles.sectionRule} />
             <Text style={styles.sectionLabel}>{label}</Text>
             <View style={styles.sectionRule} />
         </View>
@@ -474,19 +477,11 @@ function DeltaMetric({ total, previous }: { total: number; previous: number }) {
     );
 }
 
-// Compact stat tile (orange left rule, caps label, big orange value) — matches the
-// dashboard's StatTile. Kept local for now; extract to shared if reused further.
-function Tile({ label, value, unit }: { label: string; value: string; unit?: string }) {
+function Tile({ label, value }: { label: string; value: string }) {
     return (
         <View style={styles.tile}>
-            <View style={styles.tileRule} />
-            <View style={styles.tileBody}>
-                <Text style={styles.tileLabel}>{label}</Text>
-                <View style={styles.tileValueRow}>
-                    <Text style={styles.tileValue}>{value}</Text>
-                    {!!unit && <Text style={styles.tileUnit}>{unit}</Text>}
-                </View>
-            </View>
+            <Text style={styles.tileLabel}>{label}</Text>
+            <Text style={styles.tileValue}>{value}</Text>
         </View>
     );
 }
@@ -694,46 +689,40 @@ function ShowMoreToggle({ expanded, onPress }: { expanded: boolean; onPress: () 
 }
 
 const styles = StyleSheet.create({
-    content: { paddingHorizontal: 20, paddingBottom: 40 },
-    header: { paddingTop: 0, paddingBottom: 20 },
+    content: { paddingHorizontal: space.xl, paddingBottom: space.md },
 
     sectionHeader: {
-        flexDirection: 'row', alignItems: 'center', gap: 12,
-        marginTop: 28, marginBottom: 8,
+        flexDirection: 'row', alignItems: 'center', gap: space.sm,
+        marginTop: space.xl + space.sm, marginBottom: space.sm,
     },
     sectionLabel: {
-        fontFamily: displayFont.bold, fontSize: 13, letterSpacing: 2, color: colors.text,
-        paddingLeft: 2, // offset letterSpacing's trailing space so the glyphs truly center
+        fontFamily: displayFont.bold, fontSize: fs.xs, letterSpacing: capsLetterSpacing(fs.xs),
+        color: colors.text2,
     },
-    sectionRule: { flex: 1, height: 1, backgroundColor: colors.text },
+    sectionRule: { flex: 1, height: 1, backgroundColor: colors.border },
 
-    pillRow: { flexDirection: 'row', gap: 8 },
+    pillRow: { flexDirection: 'row', gap: space.sm },
     pill: {
         flex: 1,
-        backgroundColor: colors.bg3,
+        backgroundColor: 'transparent',
         borderWidth: 1, borderColor: colors.borderBright,
-        borderRadius: 2,
-        paddingVertical: 12,
+        borderRadius: radius.md,
+        paddingVertical: 10,
         alignItems: 'center',
     },
-    pillActive: { backgroundColor: colors.orange, borderColor: colors.orange },
+    pillActive: { borderColor: colors.orange },
     pillText: {
-        fontFamily: displayFont.bold, fontSize: 12, letterSpacing: 2,
-        color: colors.text3,
+        fontFamily: displayFont.bold, fontSize: fs.xs, letterSpacing: capsLetterSpacing(fs.xs),
+        color: colors.text2,
     },
-    pillTextActive: { color: colors.buttonTextOnOrange },
+    pillTextActive: { color: colors.orange },
 
-    totalCard: {
-        flexDirection: 'row',
-        backgroundColor: colors.bg2, borderRadius: 4,
-        borderWidth: 1, borderColor: colors.borderBright,
-        overflow: 'hidden',
-    },
-    totalRule: { width: 3, backgroundColor: colors.orange, opacity: 0.7 },
-    totalBody: { flex: 1, paddingHorizontal: 14, paddingVertical: 14 },
+    totalBlock: { flexDirection: 'row' },
+    totalRule: { width: 3, backgroundColor: colors.orange },
+    totalBody: { flex: 1, paddingLeft: space.md },
     totalLabel: {
-        fontFamily: displayFont.bold, fontSize: 10, letterSpacing: 2, color: colors.text3,
-        marginBottom: 6,
+        fontFamily: displayFont.bold, fontSize: fs.xs, letterSpacing: capsLetterSpacing(fs.xs),
+        color: colors.text2, marginBottom: space.xs,
     },
     totalValue: {
         fontFamily: displayFont.bold, fontSize: 44, letterSpacing: -1,
@@ -741,48 +730,44 @@ const styles = StyleSheet.create({
     },
     totalMeta: {
         flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline',
-        gap: 6, marginTop: 8,
+        gap: space.sm, marginTop: space.sm,
     },
-    totalSub: { fontFamily: bodyFont.regular, fontSize: 13, color: colors.text3 },
-    metricItem: { fontFamily: bodyFont.medium, fontSize: 13, color: colors.text },
+    totalSub: { fontFamily: bodyFont.regular, fontSize: fs.sm, color: colors.text2 },
+    metricItem: { fontFamily: bodyFont.medium, fontSize: fs.sm, color: colors.text },
 
-    tilesRow: { flexDirection: 'row', gap: 10, marginTop: 10 },
-    tile: {
-        flex: 1, flexDirection: 'row',
-        backgroundColor: colors.bg2, borderRadius: 4,
-        borderWidth: 1, borderColor: colors.border,
-        overflow: 'hidden',
+    tilesRow: {
+        flexDirection: 'row', gap: space.md,
+        marginTop: space.lg, paddingVertical: space.md,
+        borderTopWidth: 1, borderBottomWidth: 1, borderColor: colors.border,
     },
-    tileRule: { width: 3, backgroundColor: colors.orange, opacity: 0.7 },
-    tileBody: { flex: 1, paddingHorizontal: 10, paddingVertical: 10 },
+    tile: { flex: 1 },
+    tileDivider: { width: 1, backgroundColor: colors.border },
     tileLabel: {
-        fontFamily: displayFont.bold, fontSize: 10, letterSpacing: 2, color: colors.text3,
-        marginBottom: 6,
+        fontFamily: displayFont.bold, fontSize: fs.xs, letterSpacing: capsLetterSpacing(fs.xs),
+        color: colors.text2, marginBottom: space.xs,
     },
-    tileValueRow: { flexDirection: 'row', alignItems: 'baseline', gap: 3 },
     tileValue: {
-        fontFamily: displayFont.bold, fontSize: 32, letterSpacing: -1, color: colors.orange, lineHeight: 34,
+        fontFamily: displayFont.bold, fontSize: 24, letterSpacing: -1, color: colors.orange,
     },
-    tileUnit: { fontFamily: displayFont.regular, fontSize: 14, color: colors.text3 },
 
-    recordCard: {
-        marginTop: 16,
-        backgroundColor: colors.bg2, borderRadius: 4, overflow: 'hidden',
-        borderWidth: 1, borderColor: colors.borderBright,
+    recordRow: {
+        flexDirection: 'row', alignItems: 'center', gap: space.md,
+        marginTop: space.lg, paddingVertical: space.md,
+        borderTopWidth: 1, borderBottomWidth: 1, borderColor: colors.border,
     },
-    recordRow: { flexDirection: 'row' },
-    recordCoverWrap: { alignSelf: 'stretch', aspectRatio: 264 / 362, backgroundColor: colors.bg3 },
-    recordCover: { width: '100%', height: '100%' },
-    recordMeta: { flex: 1, paddingHorizontal: 14, paddingVertical: 12, gap: 4, justifyContent: 'center' },
+    recordCover: {
+        width: 54, height: 72, borderRadius: radius.sm, backgroundColor: colors.bg3,
+    },
+    recordMeta: { flex: 1, gap: space.xs },
     recordLabel: {
-        fontFamily: displayFont.bold, fontSize: 9, letterSpacing: 2, color: colors.orange,
+        fontFamily: displayFont.bold, fontSize: fs.xs, letterSpacing: capsLetterSpacing(fs.xs),
+        color: colors.orange,
     },
     recordGame: {
-        fontFamily: displayFont.bold, fontSize: 15, color: colors.text, lineHeight: 18,
+        fontFamily: displayFont.bold, fontSize: fs.md, color: colors.text, lineHeight: 18,
     },
     recordValue: {
-        fontFamily: displayFont.bold, fontSize: 22, letterSpacing: 1, color: colors.orange,
-        marginTop: 2,
+        fontFamily: displayFont.bold, fontSize: fs.lg, color: colors.orange,
     },
 
     heatmap: {
@@ -838,18 +823,22 @@ const styles = StyleSheet.create({
         paddingVertical: 12,
     },
     rowBorder: { borderBottomWidth: 1, borderBottomColor: colors.border },
-    showMore: { paddingVertical: 12, alignItems: 'center' },
+    showMore: { paddingVertical: space.md, alignItems: 'center' },
     showMoreText: {
-        fontFamily: displayFont.bold, fontSize: 11, letterSpacing: 1.5,
+        fontFamily: displayFont.bold, fontSize: fs.xs, letterSpacing: capsLetterSpacing(fs.xs),
         textTransform: 'uppercase', color: colors.orange,
     },
     rank: {
-        width: 32,
-        fontFamily: displayFont.bold, fontSize: 14, letterSpacing: 1,
-        color: colors.text3,
+        width: 22, marginRight: space.sm,
+        fontFamily: displayFont.bold, fontSize: fs.xs, letterSpacing: 1,
+        color: colors.text2,
     },
-    gameName: { flex: 1, fontFamily: bodyFont.medium, fontSize: 15, color: colors.text },
-    gameTime: { fontFamily: bodyFont.medium, fontSize: 14, color: colors.text2 },
+    gameCover: {
+        width: 36, height: 48, borderRadius: radius.sm,
+        backgroundColor: colors.bg3, marginRight: space.md,
+    },
+    gameName: { flex: 1, fontFamily: bodyFont.medium, fontSize: fs.md, color: colors.text, marginRight: space.sm },
+    gameTime: { fontFamily: bodyFont.medium, fontSize: fs.md, color: colors.text2 },
 
     companyMain: { flex: 1 },
     companyMeta: {
@@ -897,6 +886,6 @@ const styles = StyleSheet.create({
     tagRight: { flexDirection: 'row', alignItems: 'center', gap: 6, marginLeft: 8 },
     tagChevron: { fontFamily: displayFont.bold, fontSize: 15, color: '#fff', opacity: 0.85 },
 
-    empty: { fontFamily: bodyFont.regular, fontSize: 14, color: colors.text3, marginTop: 8 },
+    empty: { fontFamily: bodyFont.regular, fontSize: fs.md, color: colors.text2, marginTop: space.sm },
     errorWrap: { marginTop: 16 },
 });

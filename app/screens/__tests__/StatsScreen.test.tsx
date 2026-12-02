@@ -222,3 +222,31 @@ test('a non-empty account keeps the live stats untouched', async () => {
   await waitFor(() => expect(getByText('Adventure')).toBeTruthy());
   expect(queryByText('PRZYKŁADOWE DANE')).toBeNull();
 });
+
+test('changing period collapses an expanded top-games list back to 5 rows', async () => {
+  const games = Array.from({ length: 7 }, (_, i) => ({
+    game_id: i + 1,
+    game_name: `Game ${i + 1}`,
+    cover_image_url: null,
+    total_seconds: (7 - i) * 3600,
+  }));
+  (getStatsSummary as jest.Mock).mockResolvedValue({
+    days: 7, window_start: null, window_end: '', total_seconds: 25200, previous_total_seconds: 0,
+    avg_session_seconds: 3600, longest_session_seconds: 0, longest_session_game_id: null,
+    longest_session_game_name: null, new_games_count: 7, pending_errors: [],
+    per_game: games,
+  });
+
+  const { getByText, queryByText } = await renderScreen();
+  await waitFor(() => expect(getByText('Game 5')).toBeTruthy());
+  expect(queryByText('Game 6')).toBeNull();
+
+  await fireEvent.press(getByText('Pokaż więcej'));
+  expect(getByText('Game 6')).toBeTruthy();
+  expect(getByText('Game 7')).toBeTruthy();
+
+  await fireEvent.press(getByText('30 DNI'));
+  await waitFor(() => expect(getByText('Game 5')).toBeTruthy());
+  expect(queryByText('Game 6')).toBeNull();
+  expect(getByText('Pokaż więcej')).toBeTruthy();
+});
