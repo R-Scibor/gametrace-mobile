@@ -22,6 +22,8 @@ import { useEmptyAccountStore } from '../store/emptyAccountStore';
 import { SAMPLE_GAMES } from '../utils/sampleData';
 import { getDefaultSortOrder, LibraryTab, tabQuery, toggleOrder } from '../utils/librarySort';
 import { formatGameMeta } from '../utils/libraryMeta';
+import { pluralForm } from '../utils/plural';
+import i18n from '../i18n';
 
 const PAGE_SIZE = 20;
 const EMPTY_PAGE: GameListResponse = { total: 0, items: [] };
@@ -192,6 +194,7 @@ export default function LibraryScreen() {
         setRefreshing(false);
     };
 
+    const shownCount = preview ? SAMPLE_GAMES.length : total;
     const emptyMessage = activeTab === 'review'
         ? t('empty.review')
         : activeTab === 'other'
@@ -285,7 +288,7 @@ export default function LibraryScreen() {
             </View>
 
             <Text style={styles.countLine}>
-                {t('gameCount', { count: preview ? SAMPLE_GAMES.length : total })}
+                {t(`gameCount${pluralForm(i18n.language, shownCount)}`, { count: shownCount })}
             </Text>
 
             {!preview && page0Stale && page0SyncTime != null && (
