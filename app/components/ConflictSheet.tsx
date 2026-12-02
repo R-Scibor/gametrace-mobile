@@ -7,7 +7,8 @@ import { conflictCopyKeys } from '../utils/conflict';
 import i18n from '../i18n';
 import { intlLocale } from '../i18n/resolve';
 import { colors } from '../theme/colors';
-import { bodyFont, displayFont } from '../theme/fonts';
+import { bodyFont } from '../theme/fonts';
+import { fs } from '../theme/typography';
 
 function formatRange(startIso: string, endIso: string | null): string {
     const fmt = (iso: string) =>
@@ -17,7 +18,7 @@ function formatRange(startIso: string, endIso: string | null): string {
             hour: '2-digit',
             minute: '2-digit',
         });
-    return endIso ? `${fmt(startIso)} – ${fmt(endIso)}` : fmt(startIso);
+    return endIso ? `${fmt(startIso)} - ${fmt(endIso)}` : fmt(startIso);
 }
 
 export default function ConflictSheet({
@@ -74,7 +75,7 @@ const styles = StyleSheet.create({
         gap: 12,
         marginBottom: 24,
     },
-    cover: { width: 32, height: 44, borderRadius: 2, backgroundColor: colors.bg3 },
-    name: { fontFamily: bodyFont.medium, fontSize: 14, color: colors.text },
-    times: { fontFamily: displayFont.regular, fontSize: 11, color: colors.text3, marginTop: 2 },
+    cover: { width: 32, height: 44, borderRadius: 4, overflow: 'hidden', backgroundColor: colors.bg3 },
+    name: { fontFamily: bodyFont.medium, fontSize: fs.md, color: colors.text },
+    times: { fontFamily: bodyFont.regular, fontSize: fs.xs, color: colors.text2, marginTop: 2 },
 });

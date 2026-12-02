@@ -7,6 +7,9 @@ const FILES = [
   'components/DateTimeField.tsx',
   'components/DateTimeSheet.tsx',
   'components/ScreenHeader.tsx',
+  'components/GamePicker.tsx',
+  'components/ConflictSheet.tsx',
+  'components/BottomSheet.tsx',
 ];
 
 describe('session UI font floor', () => {

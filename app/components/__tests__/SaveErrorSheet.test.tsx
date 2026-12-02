@@ -55,9 +55,9 @@ test('conflict kind shows the blocker and Edit fires onEdit', async () => {
     hour: '2-digit',
     minute: '2-digit',
   });
-  expect(getByText(`${start} – ${end}`)).toBeTruthy();
+  expect(getByText(`${start} - ${end}`)).toBeTruthy();
 
-  await fireEvent.press(getByText('Edytuj →'));
+  await fireEvent.press(getByText('Edytuj'));
   expect(onEdit).toHaveBeenCalledWith(session);
 });
 
@@ -77,7 +77,7 @@ test('an ONGOING blocker shows times but no Edit', async () => {
     />,
   );
   expect(getByText('Wiedźmin 3')).toBeTruthy();
-  expect(queryByText('Edytuj →')).toBeNull();
+  expect(queryByText('Edytuj')).toBeNull();
   expect(getByText('ROZUMIEM')).toBeTruthy();
 });
 

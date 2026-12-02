@@ -66,7 +66,7 @@ beforeEach(() => {
 test('overlap 409 Edit navigates to the blocker', async () => {
   const { getByText } = await render(<AddSessionScreen />);
   await fireEvent.press(getByText('ZAPISZ SESJĘ'));
-  await waitFor(() => expect(getByText('Edytuj →')).toBeTruthy());
-  await fireEvent.press(getByText('Edytuj →'));
+  await waitFor(() => expect(getByText('Edytuj')).toBeTruthy());
+  await fireEvent.press(getByText('Edytuj'));
   expect(mockNavigate).toHaveBeenCalledWith('EditSession', { sessionId: 99, status: 'COMPLETED' });
 });

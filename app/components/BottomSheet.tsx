@@ -2,6 +2,7 @@ import { ReactNode } from 'react';
 import { Modal, Pressable, View, Text, StyleSheet, KeyboardAvoidingView, Platform } from 'react-native';
 import { colors } from '../theme/colors';
 import { displayFont, bodyFont } from '../theme/fonts';
+import { capsLetterSpacing } from '../theme/typography';
 
 export function BottomSheet({ visible, onClose, title, children, keyboardAware = false }: {
     visible: boolean;
@@ -43,7 +44,7 @@ export const sheetStyles = StyleSheet.create({
         paddingHorizontal: 20, paddingTop: 18, paddingBottom: 28,
     },
     title: {
-        fontFamily: displayFont.bold, fontSize: 14, letterSpacing: 1,
+        fontFamily: displayFont.bold, fontSize: 14, letterSpacing: capsLetterSpacing(14),
         color: colors.text, marginBottom: 8,
         textAlign: 'center',
     },
@@ -64,11 +65,11 @@ export const sheetStyles = StyleSheet.create({
         textAlign: 'center',
     },
     rowDesc: {
-        fontFamily: bodyFont.regular, fontSize: 12, color: colors.text3, marginTop: 4,
+        fontFamily: bodyFont.regular, fontSize: 12, color: colors.text2, marginTop: 4,
         textAlign: 'center',
     },
     rowWarn: { color: colors.warn },
-    rowMuted: { color: colors.text3 },
+    rowMuted: { color: colors.text2 },
 
     // Tinted primary action (for main action in alerts/confirms)
     primaryRow: {
