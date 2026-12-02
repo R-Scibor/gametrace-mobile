@@ -124,4 +124,11 @@ describe('repo-wide source rules', () => {
       .map(({ file }) => file);
     expect(bad).toEqual([]);
   });
+
+  test('tappable rows on Stats, GameDetail, Trash and Settings use PressableScale', () => {
+    for (const f of ['StatsScreen', 'GameDetailScreen', 'TrashScreen', 'SettingsScreen']) {
+      const src = sources.find((x) => x.file.replace(/\\/g, '/') === `screens/${f}.tsx`)!.text;
+      expect(src).toContain('<PressableScale');
+    }
+  });
 });

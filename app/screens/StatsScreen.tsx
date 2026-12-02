@@ -41,6 +41,7 @@ import StaleBanner from '../components/StaleBanner';
 import SamplePreviewBanner from '../components/SamplePreviewBanner';
 import { useCachedFetch } from '../hooks/useCachedFetch';
 import Cover from '../components/Cover';
+import PressableScale from '../components/PressableScale';
 import { InfoLabel } from '../components/InfoButton';
 import { ChevronRightIcon } from '../components/icons/UiIcons';
 import { NightIcon, MorningIcon, AfternoonIcon, EveningIcon } from '../components/icons/TimeIcons';
@@ -243,9 +244,8 @@ export default function StatsScreen() {
 
                 {/* Record: longest single session. Tap opens the game's detail screen. */}
                 {summary && summary.longest_session_seconds > 0 && (
-                    <TouchableOpacity
+                    <PressableScale
                         style={styles.recordRow}
-                        activeOpacity={0.7}
                         disabled={summary.longest_session_game_id == null}
                         onPress={() => summary.longest_session_game_id != null && openGame(
                             summary.longest_session_game_id,
@@ -266,7 +266,7 @@ export default function StatsScreen() {
                             )}
                             <Text style={styles.recordValue}>{formatHours(summary.longest_session_seconds)}</Text>
                         </View>
-                    </TouchableOpacity>
+                    </PressableScale>
                 )}
 
                 {/* ── GRY ── */}
@@ -279,9 +279,8 @@ export default function StatsScreen() {
                         return (
                             <>
                                 {rows.map((item, i) => (
-                                    <TouchableOpacity
+                                    <PressableScale
                                         key={item.game_id}
-                                        activeOpacity={0.7}
                                         onPress={() => openGame(item.game_id, item.game_name, item.cover_image_url)}
                                         style={[styles.row, i < rows.length - 1 && styles.rowBorder]}
                                     >
@@ -294,7 +293,7 @@ export default function StatsScreen() {
                                         />
                                         <Text style={styles.gameName} numberOfLines={1}>{item.game_name}</Text>
                                         <Text style={styles.gameTime}>{formatHours(item.total_seconds)}</Text>
-                                    </TouchableOpacity>
+                                    </PressableScale>
                                 ))}
                                 {summary.per_game.length > TOP_N && (
                                     <ShowMoreToggle
@@ -381,9 +380,8 @@ export default function StatsScreen() {
                         return (
                             <>
                                 {rows.map((item, i) => (
-                                    <TouchableOpacity
+                                    <PressableScale
                                         key={item.name}
-                                        activeOpacity={0.7}
                                         onPress={() => drill(role, item.name)}
                                         style={[styles.row, i < rows.length - 1 && styles.rowBorder]}
                                     >
@@ -396,7 +394,7 @@ export default function StatsScreen() {
                                         </View>
                                         <Text style={styles.gameTime}>{formatHours(item.total_seconds)}</Text>
                                         <ChevronRightIcon size={14} color={colors.text2} />
-                                    </TouchableOpacity>
+                                    </PressableScale>
                                 ))}
                                 {companies.items.length > TOP_N && (
                                     <ShowMoreToggle
@@ -645,7 +643,7 @@ function BreakdownBar({ label, seconds, max, onPress }: { label: string; seconds
             </View>
         </View>
     );
-    return onPress ? <TouchableOpacity activeOpacity={0.7} onPress={onPress}>{body}</TouchableOpacity> : body;
+    return onPress ? <PressableScale onPress={onPress}>{body}</PressableScale> : body;
 }
 
 function ShowMoreToggle({ expanded, onPress }: { expanded: boolean; onPress: () => void }) {

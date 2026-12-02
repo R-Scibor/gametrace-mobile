@@ -15,6 +15,7 @@ import SaveErrorSheet from '../components/SaveErrorSheet';
 import { apiErrorMessage } from '../utils/apiError';
 import { sessionSaveError, type SaveError } from '../utils/conflict';
 import { colors } from '../theme/colors';
+import PressableScale from '../components/PressableScale';
 import { bodyFont } from '../theme/fonts';
 import { common, refreshColors } from '../theme/styles';
 import { fs, space, radius } from '../theme/typography';
@@ -122,7 +123,7 @@ export default function TrashScreen() {
                 contentContainerStyle={styles.listContent}
                 ListEmptyComponent={!loading ? <Text style={common.stateText}>{t('empty')}</Text> : null}
                 renderItem={({ item }) => (
-                    <TouchableOpacity style={styles.row} activeOpacity={0.7} onPress={() => setMenuSession(item)}>
+                    <PressableScale style={styles.row} onPress={() => setMenuSession(item)}>
                         <Cover
                             gameId={item.game_id}
                             fallbackUri={item.game.cover_image_url}
@@ -134,7 +135,7 @@ export default function TrashScreen() {
                             <Text style={styles.meta}>{t('sessionFrom', { date: fmtDate(item.start_time) })}</Text>
                         </View>
                         <Text style={styles.purge}>{purgeLabel(item.purges_at)}</Text>
-                    </TouchableOpacity>
+                    </PressableScale>
                 )}
                 onEndReached={loadMore}
                 onEndReachedThreshold={0.5}

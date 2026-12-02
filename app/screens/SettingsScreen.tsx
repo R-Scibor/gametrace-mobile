@@ -30,6 +30,7 @@ import { colors } from '../theme/colors';
 import { bodyFont, displayFont } from '../theme/fonts';
 import { common } from '../theme/styles';
 import FadeChip from '../components/FadeChip';
+import PressableScale from '../components/PressableScale';
 import { fs, capsLetterSpacing, radius, space } from '../theme/typography';
 import ScreenHeader from '../components/ScreenHeader';
 import { ChevronRightIcon } from '../components/icons/UiIcons';
@@ -237,27 +238,26 @@ export default function SettingsScreen() {
 
                 {/* Data */}
                 <SectionHeaderLocal title={t('sections.data')} />
-                <TouchableOpacity style={styles.row} activeOpacity={0.7} onPress={() => navigation.navigate('Trash')}>
+                <PressableScale style={styles.row} onPress={() => navigation.navigate('Trash')}>
                     <View style={styles.rowInfo}>
                         <Text style={styles.rowLabel}>{t('data.trash')}</Text>
                         <Text style={styles.rowSubtext}>{t('data.trashSub')}</Text>
                     </View>
                     <ChevronRightIcon size={14} color={colors.text2} />
-                </TouchableOpacity>
+                </PressableScale>
 
-                <TouchableOpacity style={styles.row} activeOpacity={0.7} onPress={() => setPolicyOpen(true)}>
+                <PressableScale style={styles.row} onPress={() => setPolicyOpen(true)}>
                     <View style={styles.rowInfo}>
                         <Text style={styles.rowLabel}>{t('data.privacy')}</Text>
                         <Text style={styles.rowSubtext}>{t('data.privacySub')}</Text>
                     </View>
                     <ChevronRightIcon size={14} color={colors.text2} />
-                </TouchableOpacity>
+                </PressableScale>
 
                 {/* Connection */}
                 <SectionHeaderLocal title={t('sections.connection')} />
-                <TouchableOpacity
+                <PressableScale
                     style={styles.row}
-                    activeOpacity={0.7}
                     onPress={() => { setServerInput(''); setServerError(null); setServerModalOpen(true); }}
                 >
                     <View style={styles.rowInfo}>
@@ -265,17 +265,17 @@ export default function SettingsScreen() {
                         <Text style={styles.rowSubtext} numberOfLines={1}>{serverUrl ?? '-'}</Text>
                     </View>
                     <ChevronRightIcon size={14} color={colors.text2} />
-                </TouchableOpacity>
+                </PressableScale>
 
                 {/* Feedback */}
                 <SectionHeaderLocal title={t('sections.feedback')} />
-                <TouchableOpacity style={styles.row} activeOpacity={0.7} onPress={openReport}>
+                <PressableScale style={styles.row} onPress={openReport}>
                     <View style={styles.rowInfo}>
                         <Text style={styles.rowLabel}>{t('feedback.send')}</Text>
                         <Text style={styles.rowSubtext}>{t('feedback.sendSub')}</Text>
                     </View>
                     <ChevronRightIcon size={14} color={colors.text2} />
-                </TouchableOpacity>
+                </PressableScale>
 
                 {/* Logout */}
                 <TouchableOpacity

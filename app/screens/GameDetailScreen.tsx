@@ -20,6 +20,7 @@ import { bodyFont, displayFont } from '../theme/fonts';
 import { common, refreshColors } from '../theme/styles';
 import { fs, capsLetterSpacing, space, radius } from '../theme/typography';
 import Cover from '../components/Cover';
+import PressableScale from '../components/PressableScale';
 import CoverBackdrop from '../components/CoverBackdrop';
 import ErrorBanner from '../components/ErrorBanner';
 import AlertSheet from '../components/AlertSheet';
@@ -330,10 +331,9 @@ export default function GameDetailScreen() {
                     const label = statusLabel(item.status);
                     const duration = formatDuration(item.duration_seconds);
                     return (
-                        <TouchableOpacity
+                        <PressableScale
                             style={styles.sessionRow}
                             onPress={() => navigation.navigate('EditSession', { sessionId: item.id, status: item.status })}
-                            activeOpacity={0.7}
                         >
                             <View style={styles.sessionTop}>
                                 <Text style={styles.sessionDate}>{formatDate(item.start_time)}</Text>
@@ -353,7 +353,7 @@ export default function GameDetailScreen() {
                                 </Text>
                             )}
                             {item.notes && <Text style={styles.sessionNotes} numberOfLines={2}>{item.notes}</Text>}
-                        </TouchableOpacity>
+                        </PressableScale>
                     );
                 }}
             />
