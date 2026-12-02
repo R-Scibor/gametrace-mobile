@@ -142,6 +142,15 @@ Welcome, OfficialPolicy, CustomServer, AuthScreen and the Pending and Scheduled 
 - `CoverBackdrop` puts a blurred, dimmed cover (expo-image `blurRadius`, no new native dependency) behind the GameDetail hero. A react-native-svg vertical gradient fades it into `colors.bg` so text keeps its contrast. It renders nothing without a cover.
 - Large system fonts: the hero stat texts cap scaling with `maxFontSizeMultiplier` (1.1) so the big number and side stats never collide, and tab labels cap at 1.15 so the longest label stays on one line. No FAB clearance is added.
 
+## Motion, press feedback and small screens
+
+- `app/theme/motion.ts` holds the shared motion tokens: fade duration, press in and out durations, easing, the tab bar spring and the press scale. Only opacity and transform animate, always with the native driver, through core `Animated` (no reanimated). `useFade` and `useReduceMotionRef` live in `app/hooks/useFade.ts` and respect the OS reduce-motion setting.
+- `FadeChip` crossfades the active state of period, role, sort and language chips like the tab bar does: an orange border layer and an orange text layer fade over the muted ones. Library tabs use the same layered label and an underline that fades in.
+- `PressableScale` gives rows and covers a subtle scale and opacity press (Dashboard hero and recent rows, Library grid cells). It keeps the Pressable props, so `testID`, `disabled` and `onPress` behave as before.
+- `refreshColors` (in `theme/styles.ts`) is spread into every `RefreshControl`: orange tint and spinner on `colors.bg3`.
+- Narrow phones: below 400 dp wide the Dashboard hero hides the average session (`showHeroAvg`), because total, sessions and average no longer fit one row. Checked at 720x1280, 320 dpi.
+- Add and Edit forms use the default Android resize behavior: with the keyboard open the Notes field and Save stay visible.
+
 ## Offline read cache
 
 Selected list/summary fetches go through `useCachedFetch`. On success, a snapshot is written under a dedicated AsyncStorage prefix. On failure, the last snapshot is returned with `isStale` so screens can show a `StaleBanner` instead of pretending the network is fine or showing a blank library. This is phase-1 read caching — not a full offline write queue.
