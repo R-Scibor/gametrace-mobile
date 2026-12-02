@@ -84,6 +84,14 @@ The Dashboard sizes its recent-sessions list from the screen, not from per-devic
 
 Type sizes and spacing come from `app/theme/typography.ts` (`fs`, `capsLetterSpacing`, `radius`, `space`). Nothing on the Dashboard is smaller than `fs.xs` (12), and uppercase labels use letter spacing of 0.12em, matching the web `--fs-xs` and `--ls-caps` tokens. Small labels use `colors.text2`, because `colors.text3` is too dim at 12 to 14 dp. UI copy follows the web rule in `product-spec.md` section 10: no en or em dashes, middle dots, arrows or emoji. The empty value is `-`, session source is a text label (BOT or MANUAL), and `dashboardCopy.test.ts` guards the Dashboard strings and font sizes.
 
+### Library and game detail
+
+The Library has three tabs (My games, Review, Other). Review queries `GET /games?status=NEEDS_REVIEW`, the same as the web, and shows a one-line explanation; Other is `in_library=false`. Sort pills (Name, Playtime, Last played) are outlined, with orange text and border when active and no filled background. Tapping the active pill toggles asc/desc (`order` query param, sent only after an explicit toggle; defaults are asc for name, desc for the others, see `app/utils/librarySort.ts`) and shows a chevron. The game count sits under the controls and picks its form with `app/utils/plural.ts`, because Hermes can lack Polish `Intl.PluralRules` data.
+
+Grid cells have no box: a full-width 3:4 cover (radius 8), a one-line 13 px title, and a 12 px meta line with playtime and last played (`app/utils/libraryMeta.ts`). The column count still adapts to width (`computeGrid`, target 190 dp per cell). Needs-review and hidden games get a small badge on the cover; the review mark is a vector icon (`app/components/icons/UiIcons.tsx`, `react-native-svg`; no icon font is installed).
+
+Game detail uses a compact hero: a 120 dp cover next to the last-played line, title, and outlined tags (needs review, accepted, ignored), then the sessions / total / average row and a hairline-divided history with orange durations. Shared `common.eyebrow`, `common.label`, and `common.back` are 12 px with caps tracking; the eyebrow is plain GAMETRACE and back links carry no arrow (a vector chevron icon is used instead). Empty durations render as `-`.
+
 ## Offline read cache
 
 Selected list/summary fetches go through `useCachedFetch`. On success, a snapshot is written under a dedicated AsyncStorage prefix. On failure, the last snapshot is returned with `isStale` so screens can show a `StaleBanner` instead of pretending the network is fine or showing a blank library. This is phase-1 read caching — not a full offline write queue.
