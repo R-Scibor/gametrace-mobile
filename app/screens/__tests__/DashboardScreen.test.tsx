@@ -260,7 +260,84 @@ test('tapping a completed recent session opens GameDetail via Library stack rese
 
   expect(mockNavigate).toHaveBeenCalledWith('Library', {
     state: {
-      routes: [{ name: 'GameDetail', params: { gameId: 5, fromTab: 'Dashboard' } }],
+      routes: [{
+        name: 'GameDetail',
+        params: {
+          gameId: 5,
+          gameName: 'Hollow Knight',
+          coverImageUrl: null,
+          fromTab: 'Dashboard',
+        },
+      }],
+      index: 0,
+    },
+  });
+});
+
+test('tapping the last-played spotlight card passes gameName and coverImageUrl to GameDetail', async () => {
+  const nteSession: Session = {
+    ...completedSession,
+    id: 99,
+    game_id: 77,
+    game: {
+      id: 77,
+      primary_name: 'NTE: Neverness to Everness',
+      cover_image_url: 'https://example.com/nte.jpg',
+    },
+  };
+  (listSessions as jest.Mock).mockResolvedValue([nteSession]);
+
+  const { getAllByText, getByTestId } = await renderScreen();
+  await waitFor(() => expect(useEmptyAccountStore.getState().isEmpty).toBe(false));
+  await layoutList(getByTestId, 400);
+
+  // First occurrence is the HeroSpotlight card above the recent sessions list.
+  await fireEvent.press(getAllByText('NTE: Neverness to Everness')[0]);
+
+  expect(mockNavigate).toHaveBeenCalledWith('Library', {
+    state: {
+      routes: [{
+        name: 'GameDetail',
+        params: {
+          gameId: 77,
+          gameName: 'NTE: Neverness to Everness',
+          coverImageUrl: 'https://example.com/nte.jpg',
+          fromTab: 'Dashboard',
+        },
+      }],
+      index: 0,
+    },
+  });
+});
+
+test('tapping the active session card passes gameName and coverImageUrl to GameDetail', async () => {
+  (getDashboardSummary as jest.Mock).mockResolvedValue({
+    ...EMPTY_SUMMARY,
+    active_session: {
+      id: 12,
+      game_id: 88,
+      game_name: 'Hades II',
+      cover_image_url: 'https://example.com/hades2.jpg',
+      start_time: new Date().toISOString(),
+    },
+  });
+
+  const { getByText } = await renderScreen();
+  await waitFor(() => expect(getByText('Hades II')).toBeTruthy());
+
+  await fireEvent.press(getByText('Hades II'));
+
+  expect(mockNavigate).toHaveBeenCalledWith('Library', {
+    state: {
+      routes: [{
+        name: 'GameDetail',
+        params: {
+          gameId: 88,
+          gameName: 'Hades II',
+          coverImageUrl: 'https://example.com/hades2.jpg',
+          fromTab: 'Dashboard',
+        },
+      }],
       index: 0,
     },
   });

@@ -223,7 +223,8 @@ export default function GameDetailScreen() {
         statsIsStale ? statsSyncTime : null,
     ].filter((t): t is number => t != null);
 
-    const displayTitle = gameName?.trim() || '-';
+    const resolvedGameName = sessions[0]?.game?.primary_name?.trim() || gameName?.trim() || '';
+    const displayTitle = resolvedGameName || '-';
     const heroEyebrow = stats?.last_played
         ? t('eyebrow.lastPlayed', { when: formatShortDate(stats.last_played) })
         : t('eyebrow.inLibrary');
@@ -247,7 +248,7 @@ export default function GameDetailScreen() {
                         style={styles.cover}
                         placeholderStyle={styles.coverPlaceholder}
                         placeholderTextStyle={styles.placeholderText}
-                        placeholderChar={gameName?.trim()?.[0]}
+                        placeholderChar={resolvedGameName[0]}
                     />
                 </View>
 
@@ -405,7 +406,7 @@ export default function GameDetailScreen() {
             <MergeCandidateSheet
                 visible={dupSheet}
                 onClose={() => setDupSheet(false)}
-                source={{ id: gameId, name: gameName?.trim() || '-' }}
+                source={{ id: gameId, name: displayTitle }}
             />
 
             <AlertSheet

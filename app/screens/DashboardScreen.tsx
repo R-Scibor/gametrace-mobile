@@ -103,7 +103,15 @@ export default function DashboardScreen() {
 
     const openActive = () => {
         if (data?.active_session) {
-            openGameDetail(navigation, { gameId: data.active_session.game_id }, 'Dashboard');
+            openGameDetail(
+                navigation,
+                {
+                    gameId: data.active_session.game_id,
+                    gameName: data.active_session.game_name,
+                    coverImageUrl: data.active_session.cover_image_url,
+                },
+                'Dashboard',
+            );
         }
     };
 
@@ -112,11 +120,23 @@ export default function DashboardScreen() {
         if (first) navigation.navigate('EditSession', { sessionId: first.id, status: 'ERROR' });
     };
 
+    const openSessionGame = (s: Session) => {
+        openGameDetail(
+            navigation,
+            {
+                gameId: s.game_id,
+                gameName: s.game?.primary_name,
+                coverImageUrl: s.game?.cover_image_url,
+            },
+            'Dashboard',
+        );
+    };
+
     const openSession = (s: Session) => {
         if (s.status === 'ERROR') {
             navigation.navigate('EditSession', { sessionId: s.id, status: 'ERROR' });
         } else {
-            openGameDetail(navigation, { gameId: s.game_id }, 'Dashboard');
+            openSessionGame(s);
         }
     };
 
@@ -247,7 +267,7 @@ export default function DashboardScreen() {
                     <HeroSpotlight
                         session={lastPlayed}
                         stats={spotlightStats}
-                        onPress={() => openGameDetail(navigation, { gameId: lastPlayed.game_id }, 'Dashboard')}
+                        onPress={() => openSessionGame(lastPlayed)}
                         height={heroHeight}
                     />
                 )}

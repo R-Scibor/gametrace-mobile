@@ -5,7 +5,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { useServerStore } from '../../store/serverStore';
 import { useAuthStore } from '../../store/authStore';
-import { getGameStats } from '../../api/games';
+import { getGameSessions, getGameStats } from '../../api/games';
 import i18n from '../../i18n';
 import { intlLocale } from '../../i18n/resolve';
 
@@ -93,6 +93,8 @@ beforeEach(async () => {
   mockNavigate.mockReset();
   mockGetState.mockReset();
   mockGetState.mockReturnValue({ index: 1 });
+  (getGameSessions as jest.Mock).mockReset();
+  (getGameSessions as jest.Mock).mockResolvedValue([]);
   (getGameStats as jest.Mock).mockReset();
   (getGameStats as jest.Mock).mockResolvedValue({ total_seconds: 0, session_count: 0 });
   mockRouteParams = {
@@ -218,6 +220,50 @@ test('game title falls back to - when empty', async () => {
   const { getAllByText } = await renderScreen();
 
   expect(getAllByText('-').length).toBeGreaterThanOrEqual(1);
+});
+
+test('shows gameName immediately in header when opened from Dashboard without waiting for sessions', async () => {
+  (getGameSessions as jest.Mock).mockReturnValueOnce(new Promise(() => {}));
+  mockRouteParams = {
+    gameId: 77,
+    gameName: 'NTE: Neverness to Everness',
+    coverImageUrl: 'https://example.com/nte.jpg',
+    fromTab: 'Dashboard',
+  };
+
+  const { getByText, getAllByText } = await renderScreen();
+
+  expect(getByText('NTE: Neverness to Everness')).toBeTruthy();
+  // Only the two empty numeric duration cells (ŁĄCZNIE, ŚREDNIO) render '-'.
+  expect(getAllByText('-')).toHaveLength(2);
+});
+
+test('resolves header title from loaded sessions when gameName param is omitted', async () => {
+  (getGameSessions as jest.Mock).mockResolvedValueOnce([
+    {
+      id: 99,
+      game_id: 77,
+      game: { id: 77, primary_name: 'NTE: Neverness to Everness', cover_image_url: null },
+      start_time: '2026-12-01T18:00:00.000Z',
+      end_time: '2026-12-01T19:00:00.000Z',
+      duration_seconds: 3600,
+      status: 'COMPLETED',
+      source: 'BOT',
+      notes: null,
+      created_at: '2026-12-01T19:00:00.000Z',
+    },
+  ]);
+  mockRouteParams = {
+    gameId: 77,
+    fromTab: 'Dashboard',
+  };
+
+  const { getByText, getAllByText } = await renderScreen();
+
+  await waitFor(() => {
+    expect(getByText('NTE: Neverness to Everness')).toBeTruthy();
+  });
+  expect(getAllByText('-')).toHaveLength(2);
 });
 
 test('header back pops stack when opened from Library', async () => {
