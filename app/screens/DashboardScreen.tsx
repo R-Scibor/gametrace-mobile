@@ -10,6 +10,7 @@ import { openGameDetail } from '../navigation/gameDetailNav';
 import { useDashboard } from '../hooks/useDashboard';
 import { useRecentSessions } from '../hooks/useRecentSessions';
 import { useGameStats } from '../hooks/useGameStats';
+import { useRetryOnReconnect } from '../hooks/useRetryOnReconnect';
 import LiveTimer from '../components/LiveTimer';
 import PulsingDot from '../components/PulsingDot';
 import HeroSpotlight from '../components/HeroSpotlight';
@@ -139,6 +140,16 @@ export default function DashboardScreen() {
         await Promise.all([refresh(), refreshRecents()]);
         setRefreshing(false);
     }, [refresh, refreshRecents]);
+
+    const retryFirstLoad = useCallback(async () => {
+        const [summaryOk] = await Promise.all([refresh(), refreshRecents()]);
+        return summaryOk;
+    }, [refresh, refreshRecents]);
+
+    useRetryOnReconnect({
+        enabled: Boolean(error && !data),
+        onRetry: retryFirstLoad,
+    });
 
     const openActive = () => {
         if (data?.active_session) {

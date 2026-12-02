@@ -1,7 +1,8 @@
 import React from 'react';
-import { render, fireEvent, waitFor } from '@testing-library/react-native';
+import { render, fireEvent, waitFor, act } from '@testing-library/react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
+import * as Network from 'expo-network';
 import LibraryScreen, { computeGrid } from '../LibraryScreen';
 import { getGames } from '../../api/games';
 import { formatGameMeta } from '../../utils/libraryMeta';
@@ -308,6 +309,34 @@ test('first fetch failure with no cache shows ErrorBanner with retry and hides e
   expect(queryByText('Brak gier do wyświetlenia')).toBeNull();
 
   await fireEvent.press(getByText('SPRÓBUJ PONOWNIE'));
+
+  await waitFor(() => expect(getByText('Hollow Knight')).toBeTruthy());
+  expect(getGames).toHaveBeenCalledTimes(2);
+  expect(queryByText('BŁĄD POŁĄCZENIA')).toBeNull();
+});
+
+test('auto-retries on reconnect after first-load error without pressing TRY AGAIN', async () => {
+  let networkListener: ((event: Network.NetworkStateEvent) => void) | null = null;
+  (Network.getNetworkStateAsync as jest.Mock).mockResolvedValueOnce({
+    isConnected: false,
+    isInternetReachable: false,
+  });
+  (Network.addNetworkStateListener as jest.Mock).mockImplementationOnce((cb) => {
+    networkListener = cb;
+    return { remove: jest.fn() };
+  });
+  (getGames as jest.Mock)
+    .mockRejectedValueOnce(new Error('net'))
+    .mockResolvedValueOnce({ total: 1, items: [GAME] });
+
+  const { getByText, queryByText } = await renderScreen();
+
+  await waitFor(() => expect(getByText('BŁĄD POŁĄCZENIA')).toBeTruthy());
+  expect(getByText('SPRÓBUJ PONOWNIE')).toBeTruthy();
+
+  await act(async () => {
+    networkListener?.({ isConnected: true, isInternetReachable: true });
+  });
 
   await waitFor(() => expect(getByText('Hollow Knight')).toBeTruthy());
   expect(getGames).toHaveBeenCalledTimes(2);

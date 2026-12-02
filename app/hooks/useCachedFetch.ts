@@ -55,12 +55,12 @@ export function useCachedFetch<T>(
     const optionsRef = useRef(options);
     optionsRef.current = options;
 
-    const runNetwork = useCallback(async (gen: number, key: string) => {
+    const runNetwork = useCallback(async (gen: number, key: string): Promise<boolean> => {
         if (!hasSnapshotRef.current) setIsLoading(true);
         let success: { value: T } | undefined;
         try {
             const result = await fetchFnRef.current();
-            if (gen !== generationRef.current) return;
+            if (gen !== generationRef.current) return true;
             setData(result);
             setLastSyncTime(Date.now());
             hasSnapshotRef.current = true;
@@ -71,7 +71,7 @@ export function useCachedFetch<T>(
             void setCache(key, result);
             success = { value: result };
         } catch {
-            if (gen !== generationRef.current) return;
+            if (gen !== generationRef.current) return false;
             failuresRef.current += 1;
             if (hasSnapshotRef.current) {
                 if (failuresRef.current >= (optionsRef.current?.staleAfterFailures ?? 1)) {
@@ -81,11 +81,12 @@ export function useCachedFetch<T>(
                 setError(getFetchErrorMessage());
             }
             setIsLoading(false);
-            return;
+            return false;
         }
         // Fire onSuccess after the fetch has fully settled, outside the try, so a
         // throwing callback can't be caught above and miscounted as a fetch failure.
         optionsRef.current?.onSuccess?.(success.value);
+        return true;
     }, []);
 
     // Key lifecycle: on mount and whenever the assembled key changes (feature,
@@ -125,10 +126,10 @@ export function useCachedFetch<T>(
     }, [fullKey, runNetwork]);
 
     // Stable identity — callers put this in focus/poll/stale effect deps.
-    const refetch = useCallback(async () => {
+    const refetch = useCallback(async (): Promise<boolean> => {
         const key = keyRef.current;
-        if (key == null) return;
-        await runNetwork(generationRef.current, key);
+        if (key == null) return false;
+        return await runNetwork(generationRef.current, key);
     }, [runNetwork]);
 
     return { data, isLoading, isStale, lastSyncTime, error, refetch };

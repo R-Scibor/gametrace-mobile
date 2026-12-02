@@ -2,6 +2,7 @@ import React from 'react';
 import { render, fireEvent, waitFor, act } from '@testing-library/react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
+import * as Network from 'expo-network';
 import StatsScreen from '../StatsScreen';
 import { useServerStore } from '../../store/serverStore';
 import { useAuthStore } from '../../store/authStore';
@@ -12,6 +13,10 @@ jest.mock('react-native-safe-area-context', () => require('react-native-safe-are
 const mockNavigate = jest.fn();
 jest.mock('@react-navigation/native', () => ({
   useNavigation: () => ({ navigate: mockNavigate }),
+  useFocusEffect: (cb: () => void | (() => void)) => {
+    const React = require('react');
+    React.useEffect(() => cb(), [cb]);
+  },
 }));
 
 jest.mock('../../api/stats', () => ({
@@ -290,6 +295,40 @@ test('first fetch failure with no cache shows ErrorBanner with retry and hides e
   expect(queryByText('-')).toBeNull();
 
   await fireEvent.press(getByText('SPRÓBUJ PONOWNIE'));
+
+  await waitFor(() => expect(getByText('Adventure')).toBeTruthy());
+  expect(getStatsSummary).toHaveBeenCalledTimes(2);
+  expect(queryByText('BŁĄD POŁĄCZENIA')).toBeNull();
+});
+
+test('auto-retries on reconnect after first-load error without pressing TRY AGAIN', async () => {
+  let networkListener: ((event: Network.NetworkStateEvent) => void) | null = null;
+  (Network.getNetworkStateAsync as jest.Mock).mockResolvedValueOnce({
+    isConnected: false,
+    isInternetReachable: false,
+  });
+  (Network.addNetworkStateListener as jest.Mock).mockImplementationOnce((cb) => {
+    networkListener = cb;
+    return { remove: jest.fn() };
+  });
+  (getStatsSummary as jest.Mock).mockClear();
+  const err = new Error('net');
+  (getStatsSummary as jest.Mock).mockRejectedValueOnce(err);
+  (getHeatmap as jest.Mock).mockRejectedValueOnce(err);
+  (getTrend as jest.Mock).mockRejectedValueOnce(err);
+  (getGenres as jest.Mock).mockRejectedValueOnce(err);
+  (getThemes as jest.Mock).mockRejectedValueOnce(err);
+  (getReleaseYears as jest.Mock).mockRejectedValueOnce(err);
+  (getCompanies as jest.Mock).mockRejectedValueOnce(err);
+
+  const { getByText, queryByText } = await renderScreen();
+
+  await waitFor(() => expect(getByText('BŁĄD POŁĄCZENIA')).toBeTruthy());
+  expect(getByText('SPRÓBUJ PONOWNIE')).toBeTruthy();
+
+  await act(async () => {
+    networkListener?.({ isConnected: true, isInternetReachable: true });
+  });
 
   await waitFor(() => expect(getByText('Adventure')).toBeTruthy());
   expect(getStatsSummary).toHaveBeenCalledTimes(2);

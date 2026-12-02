@@ -3,6 +3,7 @@ import { StyleSheet } from 'react-native';
 import { render, waitFor, fireEvent, act } from '@testing-library/react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
+import * as Network from 'expo-network';
 import DashboardScreen from '../DashboardScreen';
 import { useServerStore } from '../../store/serverStore';
 import { useAuthStore } from '../../store/authStore';
@@ -426,4 +427,38 @@ test('first fetch failure with no cache shows header, ErrorBanner with retry, an
   expect((getDashboardSummary as jest.Mock).mock.calls.length).toBeGreaterThan(summaryCallsBeforeRetry);
   expect((listSessions as jest.Mock).mock.calls.length).toBeGreaterThan(sessionCallsBeforeRetry);
   expect(queryByText('BŁĄD POŁĄCZENIA')).toBeNull();
+});
+
+test('auto-retries on reconnect after first-load error without pressing TRY AGAIN', async () => {
+  let networkListener: ((event: Network.NetworkStateEvent) => void) | null = null;
+  (Network.getNetworkStateAsync as jest.Mock).mockResolvedValueOnce({
+    isConnected: false,
+    isInternetReachable: false,
+  });
+  (Network.addNetworkStateListener as jest.Mock).mockImplementationOnce((cb) => {
+    networkListener = cb;
+    return { remove: jest.fn() };
+  });
+  (getDashboardSummary as jest.Mock).mockClear();
+  (listSessions as jest.Mock).mockClear();
+  (getDashboardSummary as jest.Mock).mockRejectedValue(new Error('net'));
+  (listSessions as jest.Mock).mockRejectedValue(new Error('net'));
+
+  const { getByText, queryByText, getByTestId, getAllByText } = await renderScreen();
+
+  await waitFor(() => expect(getByText('BŁĄD POŁĄCZENIA')).toBeTruthy());
+  expect(getByText('SPRÓBUJ PONOWNIE')).toBeTruthy();
+
+  (getDashboardSummary as jest.Mock).mockResolvedValue(EMPTY_SUMMARY);
+  (listSessions as jest.Mock).mockResolvedValue([completedSession]);
+
+  await act(async () => {
+    networkListener?.({ isConnected: true, isInternetReachable: true });
+  });
+
+  await waitFor(() => expect(getByTestId('dashboardScroll')).toBeTruthy());
+  await layoutList(getByTestId, 400);
+  expect(getAllByText('Hollow Knight').length).toBeGreaterThanOrEqual(1);
+  expect(queryByText('BŁĄD POŁĄCZENIA')).toBeNull();
+  expect(useEmptyAccountStore.getState().isEmpty).toBe(false);
 });

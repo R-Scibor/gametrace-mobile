@@ -20,6 +20,7 @@ import { fs, capsLetterSpacing, space, radius } from '../theme/typography';
 import Cover from '../components/Cover';
 import ErrorBanner from '../components/ErrorBanner';
 import { useCachedFetch } from '../hooks/useCachedFetch';
+import { useRetryOnReconnect } from '../hooks/useRetryOnReconnect';
 import StaleBanner from '../components/StaleBanner';
 import SamplePreviewBanner from '../components/SamplePreviewBanner';
 import { CloseIcon, ReviewIcon, SortChevronIcon } from '../components/icons/UiIcons';
@@ -204,6 +205,7 @@ export default function LibraryScreen() {
 
     const shownCount = preview ? SAMPLE_GAMES.length : total;
     const firstLoadError = !preview && !page0Loading && page0Error != null;
+    useRetryOnReconnect({ enabled: firstLoadError, onRetry: refetchPage0 });
     const emptyMessage = debouncedQuery
         ? t('empty.noResults')
         : activeTab === 'review'

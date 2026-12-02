@@ -41,6 +41,7 @@ import ErrorBanner from '../components/ErrorBanner';
 import StaleBanner from '../components/StaleBanner';
 import SamplePreviewBanner from '../components/SamplePreviewBanner';
 import { useCachedFetch } from '../hooks/useCachedFetch';
+import { useRetryOnReconnect } from '../hooks/useRetryOnReconnect';
 import Cover from '../components/Cover';
 import PressableScale from '../components/PressableScale';
 import { InfoLabel } from '../components/InfoButton';
@@ -175,11 +176,13 @@ export default function StatsScreen() {
     const loadError = groups.some((g) => g.error != null);
     const hasAnyData = groups.some((g) => g.data != null);
     const noSnapshotError = !preview && !statsLoading && loadError && !hasAnyData;
-    const retryFailed = () => {
-        for (const g of groups) {
-            if (g.error != null) void g.refetch();
-        }
+    const retryFailed = async (): Promise<boolean> => {
+        const failed = groups.filter((g) => g.error != null);
+        if (failed.length === 0) return true;
+        const results = await Promise.all(failed.map((g) => g.refetch()));
+        return results.some(Boolean);
     };
+    useRetryOnReconnect({ enabled: noSnapshotError, onRetry: retryFailed });
     const staleSyncTimes = groups
         .filter((g) => g.isStale && g.lastSyncTime != null)
         .map((g) => g.lastSyncTime as number);
