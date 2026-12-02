@@ -211,7 +211,7 @@ test('renders BOT and RĘCZNA source labels without glyph marks', async () => {
   expect(queryByText(/⬡/)).toBeNull();
 });
 
-test('renders plain GAMETRACE header and "!" error banner with Napraw CTA', async () => {
+test('renders plain GAMETRACE header and flat error banner with Napraw CTA', async () => {
   (getDashboardSummary as jest.Mock).mockResolvedValue({
     ...EMPTY_SUMMARY,
     total_seconds_today: 3600,
@@ -221,11 +221,16 @@ test('renders plain GAMETRACE header and "!" error banner with Napraw CTA', asyn
   });
   (listSessions as jest.Mock).mockResolvedValue([completedSession]);
 
-  const { getByText, getAllByText, queryByText } = await renderScreen();
+  const { getByText, getAllByText, queryByText, getByTestId } = await renderScreen();
 
   await waitFor(() => expect(getByText('GAMETRACE')).toBeTruthy());
   expect(queryByText(/◈/)).toBeNull();
-  expect(getByText('!')).toBeTruthy();
+  expect(queryByText('!')).toBeNull();
+  const banner = StyleSheet.flatten(getByTestId('pending-errors-banner').props.style);
+  expect(banner.backgroundColor).toBeUndefined();
+  expect(banner.borderWidth).toBeUndefined();
+  expect(banner.borderRadius).toBeUndefined();
+  expect(banner).toMatchObject({ borderLeftWidth: 2, borderLeftColor: colors.warn });
   expect(queryByText(/⚠/)).toBeNull();
   expect(getByText('Napraw')).toBeTruthy();
   expect(queryByText(/Napraw →/)).toBeNull();

@@ -254,10 +254,7 @@ export default function DashboardScreen() {
 
                 {/* Error banner */}
                 {pendingCount > 0 && (
-                    <TouchableOpacity activeOpacity={0.85} onPress={openErrors} style={styles.errorBanner}>
-                        <View style={styles.errorIcon}>
-                            <Text style={styles.errorIconText}>!</Text>
-                        </View>
+                    <TouchableOpacity testID="pending-errors-banner" activeOpacity={0.85} onPress={openErrors} style={styles.errorBanner}>
                         <View style={{ flex: 1 }}>
                             <Text style={styles.errorTitle}>
                                 {pendingCount === 1
@@ -391,16 +388,10 @@ const styles = StyleSheet.create({
     // Error banner
     errorBanner: {
         marginHorizontal: space.xl, marginBottom: space.md,
-        backgroundColor: colors.warnTint, borderColor: colors.warnBorder, borderWidth: 1,
-        borderRadius: radius.md, paddingHorizontal: space.md, paddingVertical: space.md,
+        borderLeftWidth: 2, borderLeftColor: colors.warn,
+        paddingLeft: space.md, paddingVertical: space.xs,
         flexDirection: 'row', alignItems: 'center', gap: space.md,
     },
-    errorIcon: {
-        width: 22, height: 22, borderRadius: 11,
-        borderWidth: 1, borderColor: colors.warn,
-        alignItems: 'center', justifyContent: 'center',
-    },
-    errorIconText: { fontFamily: displayFont.bold, fontSize: fs.xs, color: colors.warn, lineHeight: 14 },
     errorTitle: { fontFamily: displayFont.bold, fontSize: fs.sm, color: colors.warn },
     errorSub: { fontFamily: bodyFont.regular, fontSize: fs.xs, color: colors.text2, marginTop: 2 },
     errorAction: {
