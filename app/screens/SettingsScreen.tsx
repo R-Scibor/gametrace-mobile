@@ -29,6 +29,9 @@ import { formatAppVersion, updateLabel } from '../utils/appVersion';
 import { colors } from '../theme/colors';
 import { bodyFont, displayFont } from '../theme/fonts';
 import { common } from '../theme/styles';
+import { fs, capsLetterSpacing, radius, space } from '../theme/typography';
+import ScreenHeader from '../components/ScreenHeader';
+import { ChevronRightIcon } from '../components/icons/UiIcons';
 
 function SectionHeaderLocal({ title }: { title: string }) {
     return (
@@ -142,13 +145,8 @@ export default function SettingsScreen() {
 
     return (
         <SafeAreaView style={common.safe} edges={['top']}>
+            <ScreenHeader title={t('title')} />
             <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-
-                {/* Header */}
-                <View style={styles.header}>
-                    <Text style={common.eyebrow}>GAMETRACE</Text>
-                    <Text style={common.title}>{t('title')}</Text>
-                </View>
 
                 {/* Account */}
                 <SectionHeaderLocal title={t('sections.account')} />
@@ -156,13 +154,11 @@ export default function SettingsScreen() {
                     label={t('account.user')}
                     subtext={user?.discordId ? t('account.userId', { id: user.discordId }) : undefined}
                 >
-                    <Text style={styles.rowValue}>{user?.username ?? '—'}</Text>
+                    <Text style={styles.rowValue}>{user?.username ?? '-'}</Text>
                 </SettingsRow>
                 {isAdmin && (
                     <SettingsRow label={t('account.permissions')}>
-                        <View style={styles.adminBadge}>
-                            <Text style={styles.adminBadgeText}>{t('account.admin')}</Text>
-                        </View>
+                        <Text style={styles.adminText}>{t('account.admin')}</Text>
                     </SettingsRow>
                 )}
                 <SettingsRow
@@ -221,7 +217,7 @@ export default function SettingsScreen() {
                             value={botReminders}
                             onValueChange={(next) => void toggleBotReminders(next)}
                             trackColor={{ false: colors.bg4, true: colors.orangeDim }}
-                            thumbColor={botReminders ? colors.orange : colors.text3}
+                            thumbColor={botReminders ? colors.orange : colors.text2}
                             accessibilityLabel={t('preferences.botReminder')}
                         />
                     </SettingsRow>
@@ -231,7 +227,7 @@ export default function SettingsScreen() {
                 <SectionHeaderLocal title={t('sections.status')} />
                 <SettingsRow label={t('status.bot')}>
                     <Text style={[styles.statusValue, health && botColor(health.bot.status)]}>
-                        {health ? health.bot.status.toUpperCase() : '—'}
+                        {health ? health.bot.status.toUpperCase() : '-'}
                     </Text>
                 </SettingsRow>
                 {health?.bot.uptime_seconds != null && (
@@ -247,7 +243,7 @@ export default function SettingsScreen() {
                         <Text style={styles.rowLabel}>{t('data.trash')}</Text>
                         <Text style={styles.rowSubtext}>{t('data.trashSub')}</Text>
                     </View>
-                    <Text style={styles.chevron}>→</Text>
+                    <ChevronRightIcon size={14} color={colors.text2} />
                 </TouchableOpacity>
 
                 <TouchableOpacity style={styles.row} activeOpacity={0.7} onPress={() => setPolicyOpen(true)}>
@@ -255,7 +251,7 @@ export default function SettingsScreen() {
                         <Text style={styles.rowLabel}>{t('data.privacy')}</Text>
                         <Text style={styles.rowSubtext}>{t('data.privacySub')}</Text>
                     </View>
-                    <Text style={styles.chevron}>→</Text>
+                    <ChevronRightIcon size={14} color={colors.text2} />
                 </TouchableOpacity>
 
                 {/* Connection */}
@@ -267,9 +263,9 @@ export default function SettingsScreen() {
                 >
                     <View style={styles.rowInfo}>
                         <Text style={styles.rowLabel}>{t('connection.server')}</Text>
-                        <Text style={styles.rowSubtext} numberOfLines={1}>{serverUrl ?? '—'}</Text>
+                        <Text style={styles.rowSubtext} numberOfLines={1}>{serverUrl ?? '-'}</Text>
                     </View>
-                    <Text style={styles.chevron}>→</Text>
+                    <ChevronRightIcon size={14} color={colors.text2} />
                 </TouchableOpacity>
 
                 {/* Feedback */}
@@ -279,7 +275,7 @@ export default function SettingsScreen() {
                         <Text style={styles.rowLabel}>{t('feedback.send')}</Text>
                         <Text style={styles.rowSubtext}>{t('feedback.sendSub')}</Text>
                     </View>
-                    <Text style={styles.chevron}>→</Text>
+                    <ChevronRightIcon size={14} color={colors.text2} />
                 </TouchableOpacity>
 
                 {/* Logout */}
@@ -300,12 +296,12 @@ export default function SettingsScreen() {
                         <Text style={styles.version}>
                             {`GAMETRACE ${formatAppVersion()}`}
                         </Text>
-                        {/* Second line, not appended to the first: at fontSize 10 with
-                            letterSpacing 2 a single line overflows a short screen. */}
+                        {/* Second line, not appended to the first: a single line with caps
+                            tracking overflows a short screen. */}
                         <Text style={styles.versionDetail}>
-                            {[updateLabel(), `API ${health?.version ?? '—'}`]
+                            {[updateLabel(), `API ${health?.version ?? '-'}`]
                                 .filter(Boolean)
-                                .join(' · ')}
+                                .join(', ')}
                         </Text>
                     </View>
                     <View style={styles.hairline} />
@@ -360,7 +356,7 @@ export default function SettingsScreen() {
                                 value={serverInput}
                                 onChangeText={setServerInput}
                                 placeholder={ts('addressPlaceholder')}
-                                placeholderTextColor={colors.text3}
+                                placeholderTextColor={colors.text2}
                                 autoCapitalize="none"
                                 autoCorrect={false}
                                 keyboardType="url"
@@ -395,188 +391,106 @@ export default function SettingsScreen() {
 }
 
 const styles = StyleSheet.create({
-    content: { paddingHorizontal: 20, paddingBottom: 40 },
-    header: { paddingTop: 0, paddingBottom: 20 },
+    content: { paddingHorizontal: space.xl, paddingBottom: space.md },
 
     sectionHeader: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        marginTop: 24,
-        marginBottom: 10,
-        gap: 12,
+        flexDirection: 'row', alignItems: 'center', gap: space.sm,
+        marginTop: space.xl + space.sm, marginBottom: space.xs,
     },
     sectionHeaderText: {
-        fontFamily: displayFont.bold,
-        fontSize: 10,
-        letterSpacing: 2,
-        color: colors.orange,
+        fontFamily: displayFont.bold, fontSize: fs.xs, letterSpacing: capsLetterSpacing(fs.xs),
+        color: colors.text2,
     },
-    sectionLine: {
-        flex: 1,
-        height: 1,
-        backgroundColor: colors.orange,
-        opacity: 0.3,
-    },
+    sectionLine: { flex: 1, height: 1, backgroundColor: colors.border },
 
     row: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        justifyContent: 'space-between',
-        paddingVertical: 14,
+        flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
+        paddingVertical: space.md,
+        borderBottomWidth: 1, borderBottomColor: colors.border,
     },
-    rowInfo: {
-        flex: 1,
-        paddingRight: 10,
-    },
-    rowLabel: {
-        fontFamily: bodyFont.regular,
-        fontSize: 14,
-        color: colors.text,
-    },
-    rowSubtext: {
-        fontFamily: bodyFont.regular,
-        fontSize: 11,
-        color: colors.text3,
-        marginTop: 2,
-    },
-    rowControl: {
-        flexDirection: 'row',
-        alignItems: 'center',
-    },
-    rowValue: {
-        fontFamily: bodyFont.medium,
-        fontSize: 14,
-        color: colors.text,
-    },
+    rowInfo: { flex: 1, paddingRight: space.md },
+    rowLabel: { fontFamily: bodyFont.regular, fontSize: fs.md, color: colors.text },
+    rowSubtext: { fontFamily: bodyFont.regular, fontSize: fs.xs, color: colors.text2, marginTop: 2 },
+    rowControl: { flexDirection: 'row', alignItems: 'center' },
+    rowValue: { fontFamily: bodyFont.medium, fontSize: fs.md, color: colors.text },
 
-    adminBadge: {
-        backgroundColor: colors.orangeDim,
-        borderWidth: 1,
-        borderColor: colors.orange,
-        paddingHorizontal: 8,
-        paddingVertical: 3,
-        borderRadius: 2,
-    },
-    adminBadgeText: {
-        fontFamily: displayFont.bold,
-        fontSize: 10,
-        letterSpacing: 1,
+    adminText: {
+        fontFamily: displayFont.bold, fontSize: fs.xs, letterSpacing: capsLetterSpacing(fs.xs),
         color: colors.orange,
     },
 
     deleteButton: {
-        backgroundColor: colors.warnTint,
-        borderWidth: 1,
-        borderColor: colors.warnBorder,
-        paddingHorizontal: 10,
-        paddingVertical: 6,
-        borderRadius: 2,
+        backgroundColor: 'transparent',
+        borderWidth: 1, borderColor: colors.warn, borderRadius: radius.md,
+        paddingHorizontal: space.md, paddingVertical: 8,
     },
-    deleteButtonDisabled: {
-        backgroundColor: colors.bg4,
-        borderColor: colors.border,
-        opacity: 0.6,
-    },
+    deleteButtonDisabled: { borderColor: colors.border },
     deleteButtonText: {
-        fontFamily: displayFont.bold,
-        fontSize: 11,
-        letterSpacing: 1,
+        fontFamily: displayFont.bold, fontSize: fs.xs, letterSpacing: capsLetterSpacing(fs.xs),
         color: colors.warn,
     },
-    deleteButtonTextDisabled: {
-        color: colors.text3,
-    },
+    deleteButtonTextDisabled: { color: colors.text2 },
 
     tzBlock: {
-        paddingVertical: 14,
-        gap: 10,
+        paddingTop: space.md, paddingBottom: space.sm,
+        borderBottomWidth: 1, borderBottomColor: colors.border,
     },
-    langChips: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        gap: 8,
-    },
+    langChips: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
     langChip: {
-        backgroundColor: colors.bg3,
-        borderWidth: 1,
-        borderColor: colors.border,
-        paddingHorizontal: 10,
-        paddingVertical: 6,
-        borderRadius: 2,
+        backgroundColor: 'transparent',
+        borderWidth: 1, borderColor: colors.borderBright, borderRadius: radius.md,
+        paddingHorizontal: space.md, paddingVertical: 8,
     },
-    langChipSelected: {
-        borderColor: colors.orange,
-        backgroundColor: colors.orangeDim,
-    },
+    langChipSelected: { borderColor: colors.orange },
     langChipText: {
-        fontFamily: bodyFont.regular,
-        fontSize: 12,
-        color: colors.text,
+        fontFamily: displayFont.bold, fontSize: fs.xs, letterSpacing: capsLetterSpacing(fs.xs),
+        color: colors.text2,
     },
-    langChipTextSelected: {
-        color: colors.orange,
-        fontFamily: bodyFont.medium,
-    },
-    chevron: {
-        marginLeft: 6,
-        fontFamily: displayFont.bold,
-        fontSize: 12,
-        color: colors.text3,
-    },
+    langChipTextSelected: { color: colors.orange },
 
-    statusValue: {
-        fontFamily: bodyFont.medium,
-        fontSize: 13,
-        color: colors.text,
-    },
+    statusValue: { fontFamily: bodyFont.medium, fontSize: fs.md, color: colors.text },
 
-    logout: { marginTop: 32 },
+    logout: { marginTop: space.xl + space.sm },
 
     footer: {
-        marginTop: 40,
-        flexDirection: 'row',
-        alignItems: 'center',
-        paddingHorizontal: 10,
+        marginTop: space.xl + space.sm,
+        flexDirection: 'row', alignItems: 'center', paddingHorizontal: space.sm,
     },
-    hairline: {
-        flex: 1,
-        height: 1,
-        backgroundColor: colors.border,
-    },
-    footerIdentity: {
-        alignItems: 'center',
-    },
+    hairline: { flex: 1, height: 1, backgroundColor: colors.border },
+    footerIdentity: { alignItems: 'center' },
     version: {
-        fontFamily: displayFont.bold,
-        fontSize: 10,
-        color: colors.text3,
-        letterSpacing: 2,
-        paddingHorizontal: 16,
+        fontFamily: displayFont.bold, fontSize: fs.xs, letterSpacing: capsLetterSpacing(fs.xs),
+        color: colors.text2, paddingHorizontal: space.md,
     },
     versionDetail: {
-        fontFamily: bodyFont.regular,
-        fontSize: 9,
-        color: colors.text3,
-        letterSpacing: 1,
-        paddingHorizontal: 16,
-        marginTop: 3,
+        fontFamily: bodyFont.regular, fontSize: fs.xs, color: colors.text2,
+        paddingHorizontal: space.md, marginTop: 3,
     },
 
     inputWrapper: {
         flexDirection: 'row', backgroundColor: colors.bg3, borderWidth: 1,
-        borderColor: colors.borderBright, borderRadius: 2, overflow: 'hidden', marginTop: 12,
+        borderColor: colors.borderBright, borderRadius: radius.sm, overflow: 'hidden', marginTop: space.md,
     },
     orangeBar: { width: 2, backgroundColor: colors.orange },
     modalInput: {
-        flex: 1, paddingHorizontal: 14, paddingVertical: 12,
+        flex: 1, paddingHorizontal: 14, paddingVertical: space.md,
         fontFamily: bodyFont.regular, fontSize: 15, color: colors.text, borderWidth: 0,
     },
     modalBackdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.6)', justifyContent: 'center', paddingHorizontal: 28 },
-    modalCard: { backgroundColor: colors.bg2, borderWidth: 1, borderColor: colors.border, borderRadius: 4, padding: 20 },
-    modalTitle: { fontFamily: displayFont.bold, fontSize: 16, color: colors.text },
-    modalHint: { fontFamily: bodyFont.regular, fontSize: 12, color: colors.text3, marginTop: 6 },
-    modalError: { fontFamily: bodyFont.regular, fontSize: 12, color: colors.orange, marginTop: 8 },
+    modalCard: {
+        backgroundColor: colors.bg2, borderWidth: 1, borderColor: colors.borderBright,
+        borderRadius: radius.sm, padding: space.xl,
+    },
+    modalTitle: { fontFamily: displayFont.bold, fontSize: fs.lg, color: colors.text },
+    modalHint: { fontFamily: bodyFont.regular, fontSize: fs.xs, color: colors.text2, marginTop: 6 },
+    modalError: { fontFamily: bodyFont.regular, fontSize: fs.xs, color: colors.orange, marginTop: space.sm },
     modalActions: { flexDirection: 'row', justifyContent: 'flex-end', gap: 24, marginTop: 18 },
-    modalCancel: { fontFamily: displayFont.bold, fontSize: 12, letterSpacing: 1, color: colors.text3 },
-    modalConfirm: { fontFamily: displayFont.bold, fontSize: 12, letterSpacing: 1, color: colors.orange },
+    modalCancel: {
+        fontFamily: displayFont.bold, fontSize: fs.xs, letterSpacing: capsLetterSpacing(fs.xs),
+        color: colors.text2,
+    },
+    modalConfirm: {
+        fontFamily: displayFont.bold, fontSize: fs.xs, letterSpacing: capsLetterSpacing(fs.xs),
+        color: colors.orange,
+    },
 });
