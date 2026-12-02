@@ -7,9 +7,11 @@ import { useVoiceRecord } from '../hooks/useVoiceRecord';
 import { transcribeAudio } from '../api/voice';
 import { resolveGame } from '../api/games';
 import AlertSheet from '../components/AlertSheet';
+import ScreenHeader from '../components/ScreenHeader';
 import { colors } from '../theme/colors';
 import { displayFont, bodyFont } from '../theme/fonts';
 import { common } from '../theme/styles';
+import { fs, capsLetterSpacing, space } from '../theme/typography';
 
 const BAR_COUNT = 9;
 
@@ -132,18 +134,8 @@ export default function VoiceScreen() {
 
     return (
         <SafeAreaView style={common.safe} edges={['top']}>
+            <ScreenHeader title={t('title')} onBack={() => navigation.goBack()} backLabel={t('back')} />
             <View style={styles.content}>
-
-                {/* Header */}
-                <View style={styles.header}>
-                    <View style={common.headerTop}>
-                        <TouchableOpacity onPress={() => navigation.goBack()} hitSlop={12}>
-                            <Text style={common.back}>{t('back')}</Text>
-                        </TouchableOpacity>
-                        <Text style={common.eyebrow}>GAMETRACE</Text>
-                    </View>
-                    <Text style={common.title}>{t('title')}</Text>
-                </View>
 
                 {/* Hero record control */}
                 <View style={styles.hero}>
@@ -223,8 +215,7 @@ export default function VoiceScreen() {
 }
 
 const styles = StyleSheet.create({
-    content: { flex: 1, paddingHorizontal: 20, paddingBottom: 40 },
-    header: { paddingTop: 0, paddingBottom: 16 },
+    content: { flex: 1, paddingHorizontal: space.xl, paddingBottom: 40 },
 
     hero: {
         alignItems: 'center', justifyContent: 'center',
@@ -251,7 +242,7 @@ const styles = StyleSheet.create({
     },
     recDotActive: { backgroundColor: colors.orange },
     recLabel: {
-        fontFamily: displayFont.bold, fontSize: 11, letterSpacing: 3, color: colors.text3,
+        fontFamily: displayFont.bold, fontSize: fs.xs, letterSpacing: capsLetterSpacing(fs.xs), color: colors.text2,
     },
     recLabelActive: { color: colors.orange },
 
@@ -261,11 +252,11 @@ const styles = StyleSheet.create({
     bar: { width: 3, borderRadius: 1 },
 
     recHint: {
-        fontFamily: displayFont.bold, fontSize: 10, letterSpacing: 2.5, color: colors.text3,
+        fontFamily: displayFont.bold, fontSize: fs.xs, letterSpacing: capsLetterSpacing(fs.xs), color: colors.text2,
     },
 
     cta: {
-        fontFamily: displayFont.bold, fontSize: 13, letterSpacing: 2.5,
+        fontFamily: displayFont.bold, fontSize: fs.sm, letterSpacing: capsLetterSpacing(fs.sm),
         color: colors.text2, textAlign: 'center', marginBottom: 12,
     },
 
@@ -277,23 +268,21 @@ const styles = StyleSheet.create({
 
     hintBlock: {
         flexDirection: 'row',
-        backgroundColor: colors.bg2,
-        borderWidth: 1, borderColor: colors.border,
-        marginTop: 12,
+        marginTop: space.md,
     },
-    hintBody: { flex: 1, paddingHorizontal: 14, paddingVertical: 12 },
+    hintBody: { flex: 1, paddingLeft: space.md, paddingVertical: space.xs },
     hintLabel: {
-        fontFamily: displayFont.bold, fontSize: 10, letterSpacing: 2.5,
-        color: colors.text3, marginBottom: 6,
+        fontFamily: displayFont.bold, fontSize: fs.xs, letterSpacing: capsLetterSpacing(fs.xs),
+        color: colors.text2, marginBottom: 6,
     },
     hintText: {
-        fontFamily: bodyFont.regular, fontSize: 14, color: colors.text2,
+        fontFamily: bodyFont.regular, fontSize: fs.md, color: colors.text2,
         fontStyle: 'italic', lineHeight: 20,
     },
 
     footer: {
         marginTop: 18,
-        fontFamily: bodyFont.regular, fontSize: 12, color: colors.text3,
+        fontFamily: bodyFont.regular, fontSize: fs.xs, color: colors.text2,
         textAlign: 'center',
     },
 });
