@@ -3,11 +3,11 @@ import Svg, { Path } from 'react-native-svg';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
 import { useReportStore } from '../store/reportStore';
+import { TAB_BAR_CONTENT_HEIGHT } from '../navigation/tabBarLayout';
 import { colors } from '../theme/colors';
 
 // Assumes the bottom tab bar is present; on tab-less pushed screens the FAB
-// sits ~TAB_BAR_HEIGHT higher than strictly needed (acceptable dev-only tradeoff).
-const TAB_BAR_HEIGHT = 72;
+// sits ~TAB_BAR_CONTENT_HEIGHT higher than strictly needed (acceptable dev-only tradeoff).
 
 export default function ReportFab() {
     const { t } = useTranslation('report');
@@ -15,7 +15,7 @@ export default function ReportFab() {
     const open = useReportStore((s) => s.open);
     return (
         <TouchableOpacity
-            style={[styles.fab, { bottom: insets.bottom + TAB_BAR_HEIGHT + 16 }]}
+            style={[styles.fab, { bottom: insets.bottom + TAB_BAR_CONTENT_HEIGHT + 16 }]}
             onPress={open}
             activeOpacity={0.8}
             accessibilityLabel={t('fabA11y')}
