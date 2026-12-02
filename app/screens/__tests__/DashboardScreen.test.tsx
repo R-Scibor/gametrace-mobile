@@ -1,4 +1,5 @@
 import React from 'react';
+import { StyleSheet } from 'react-native';
 import { render, waitFor, fireEvent } from '@testing-library/react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
@@ -6,6 +7,8 @@ import DashboardScreen from '../DashboardScreen';
 import { useServerStore } from '../../store/serverStore';
 import { useAuthStore } from '../../store/authStore';
 import { useEmptyAccountStore } from '../../store/emptyAccountStore';
+import { computeRecentLayout } from '../../utils/dashboardLayout';
+import type { Session } from '../../types/api';
 
 jest.mock('react-native-safe-area-context', () => require('react-native-safe-area-context/jest/mock').default);
 
@@ -31,14 +34,50 @@ const EMPTY_SUMMARY = {
   active_session: null, pending_errors: [],
 };
 
-const completedSession = {
+const completedSession: Session = {
   id: 1, game_id: 5, game: { id: 5, primary_name: 'Hollow Knight', cover_image_url: null },
   start_time: new Date().toISOString(), end_time: new Date().toISOString(),
   duration_seconds: 3600, status: 'COMPLETED', source: 'MANUAL', notes: null,
   created_at: new Date().toISOString(),
 };
 
-const errorSession = { ...completedSession, id: 2, status: 'ERROR', duration_seconds: null };
+const errorSession: Session = { ...completedSession, id: 2, status: 'ERROR', duration_seconds: null };
+
+const REALISTIC_GAMES = [
+  'Hollow Knight',
+  'Hades',
+  'Celeste',
+  'Factorio',
+  'Wiedźmin 3',
+  "Baldur's Gate 3",
+  'Stardew Valley',
+  'Elden Ring',
+  'Cyberpunk 2077',
+  'Slay the Spire',
+];
+
+const REALISTIC_DURATIONS = [900, 1800, 2700, 3600, 4500, 5400, 6000, 6600, 7200, 2400];
+
+const makeTenSessions = (): Session[] => {
+  const now = Date.now();
+  return REALISTIC_GAMES.map((name, i) => {
+    const start = new Date(now - (i + 1) * 24 * 60 * 60 * 1000);
+    const duration = REALISTIC_DURATIONS[i];
+    const end = new Date(start.getTime() + duration * 1000);
+    return {
+      id: 100 + i,
+      game_id: 10 + i,
+      game: { id: 10 + i, primary_name: name, cover_image_url: null },
+      start_time: start.toISOString(),
+      end_time: end.toISOString(),
+      duration_seconds: duration,
+      status: 'COMPLETED',
+      source: i % 2 === 0 ? 'BOT' : 'MANUAL',
+      notes: null,
+      created_at: end.toISOString(),
+    };
+  });
+};
 
 beforeEach(async () => {
   await AsyncStorage.clear();
@@ -104,4 +143,58 @@ test('ERROR-only recents keep their real rows and get no sample overlay', async 
   expect(queryByText('PRZYKŁADOWE DANE')).toBeNull();
   expect(queryByText("Baldur's Gate 3")).toBeNull();
   expect(getByText('BŁĄD')).toBeTruthy();
+});
+
+test('renders adaptive row count and rowHeight for 10 sessions at height 500', async () => {
+  const sessions = makeTenSessions();
+  (listSessions as jest.Mock).mockResolvedValue(sessions);
+
+  const { getByTestId, getAllByTestId } = await renderScreen();
+
+  await waitFor(() => expect(useEmptyAccountStore.getState().isEmpty).toBe(false));
+  await fireEvent(getByTestId('listRegion'), 'layout', { nativeEvent: { layout: { height: 500 } } });
+
+  const expected = computeRecentLayout(500, sessions.length);
+  const rows = getAllByTestId('recentSessionRow');
+  expect(rows).toHaveLength(expected.visibleCount);
+  for (const row of rows) {
+    expect(StyleSheet.flatten(row.props.style)).toMatchObject({ height: expected.rowHeight });
+  }
+});
+
+test('renders exactly 3 rows when listRegion height is 200', async () => {
+  const sessions = makeTenSessions();
+  (listSessions as jest.Mock).mockResolvedValue(sessions);
+
+  const { getByTestId, getAllByTestId } = await renderScreen();
+
+  await waitFor(() => expect(useEmptyAccountStore.getState().isEmpty).toBe(false));
+  await fireEvent(getByTestId('listRegion'), 'layout', { nativeEvent: { layout: { height: 200 } } });
+
+  expect(getAllByTestId('recentSessionRow')).toHaveLength(3);
+});
+
+test('renders BOT and RĘCZNA source labels without glyph marks', async () => {
+  const botSession: Session = {
+    ...completedSession,
+    id: 10,
+    source: 'BOT',
+  };
+  const manualSession: Session = {
+    ...completedSession,
+    id: 11,
+    game_id: 6,
+    game: { id: 6, primary_name: 'Celeste', cover_image_url: null },
+    source: 'MANUAL',
+  };
+  (listSessions as jest.Mock).mockResolvedValue([botSession, manualSession]);
+
+  const { getByText, queryByText, getByTestId } = await renderScreen();
+
+  await waitFor(() => expect(useEmptyAccountStore.getState().isEmpty).toBe(false));
+  await fireEvent(getByTestId('listRegion'), 'layout', { nativeEvent: { layout: { height: 400 } } });
+
+  expect(getByText('BOT')).toBeTruthy();
+  expect(getByText('RĘCZNA')).toBeTruthy();
+  expect(queryByText(/⬡/)).toBeNull();
 });

@@ -17,6 +17,10 @@
   "recentSessions": "OSTATNIE SESJE",
   "empty": "Brak sesji do wyświetlenia",
   "errorBadge": "BŁĄD",
+  "source": {
+    "bot": "BOT",
+    "manual": "RĘCZNA"
+  },
   "hero": {
     "total": "ŁĄCZNIE",
     "sessions": "SESJE",

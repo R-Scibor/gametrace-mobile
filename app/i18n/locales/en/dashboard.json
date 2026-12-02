@@ -17,6 +17,10 @@
   "recentSessions": "RECENT SESSIONS",
   "empty": "No sessions to display",
   "errorBadge": "ERROR",
+  "source": {
+    "bot": "BOT",
+    "manual": "MANUAL"
+  },
   "hero": {
     "total": "TOTAL",
     "sessions": "SESSIONS",

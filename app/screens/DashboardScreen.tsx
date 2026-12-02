@@ -25,10 +25,9 @@ import { DISCORD_INVITE_URL } from '../config';
 import {
     SAMPLE_DASHBOARD, SAMPLE_SESSIONS, SAMPLE_LAST_SESSION, SAMPLE_GAME_STATS,
 } from '../utils/sampleData';
+import { computeRecentLayout } from '../utils/dashboardLayout';
 import i18n from '../i18n';
 import { intlLocale } from '../i18n/resolve';
-
-const ROW_HEIGHT = 66; // sessionRow: 44 cover + 16 vpadding + 2 border + 4 marginBottom — keep in sync with RecentSessionRow's styles.sessionRow
 
 const fmtHours = (seconds: number) => (seconds / 3600).toFixed(1);
 
@@ -133,10 +132,11 @@ export default function DashboardScreen() {
     const week = preview ? SAMPLE_DASHBOARD.total_seconds_7d : (data?.total_seconds_7d ?? 0);
     const month = preview ? SAMPLE_DASHBOARD.total_seconds_30d : (data?.total_seconds_30d ?? 0);
 
-    // last row's trailing margin can hang into the bottom edge, so it doesn't need counting.
-    const rowCapacity = Math.floor((listHeight + 4) / ROW_HEIGHT);
-    const visibleCount = Math.min(recents.length, rowCapacity);
-    const sampleVisibleCount = Math.min(SAMPLE_SESSIONS.length, rowCapacity);
+    const { visibleCount, rowHeight } = computeRecentLayout(listHeight, recents.length);
+    const { visibleCount: sampleVisibleCount, rowHeight: sampleRowHeight } = computeRecentLayout(
+        listHeight,
+        SAMPLE_SESSIONS.length,
+    );
     const pendingCount = data?.pending_errors?.length ?? 0;
 
     return (
@@ -266,13 +266,18 @@ export default function DashboardScreen() {
                 >
                     {preview ? (
                         SAMPLE_SESSIONS.slice(0, sampleVisibleCount).map((s) => (
-                            <RecentSessionRow key={s.id} session={s} />
+                            <RecentSessionRow key={s.id} session={s} rowHeight={sampleRowHeight} />
                         ))
                     ) : recents.length === 0 ? (
                         <Text style={styles.emptyText}>{t('empty')}</Text>
                     ) : (
                         recents.slice(0, visibleCount).map((s) => (
-                            <RecentSessionRow key={s.id} session={s} onPress={() => openSession(s)} />
+                            <RecentSessionRow
+                                key={s.id}
+                                session={s}
+                                rowHeight={rowHeight}
+                                onPress={() => openSession(s)}
+                            />
                         ))
                     )}
                 </View>
@@ -400,7 +405,7 @@ const styles = StyleSheet.create({
     sectionRule: { flex: 1, height: 1, backgroundColor: colors.border },
 
     // Recent sessions list region — flexes to remaining space; row count derived via onLayout
-    listRegion: { flex: 1 },
+    listRegion: { flex: 1, minHeight: 0 },
 
     emptyText: {
         textAlign: 'center', paddingVertical: 24,

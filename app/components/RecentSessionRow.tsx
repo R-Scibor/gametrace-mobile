@@ -4,6 +4,8 @@ import Cover from './Cover';
 import { Session } from '../types/api';
 import { colors } from '../theme/colors';
 import { displayFont, bodyFont } from '../theme/fonts';
+import { fs, capsLetterSpacing, radius, space } from '../theme/typography';
+import { ROW_MIN, ROW_GAP, coverSizeForRow } from '../utils/dashboardLayout';
 import { formatDuration } from '../utils/duration';
 import i18n from '../i18n';
 import { intlLocale } from '../i18n/resolve';
@@ -15,27 +17,32 @@ const fmtDateShort = (iso: string) => {
 
 type Props = {
     session: Session;
+    rowHeight?: number;
     /** Omitted for sample-preview rows, which must not be pressable at all. */
     onPress?: () => void;
 };
 
-export default function RecentSessionRow({ session, onPress }: Props) {
+export default function RecentSessionRow({ session, rowHeight = ROW_MIN, onPress }: Props) {
     const { t } = useTranslation('dashboard');
     const isError = session.status === 'ERROR';
+    const coverSize = coverSizeForRow(rowHeight);
 
     const body = (
         <>
             <Cover
                 gameId={session.game_id}
                 fallbackUri={session.game.cover_image_url}
-                style={styles.sessionCover}
+                style={[styles.sessionCover, coverSize]}
                 placeholderChar={session.game.primary_name?.[0]}
             />
-            <View style={{ flex: 1, minWidth: 0 }}>
+            <View style={styles.sessionBody}>
                 <Text style={styles.sessionName} numberOfLines={1}>{session.game.primary_name}</Text>
-                <Text style={styles.sessionMeta}>
-                    {session.source === 'BOT' ? '⬡' : '✎'}  {fmtDateShort(session.start_time)}
-                </Text>
+                <View style={styles.sessionMetaRow}>
+                    <Text style={styles.sessionSource}>
+                        {session.source === 'BOT' ? t('source.bot') : t('source.manual')}
+                    </Text>
+                    <Text style={styles.sessionDate}>{fmtDateShort(session.start_time)}</Text>
+                </View>
             </View>
             {isError ? (
                 <Text style={styles.errorBadge}>{t('errorBadge')}</Text>
@@ -45,31 +52,36 @@ export default function RecentSessionRow({ session, onPress }: Props) {
         </>
     );
 
-    const style = [styles.sessionRow, isError && styles.sessionRowError];
+    const style = [styles.sessionRow, { height: rowHeight }, isError && styles.sessionRowError];
 
-    if (!onPress) return <View style={style}>{body}</View>;
+    if (!onPress) return <View testID="recentSessionRow" style={style}>{body}</View>;
 
     return (
-        <TouchableOpacity onPress={onPress} activeOpacity={0.85} style={style}>
+        <TouchableOpacity testID="recentSessionRow" onPress={onPress} activeOpacity={0.85} style={style}>
             {body}
         </TouchableOpacity>
     );
 }
 
-// Keep ROW_HEIGHT in DashboardScreen in sync with these paddings.
 const styles = StyleSheet.create({
     sessionRow: {
-        marginHorizontal: 20, marginBottom: 4,
-        flexDirection: 'row', alignItems: 'center', gap: 10,
-        paddingHorizontal: 10, paddingVertical: 8, borderRadius: 3,
-        borderWidth: 1, borderColor: 'transparent',
+        marginHorizontal: space.xl, marginBottom: ROW_GAP,
+        flexDirection: 'row', alignItems: 'center', gap: space.md,
+        paddingHorizontal: space.md, paddingVertical: space.sm,
+        borderRadius: radius.md, backgroundColor: colors.bg2,
+        borderWidth: 1, borderColor: colors.border,
     },
     sessionRowError: { backgroundColor: colors.warnTint, borderColor: colors.warnBorder },
-    sessionCover: { width: 32, height: 44, borderRadius: 2, backgroundColor: colors.bg3 },
-    sessionName: { fontFamily: bodyFont.medium, fontSize: 13, color: colors.text },
-    sessionMeta: { fontFamily: bodyFont.regular, fontSize: 11, color: colors.text3, marginTop: 2 },
-    sessionDuration: { fontFamily: displayFont.regular, fontSize: 13, color: colors.text2 },
+    sessionCover: { borderRadius: 4, backgroundColor: colors.bg3 },
+    sessionBody: { flex: 1, minWidth: 0 },
+    sessionName: { fontFamily: bodyFont.medium, fontSize: fs.md, color: colors.text },
+    sessionMetaRow: { flexDirection: 'row', alignItems: 'center', gap: space.sm, marginTop: 2 },
+    sessionSource: {
+        fontFamily: displayFont.bold, fontSize: fs.xs, letterSpacing: capsLetterSpacing(fs.xs), color: colors.text3,
+    },
+    sessionDate: { fontFamily: bodyFont.regular, fontSize: fs.xs, color: colors.text2 },
+    sessionDuration: { fontFamily: displayFont.bold, fontSize: fs.md, color: colors.text },
     errorBadge: {
-        fontFamily: displayFont.bold, fontSize: 9, letterSpacing: 2, color: colors.warn,
+        fontFamily: displayFont.bold, fontSize: fs.xs, letterSpacing: capsLetterSpacing(fs.xs), color: colors.warn,
     },
 });
