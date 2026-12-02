@@ -140,7 +140,7 @@ Welcome, OfficialPolicy, CustomServer, AuthScreen and the Pending and Scheduled 
 - The Dashboard pending errors banner is a short warn bar plus text, no fill, border or icon circle.
 - Library search that matches nothing shows `empty.noResults` on every tab, instead of the tab's own empty text.
 - `CoverBackdrop` puts a blurred, dimmed cover (expo-image `blurRadius`, no new native dependency) behind the GameDetail hero. A react-native-svg vertical gradient fades it into `colors.bg` so text keeps its contrast. It renders nothing without a cover.
-- Large system fonts: the hero stat texts cap scaling with `maxFontSizeMultiplier` (1.1) so the big number and side stats never collide, and tab labels cap at 1.15 and shrink to fit one line. No FAB clearance is added.
+- Large system fonts: the hero stat texts cap scaling with `maxFontSizeMultiplier` (1.1) so the big number and side stats never collide, and tab labels cap at 1.15 so the longest label stays on one line. No FAB clearance is added.
 
 ## Offline read cache
 
