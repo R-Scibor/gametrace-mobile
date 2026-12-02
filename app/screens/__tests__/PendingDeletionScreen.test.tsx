@@ -65,7 +65,7 @@ test('renders purge date, days left, and caveats (PL)', async () => {
 
   const { getByText } = await render(<PendingDeletionScreen />);
 
-  expect(getByText('Konto oczekuje na usunięcie')).toBeTruthy();
+  expect(getByText('KONTO OCZEKUJE NA USUNIĘCIE')).toBeTruthy();
   expect(getByText('Konto zostanie usunięte')).toBeTruthy();
   expect(getByText(/14 sierpnia 2026 lub wkrótce po tej dacie/)).toBeTruthy();
   expect(getByText('7 dni')).toBeTruthy();

@@ -79,7 +79,7 @@ test('the code field displays the grouped XXX XXX format', async () => {
 
 test('the code helper points at the panel and keeps /login as a fallback', async () => {
   const { getByText, queryByText } = await renderScreen();
-  expect(getByText(/▶ START/)).toBeTruthy();
+  expect(getByText(/START/)).toBeTruthy();
   expect(getByText(/Weź kod/)).toBeTruthy();
   expect(queryByText(/Get a code/)).toBeNull();
   expect(getByText(/\/login/)).toBeTruthy();
@@ -100,7 +100,7 @@ test('switching to dev mode submits via the username handler', async () => {
   const { getByText, getByPlaceholderText } = await renderScreen();
 
   await fireEvent.press(getByText(/nazwą/i));
-  await fireEvent.changeText(getByPlaceholderText('Your Discord username'), 'someuser');
+  await fireEvent.changeText(getByPlaceholderText('Twoja nazwa użytkownika Discord'), 'someuser');
   await fireEvent.press(getByText('ZALOGUJ SIĘ'));
 
   expect(mockHandleLogin).toHaveBeenCalledWith('someuser');
@@ -126,15 +126,15 @@ test('the Discord button is hidden when the OAuth flag is off', async () => {
 test('the footer shows the server link is up after /health succeeds', async () => {
   mockGetHealth.mockResolvedValue({ status: 'ok' });
   const { findByText, queryByText } = await renderScreen();
-  expect(await findByText('LINK STABLE')).toBeTruthy();
-  expect(queryByText('CHECKING')).toBeNull();
+  expect(await findByText('POŁĄCZENIE OK')).toBeTruthy();
+  expect(queryByText('SPRAWDZANIE')).toBeNull();
 });
 
 test('the footer shows the server link is down when /health fails', async () => {
   mockGetHealth.mockRejectedValue(new Error('network'));
   const { findByText, queryByText } = await renderScreen();
-  expect(await findByText('LINK DOWN')).toBeTruthy();
-  expect(queryByText('LINK STABLE')).toBeNull();
+  expect(await findByText('BRAK POŁĄCZENIA')).toBeTruthy();
+  expect(queryByText('POŁĄCZENIE OK')).toBeNull();
 });
 
 test('tapping the Discord button calls the OAuth handler', async () => {

@@ -27,13 +27,13 @@
     "purgeValue": "{{date}} lub wkrótce po tej dacie",
     "purgeNote": "Usuwanie uruchamiane jest raz na dobę, więc może nastąpić do doby później.",
     "daysLeftLabel": "Pozostało",
-    "daysLeft_one": "{{count}} dzień",
-    "daysLeft_few": "{{count}} dni",
-    "daysLeft_many": "{{count}} dni",
-    "daysLeft_other": "{{count}} dni"
+    "daysLeftOne": "{{count}} dzień",
+    "daysLeftFew": "{{count}} dni",
+    "daysLeftMany": "{{count}} dni",
+    "daysLeftOther": "{{count}} dni"
   },
   "scheduled": {
-    "eyebrow": "Konto zaplanowane do usunięcia",
+    "eyebrow": "KONTO ZAPLANOWANE DO USUNIĘCIA",
     "title": "Twoje konto zostanie usunięte",
     "lead": "Dostęp został wyłączony. Zostałeś wylogowany na wszystkich urządzeniach.",
     "cancelTitle": "Zmieniłeś zdanie?",
@@ -42,10 +42,10 @@
     "okCta": "OK"
   },
   "pending": {
-    "eyebrow": "Konto oczekuje na usunięcie",
+    "eyebrow": "KONTO OCZEKUJE NA USUNIĘCIE",
     "title": "Konto zostanie usunięte",
     "lead": "Aplikacja jest niedostępna do czasu anulowania usunięcia.",
-    "caveatsLabel": "Zanim anulujesz",
+    "caveatsLabel": "ZANIM ANULUJESZ",
     "caveats": {
       "restore": "Anulowanie przywraca dostęp natychmiast.",
       "lost": "Sesje zakończone błędem przy zlecaniu usunięcia oraz wyrejestrowane urządzenia nie wracają.",

@@ -63,7 +63,7 @@ test('shows auth when serverUrl set but not authenticated', async () => {
   useServerStore.setState({ serverUrl: 'https://h:8010/api/v1' });
   useAuthStore.setState({ isAuthenticated: false, token: null, user: null });
   const { findByText } = await render(<RootNavigator />);
-  expect(await findByText('— SIGN IN —')).toBeTruthy();
+  expect(await findByText('WITAJ Z POWROTEM')).toBeTruthy();
 });
 
 test('shows DeletionScheduled when unauthenticated with handoff status', async () => {
@@ -73,8 +73,8 @@ test('shows DeletionScheduled when unauthenticated with handoff status', async (
 
   const { findByText, queryByText } = await render(<RootNavigator />);
 
-  expect(await findByText('Konto zaplanowane do usunięcia')).toBeTruthy();
-  expect(queryByText('— SIGN IN —')).toBeNull();
+  expect(await findByText('KONTO ZAPLANOWANE DO USUNIĘCIA')).toBeTruthy();
+  expect(queryByText('WITAJ Z POWROTEM')).toBeNull();
   expect(queryByText('MAIN_TABS')).toBeNull();
 });
 
@@ -89,9 +89,9 @@ test('shows PendingDeletion only when authenticated with pendingDeletion', async
 
   const { findByText, queryByText } = await render(<RootNavigator />);
 
-  expect(await findByText('Konto oczekuje na usunięcie')).toBeTruthy();
+  expect(await findByText('KONTO OCZEKUJE NA USUNIĘCIE')).toBeTruthy();
   expect(queryByText('MAIN_TABS')).toBeNull();
-  expect(queryByText('— SIGN IN —')).toBeNull();
+  expect(queryByText('WITAJ Z POWROTEM')).toBeNull();
 });
 
 test('shows Main when authenticated without pendingDeletion', async () => {

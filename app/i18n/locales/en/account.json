@@ -27,13 +27,13 @@
     "purgeValue": "{{date}} or shortly after",
     "purgeNote": "The deletion job runs once a day, so it may happen up to a day later.",
     "daysLeftLabel": "Time left",
-    "daysLeft_one": "{{count}} day",
-    "daysLeft_few": "{{count}} days",
-    "daysLeft_many": "{{count}} days",
-    "daysLeft_other": "{{count}} days"
+    "daysLeftOne": "{{count}} day",
+    "daysLeftFew": "{{count}} days",
+    "daysLeftMany": "{{count}} days",
+    "daysLeftOther": "{{count}} days"
   },
   "scheduled": {
-    "eyebrow": "Account scheduled for deletion",
+    "eyebrow": "ACCOUNT SCHEDULED FOR DELETION",
     "title": "Your account will be deleted",
     "lead": "Access has been disabled. You have been signed out on every device.",
     "cancelTitle": "Changed your mind?",
@@ -42,10 +42,10 @@
     "okCta": "OK"
   },
   "pending": {
-    "eyebrow": "Account pending deletion",
+    "eyebrow": "ACCOUNT PENDING DELETION",
     "title": "Your account will be deleted",
     "lead": "The app stays unavailable until you cancel the deletion.",
-    "caveatsLabel": "Before you cancel",
+    "caveatsLabel": "BEFORE YOU CANCEL",
     "caveats": {
       "restore": "Cancelling restores access immediately.",
       "lost": "Sessions that were errored out when you requested deletion, and unregistered devices, do not come back.",
