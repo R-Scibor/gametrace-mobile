@@ -24,7 +24,7 @@ Screens compose UI and delegate data work to hooks. Hooks call the typed `api/` 
 2. **Not authenticated** → `AuthScreen`.
 3. **Authenticated** → `Main` (the bottom tabs) plus the pushable stack screens `GameDetail`, `EditSession`, `Trash`, and `Voice`.
 
-`TabNavigator` holds five tabs: **Dashboard**, **Library**, **Add session**, **Stats**, **Settings**. Tab labels and screen copy follow the active language.
+`TabNavigator` holds five tabs: **Dashboard**, **Library**, **Add session**, **Stats**, **Settings**. Tab labels and screen copy follow the active language. The bar is a custom `AppTabBar` (not the default React Navigation bar): 72 dp content height plus the bottom safe-area inset, 28 dp icons, and 13 px medium labels (`TAB_LABEL_SIZE` in `app/navigation/tabBarLayout.ts`). Thirteen fits every English and Polish nav label on a 360 dp screen (5 equal tabs, 2 dp horizontal padding); 14 does not. The active tab uses the orange accent, a soft pill slides behind the active icon, and the icon scales and lifts with a short spring (~200 to 300 ms, `Animated` with `useNativeDriver`). Reduced motion (`AccessibilityInfo.isReduceMotionEnabled` and `reduceMotionChanged`) snaps the pill and icon with no animation. Tabs expose `accessibilityRole="tab"` and `accessibilityState.selected`. `ReportFab` reads `TAB_BAR_CONTENT_HEIGHT` from the same layout module.
 
 Because the gates key off `serverStore.serverUrl` and `authStore.isAuthenticated`, clearing either value (e.g. logging out, or changing servers) automatically returns the user to the right screen — there are no imperative `navigate` calls for auth transitions.
 
