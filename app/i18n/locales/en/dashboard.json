@@ -7,7 +7,7 @@
     "countOne": "{{count}} failed session needs attention",
     "countOther": "{{count}} failed sessions need attention",
     "sub": "The bot may have left sessions open",
-    "fix": "Fix →"
+    "fix": "Fix"
   },
   "tiles": {
     "today": "TODAY",

@@ -2,6 +2,8 @@ export const ROW_MIN = 56;
 export const ROW_MAX = 76;
 export const ROW_GAP = 6;
 export const MIN_VISIBLE_ROWS = 3;
+/** Breathing room kept below the last row, above the tab bar. */
+export const LIST_BOTTOM_PADDING = 12;
 
 const HERO_MIN = 112;
 const HERO_MAX = 148;

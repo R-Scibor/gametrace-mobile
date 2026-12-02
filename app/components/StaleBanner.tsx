@@ -4,6 +4,7 @@ import i18n from '../i18n';
 import { intlLocale } from '../i18n/resolve';
 import { colors } from '../theme/colors';
 import { bodyFont } from '../theme/fonts';
+import { fs, radius, space } from '../theme/typography';
 
 export function formatLastSync(ts: number, now: Date = new Date(), locale?: string): string {
     const loc = locale ?? intlLocale(i18n.language);
@@ -39,13 +40,13 @@ export default function StaleBanner({ lastSyncTime, style }: Props) {
 
 const styles = StyleSheet.create({
     container: {
-        flexDirection: 'row',
-        backgroundColor: colors.bg2,
+        flexDirection: 'row', overflow: 'hidden',
+        backgroundColor: colors.bg2, borderRadius: radius.md,
         borderWidth: 1, borderColor: colors.border,
     },
     bar: { width: 2, backgroundColor: colors.orange },
     text: {
-        flex: 1, paddingHorizontal: 14, paddingVertical: 8,
-        fontFamily: bodyFont.regular, fontSize: 12, color: colors.text3,
+        flex: 1, paddingHorizontal: space.md, paddingVertical: space.sm,
+        fontFamily: bodyFont.regular, fontSize: fs.xs, color: colors.text2,
     },
 });

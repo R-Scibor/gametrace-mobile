@@ -7,7 +7,8 @@ import DashboardScreen from '../DashboardScreen';
 import { useServerStore } from '../../store/serverStore';
 import { useAuthStore } from '../../store/authStore';
 import { useEmptyAccountStore } from '../../store/emptyAccountStore';
-import { computeRecentLayout } from '../../utils/dashboardLayout';
+import { computeRecentLayout, LIST_BOTTOM_PADDING } from '../../utils/dashboardLayout';
+import { colors } from '../../theme/colors';
 import type { Session } from '../../types/api';
 
 jest.mock('react-native-safe-area-context', () => require('react-native-safe-area-context/jest/mock').default);
@@ -79,6 +80,17 @@ const makeTenSessions = (): Session[] => {
   });
 };
 
+const LIST_TOP = 300;
+/** Simulates a viewport that leaves `available` dp for the list below a list top at LIST_TOP. */
+async function layoutList(getByTestId: (id: string) => any, available: number) {
+  await fireEvent(getByTestId('dashboardScroll'), 'layout', {
+    nativeEvent: { layout: { x: 0, y: 0, width: 400, height: LIST_TOP + available + LIST_BOTTOM_PADDING } },
+  });
+  await fireEvent(getByTestId('listRegion'), 'layout', {
+    nativeEvent: { layout: { x: 0, y: LIST_TOP, width: 400, height: available } },
+  });
+}
+
 beforeEach(async () => {
   await AsyncStorage.clear();
   useServerStore.setState({ serverUrl: 'https://s.example/api/v1' });
@@ -102,7 +114,7 @@ test('an empty account publishes the flag and shows guidance plus the sample pre
   const { getByText, getByTestId } = await renderScreen();
 
   await waitFor(() => expect(useEmptyAccountStore.getState().isEmpty).toBe(true));
-  await fireEvent(getByTestId('listRegion'), 'layout', { nativeEvent: { layout: { height: 400 } } });
+  await layoutList(getByTestId, 400);
   expect(getByText('PIERWSZE KROKI')).toBeTruthy();
   expect(getByText('PRZYKŁADOWE DANE')).toBeTruthy();
   expect(getByText("Baldur's Gate 3")).toBeTruthy();
@@ -114,7 +126,7 @@ test('an account with history publishes false and shows neither', async () => {
   const { queryByText, getAllByText, getByTestId } = await renderScreen();
 
   await waitFor(() => expect(useEmptyAccountStore.getState().isEmpty).toBe(false));
-  await fireEvent(getByTestId('listRegion'), 'layout', { nativeEvent: { layout: { height: 400 } } });
+  await layoutList(getByTestId, 400);
   expect(queryByText('PIERWSZE KROKI')).toBeNull();
   expect(queryByText('PRZYKŁADOWE DANE')).toBeNull();
   // Hollow Knight is both the hero spotlight and the (only) row in the list below it.
@@ -139,7 +151,7 @@ test('ERROR-only recents keep their real rows and get no sample overlay', async 
   const { getByText, queryByText, getByTestId } = await renderScreen();
 
   await waitFor(() => expect(getByText('PIERWSZE KROKI')).toBeTruthy());
-  await fireEvent(getByTestId('listRegion'), 'layout', { nativeEvent: { layout: { height: 400 } } });
+  await layoutList(getByTestId, 400);
   expect(queryByText('PRZYKŁADOWE DANE')).toBeNull();
   expect(queryByText("Baldur's Gate 3")).toBeNull();
   expect(getByText('BŁĄD')).toBeTruthy();
@@ -152,7 +164,7 @@ test('renders adaptive row count and rowHeight for 10 sessions at height 500', a
   const { getByTestId, getAllByTestId } = await renderScreen();
 
   await waitFor(() => expect(useEmptyAccountStore.getState().isEmpty).toBe(false));
-  await fireEvent(getByTestId('listRegion'), 'layout', { nativeEvent: { layout: { height: 500 } } });
+  await layoutList(getByTestId, 500);
 
   const expected = computeRecentLayout(500, sessions.length);
   const rows = getAllByTestId('recentSessionRow');
@@ -169,7 +181,7 @@ test('renders exactly 3 rows when listRegion height is 200', async () => {
   const { getByTestId, getAllByTestId } = await renderScreen();
 
   await waitFor(() => expect(useEmptyAccountStore.getState().isEmpty).toBe(false));
-  await fireEvent(getByTestId('listRegion'), 'layout', { nativeEvent: { layout: { height: 200 } } });
+  await layoutList(getByTestId, 200);
 
   expect(getAllByTestId('recentSessionRow')).toHaveLength(3);
 });
@@ -192,9 +204,35 @@ test('renders BOT and RĘCZNA source labels without glyph marks', async () => {
   const { getByText, queryByText, getByTestId } = await renderScreen();
 
   await waitFor(() => expect(useEmptyAccountStore.getState().isEmpty).toBe(false));
-  await fireEvent(getByTestId('listRegion'), 'layout', { nativeEvent: { layout: { height: 400 } } });
+  await layoutList(getByTestId, 400);
 
   expect(getByText('BOT')).toBeTruthy();
   expect(getByText('RĘCZNA')).toBeTruthy();
   expect(queryByText(/⬡/)).toBeNull();
+});
+
+test('renders plain GAMETRACE header and "!" error banner with Napraw CTA', async () => {
+  (getDashboardSummary as jest.Mock).mockResolvedValue({
+    ...EMPTY_SUMMARY,
+    total_seconds_today: 3600,
+    total_seconds_7d: 7200,
+    total_seconds_30d: 0,
+    pending_errors: [errorSession],
+  });
+  (listSessions as jest.Mock).mockResolvedValue([completedSession]);
+
+  const { getByText, getAllByText, queryByText } = await renderScreen();
+
+  await waitFor(() => expect(getByText('GAMETRACE')).toBeTruthy());
+  expect(queryByText(/◈/)).toBeNull();
+  expect(getByText('!')).toBeTruthy();
+  expect(queryByText(/⚠/)).toBeNull();
+  expect(getByText('Napraw')).toBeTruthy();
+  expect(queryByText(/Napraw →/)).toBeNull();
+
+  expect(StyleSheet.flatten(getByText('1.0').props.style)).toMatchObject({ color: colors.orange });
+  expect(StyleSheet.flatten(getByText('2.0').props.style)).toMatchObject({ color: colors.orange });
+  // 0.0 appears on the 30d tile (and possibly hero if mocked); the tile value uses colors.text2
+  const zeros = getAllByText('0.0');
+  expect(StyleSheet.flatten(zeros[zeros.length - 1].props.style)).toMatchObject({ color: colors.text2 });
 });

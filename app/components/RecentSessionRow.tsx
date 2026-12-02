@@ -77,7 +77,7 @@ const styles = StyleSheet.create({
     sessionName: { fontFamily: bodyFont.medium, fontSize: fs.md, color: colors.text },
     sessionMetaRow: { flexDirection: 'row', alignItems: 'center', gap: space.sm, marginTop: 2 },
     sessionSource: {
-        fontFamily: displayFont.bold, fontSize: fs.xs, letterSpacing: capsLetterSpacing(fs.xs), color: colors.text3,
+        fontFamily: displayFont.bold, fontSize: fs.xs, letterSpacing: capsLetterSpacing(fs.xs), color: colors.text2,
     },
     sessionDate: { fontFamily: bodyFont.regular, fontSize: fs.xs, color: colors.text2 },
     sessionDuration: { fontFamily: displayFont.bold, fontSize: fs.md, color: colors.text },

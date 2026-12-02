@@ -61,7 +61,12 @@ test('renders error badge and warning styling for ERROR sessions', async () => {
     color: colors.warn,
   });
 
-  expect(getByText('RĘCZNA')).toBeTruthy();
+  const sourceLabel = getByText('RĘCZNA');
+  expect(StyleSheet.flatten(sourceLabel.props.style)).toMatchObject({
+    fontSize: fs.xs,
+    letterSpacing: capsLetterSpacing(fs.xs),
+    color: colors.text2,
+  });
 
   await fireEvent.press(row);
   expect(onPress).toHaveBeenCalledTimes(1);

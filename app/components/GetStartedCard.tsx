@@ -2,6 +2,7 @@ import { View, Text, TouchableOpacity, StyleSheet, StyleProp, ViewStyle } from '
 import { useTranslation } from 'react-i18next';
 import { colors } from '../theme/colors';
 import { displayFont, bodyFont } from '../theme/fonts';
+import { fs, capsLetterSpacing, radius, space } from '../theme/typography';
 import { DISCORD_INVITE_URL } from '../config';
 
 type Props = {
@@ -34,9 +35,11 @@ export default function GetStartedCard({ onAddBot, onAddSession, onVoice, style 
                     activeOpacity={0.85}
                     style={styles.step}
                 >
-                    <Text style={styles.stepNum}>{index + 1}</Text>
+                    <View style={styles.stepNumCircle}>
+                        <Text style={styles.stepNum}>{index + 1}</Text>
+                    </View>
                     <Text style={styles.stepLabel}>{step.label}</Text>
-                    <Text style={styles.stepArrow}>→</Text>
+                    <View style={styles.chevron} />
                 </TouchableOpacity>
             ))}
         </View>
@@ -45,26 +48,34 @@ export default function GetStartedCard({ onAddBot, onAddSession, onVoice, style 
 
 const styles = StyleSheet.create({
     card: {
-        marginHorizontal: 20, marginTop: 4, marginBottom: 12,
-        backgroundColor: colors.bg2, borderRadius: 4,
+        marginHorizontal: space.xl, marginBottom: space.md,
+        backgroundColor: colors.bg2, borderRadius: radius.md,
         borderWidth: 1, borderColor: colors.orange,
-        paddingHorizontal: 14, paddingVertical: 12,
+        paddingHorizontal: space.lg, paddingVertical: space.md,
     },
     title: {
-        fontFamily: displayFont.bold, fontSize: 10, letterSpacing: 2, color: colors.orange,
+        fontFamily: displayFont.bold, fontSize: fs.xs, letterSpacing: capsLetterSpacing(fs.xs), color: colors.orange,
     },
     intro: {
-        fontFamily: bodyFont.regular, fontSize: 12, color: colors.text2,
-        marginTop: 4, marginBottom: 10,
+        fontFamily: bodyFont.regular, fontSize: fs.sm, color: colors.text2,
+        marginTop: space.xs, marginBottom: space.md,
     },
     step: {
-        flexDirection: 'row', alignItems: 'center', gap: 10,
-        paddingVertical: 8, borderTopWidth: 1, borderTopColor: colors.border,
+        flexDirection: 'row', alignItems: 'center', gap: space.md,
+        paddingVertical: space.sm, borderTopWidth: 1, borderTopColor: colors.border,
+    },
+    stepNumCircle: {
+        width: 22, height: 22, borderRadius: 11,
+        borderWidth: 1, borderColor: colors.orange,
+        alignItems: 'center', justifyContent: 'center',
     },
     stepNum: {
-        fontFamily: displayFont.bold, fontSize: 11, color: colors.orange,
-        width: 14, textAlign: 'center',
+        fontFamily: displayFont.bold, fontSize: fs.sm, color: colors.orange, lineHeight: 16,
     },
-    stepLabel: { flex: 1, fontFamily: bodyFont.medium, fontSize: 13, color: colors.text },
-    stepArrow: { fontFamily: displayFont.regular, fontSize: 13, color: colors.text3 },
+    stepLabel: { flex: 1, fontFamily: bodyFont.medium, fontSize: fs.md, color: colors.text },
+    chevron: {
+        width: 7, height: 7,
+        borderTopWidth: 1.5, borderRightWidth: 1.5, borderColor: colors.text2,
+        transform: [{ rotate: '45deg' }], marginRight: 2,
+    },
 });
