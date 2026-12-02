@@ -288,8 +288,6 @@ const styles = StyleSheet.create({
   sectionRule: { flex: 1, height: 1, backgroundColor: colors.border },
   listRow: {
     paddingVertical: space.md,
-    borderBottomWidth: 1,
-    borderBottomColor: colors.border,
   },
   listText: {
     fontFamily: bodyFont.regular,

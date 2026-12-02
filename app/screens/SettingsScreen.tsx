@@ -405,8 +405,7 @@ const styles = StyleSheet.create({
 
     row: {
         flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
-        paddingVertical: space.md,
-        borderBottomWidth: 1, borderBottomColor: colors.border,
+        paddingVertical: space.md + 2,
     },
     rowInfo: { flex: 1, paddingRight: space.md },
     rowLabel: { fontFamily: bodyFont.regular, fontSize: fs.md, color: colors.text },
@@ -432,8 +431,7 @@ const styles = StyleSheet.create({
     deleteButtonTextDisabled: { color: colors.text2 },
 
     tzBlock: {
-        paddingTop: space.md, paddingBottom: space.sm,
-        borderBottomWidth: 1, borderBottomColor: colors.border,
+        paddingTop: space.md + 2, paddingBottom: space.sm,
     },
     langChips: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
     langChip: {

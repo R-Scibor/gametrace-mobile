@@ -204,7 +204,6 @@ const styles = StyleSheet.create({
     row: {
         flexDirection: 'row', alignItems: 'center', gap: space.md,
         paddingVertical: space.md,
-        borderBottomWidth: 1, borderBottomColor: colors.border,
     },
     cover: { width: 36, height: 48, borderRadius: radius.sm, backgroundColor: colors.bg3 },
     name: { fontFamily: bodyFont.medium, fontSize: fs.md, color: colors.text },

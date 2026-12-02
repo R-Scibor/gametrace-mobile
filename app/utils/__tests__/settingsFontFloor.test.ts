@@ -59,4 +59,10 @@ describe('settings UI font floor and cleanup', () => {
     expect(read('screens/TrashScreen.tsx')).toContain('onBack=');
     expect(read('screens/DeleteAccountScreen.tsx')).toContain('onBack=');
   });
+
+  test('rows inside a section have no divider, hairlines only come from section headers', () => {
+    for (const f of ['screens/SettingsScreen.tsx', 'screens/TrashScreen.tsx', 'screens/DeleteAccountScreen.tsx']) {
+      expect(stripComments(read(f))).not.toMatch(/borderBottomWidth/);
+    }
+  });
 });
