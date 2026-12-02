@@ -16,7 +16,7 @@ import {
   TAB_LABEL_SIZE,
 } from './tabBarLayout';
 
-// Tab labels share one row of five slots: cap system font scaling, then shrink to fit.
+// Tab labels share one row of five slots: cap system font scaling so the longest label still fits.
 const TAB_LABEL_FONT_CAP = 1.15;
 const ICON_SLOT_HEIGHT = 36;
 const ACTIVE_ICON_SCALE = 1.08;
@@ -120,8 +120,6 @@ function TabItem({
       <View style={styles.labelSlot}>
         <Animated.Text
           numberOfLines={1}
-          adjustsFontSizeToFit
-          minimumFontScale={0.8}
           maxFontSizeMultiplier={TAB_LABEL_FONT_CAP}
           style={[styles.label, styles.labelOverlay, { color: inactiveColor, opacity: inactiveOpacity }]}
         >
@@ -129,8 +127,6 @@ function TabItem({
         </Animated.Text>
         <Animated.Text
           numberOfLines={1}
-          adjustsFontSizeToFit
-          minimumFontScale={0.8}
           maxFontSizeMultiplier={TAB_LABEL_FONT_CAP}
           style={[styles.label, { color: activeColor, opacity: activeOpacity }]}
         >
