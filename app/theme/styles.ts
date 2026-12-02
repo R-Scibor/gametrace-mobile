@@ -54,4 +54,10 @@ export const common = StyleSheet.create({
         fontFamily: displayFont.bold, fontSize: fs.sm, letterSpacing: capsLetterSpacing(fs.sm),
         color: colors.text2,
     },
+
+    // Loading, empty and error messages: centered, muted, no box.
+    stateText: {
+        fontFamily: bodyFont.regular, fontSize: fs.sm, color: colors.text2,
+        textAlign: 'center', paddingVertical: 32,
+    },
 });

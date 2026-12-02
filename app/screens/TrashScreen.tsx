@@ -120,7 +120,7 @@ export default function TrashScreen() {
                 data={sessions}
                 keyExtractor={(item) => item.id.toString()}
                 contentContainerStyle={styles.listContent}
-                ListEmptyComponent={!loading ? <Text style={styles.empty}>{t('empty')}</Text> : null}
+                ListEmptyComponent={!loading ? <Text style={common.stateText}>{t('empty')}</Text> : null}
                 renderItem={({ item }) => (
                     <TouchableOpacity style={styles.row} activeOpacity={0.7} onPress={() => setMenuSession(item)}>
                         <Cover
@@ -210,8 +210,4 @@ const styles = StyleSheet.create({
     meta: { fontFamily: bodyFont.regular, fontSize: fs.xs, color: colors.text2, marginTop: 2 },
     purge: { fontFamily: bodyFont.regular, fontSize: fs.xs, color: colors.text2, textAlign: 'right' },
 
-    empty: {
-        textAlign: 'center', paddingVertical: 40,
-        fontFamily: bodyFont.regular, fontSize: fs.md, color: colors.text2,
-    },
 });

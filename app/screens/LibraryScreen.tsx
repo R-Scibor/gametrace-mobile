@@ -9,6 +9,7 @@ import { getGames } from '../api/games';
 import { Game, GameListResponse, GameSort, LibraryFilter, SortOrder } from '../types/api';
 import { LibraryStackParamList, TabParamList, RootStackParamList } from '../navigation/types';
 import { useGamesStore } from '../store/gamesStore';
+import { common } from '../theme/styles';
 import { colors } from '../theme/colors';
 import { displayFont, bodyFont } from '../theme/fonts';
 import { fs, capsLetterSpacing, space, radius } from '../theme/typography';
@@ -322,7 +323,7 @@ export default function LibraryScreen() {
                 columnWrapperStyle={styles.gridRow}
                 ListEmptyComponent={
                     !page0Loading ? (
-                        <Text style={styles.emptyText}>{emptyMessage}</Text>
+                        <Text style={common.stateText}>{emptyMessage}</Text>
                     ) : null
                 }
                 renderItem={({ item }) => {
@@ -525,10 +526,6 @@ const styles = StyleSheet.create({
         fontFamily: bodyFont.regular, fontSize: fs.xs, color: colors.text2,
     },
 
-    emptyText: {
-        textAlign: 'center', paddingVertical: 32,
-        fontFamily: bodyFont.regular, fontSize: fs.xs, color: colors.text2,
-    },
 
     errorWrap: { marginHorizontal: space.xl, marginTop: space.xs, marginBottom: space.xs },
 });

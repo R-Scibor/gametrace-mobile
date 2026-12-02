@@ -22,6 +22,7 @@ import SamplePreviewBanner from '../components/SamplePreviewBanner';
 import Cover from '../components/Cover';
 import StaleBanner from '../components/StaleBanner';
 import { Session } from '../types/api';
+import { common } from '../theme/styles';
 import { colors } from '../theme/colors';
 import { displayFont, bodyFont } from '../theme/fonts';
 import { fs, capsLetterSpacing, radius, space } from '../theme/typography';
@@ -297,7 +298,7 @@ export default function DashboardScreen() {
                             />
                         ))
                     ) : recents.length === 0 ? (
-                        <Text style={styles.emptyText}>{t('empty')}</Text>
+                        <Text style={common.stateText}>{t('empty')}</Text>
                     ) : (
                         recents.slice(0, visibleCount).map((s, i) => (
                             <RecentSessionRow
@@ -456,17 +457,12 @@ const styles = StyleSheet.create({
     // Recent sessions list region: row count and height derive from viewport minus list top
     listRegion: { paddingBottom: LIST_BOTTOM_PADDING },
 
-    emptyText: {
-        textAlign: 'center', paddingVertical: 24,
-        fontFamily: bodyFont.regular, fontSize: fs.xs, color: colors.text2,
-    },
     errorText: {
-        fontFamily: bodyFont.regular, fontSize: fs.md, color: colors.orange,
-        textAlign: 'center', marginBottom: space.lg,
+        fontFamily: bodyFont.regular, fontSize: fs.sm, color: colors.text2,
+        textAlign: 'center', paddingHorizontal: space.xl,
     },
     retryBtn: {
-        borderColor: colors.orange, borderWidth: 1,
-        paddingHorizontal: space.lg, paddingVertical: space.md, borderRadius: radius.md,
+        paddingHorizontal: space.lg, paddingVertical: space.md, marginTop: space.sm,
     },
     retryText: {
         fontFamily: displayFont.bold, fontSize: fs.xs, letterSpacing: capsLetterSpacing(fs.xs), color: colors.orange,

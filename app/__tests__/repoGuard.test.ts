@@ -92,4 +92,12 @@ describe('repo-wide source rules', () => {
       .map(({ file }) => file);
     expect(bad).toEqual([]);
   });
+
+  test('empty states on Dashboard, Library, Trash and Stats share common.stateText', () => {
+    for (const f of ['DashboardScreen', 'LibraryScreen', 'TrashScreen', 'StatsScreen']) {
+      const src = sources.find((x) => x.file.replace(/\\/g, '/') === `screens/${f}.tsx`)!.text;
+      expect(src).toContain('common.stateText');
+      expect(src).not.toMatch(/\bemptyText:/);
+    }
+  });
 });

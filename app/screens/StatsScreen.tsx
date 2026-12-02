@@ -273,7 +273,7 @@ export default function StatsScreen() {
                 {/* ── GRY ── */}
                 <SectionHeader label={t('sections.games')} />
                 {!summary || summary.per_game.length === 0 ? (
-                    <Text style={styles.empty}>{t('empty.sessions')}</Text>
+                    <Text style={common.stateText}>{t('empty.sessions')}</Text>
                 ) : (
                     (() => {
                         const rows = gamesExpanded ? summary.per_game : summary.per_game.slice(0, TOP_N);
@@ -318,7 +318,7 @@ export default function StatsScreen() {
                     body={t('info.trend')}
                 />
                 {!trend || trendMax === 0 ? (
-                    <Text style={styles.empty}>{t('empty.data')}</Text>
+                    <Text style={common.stateText}>{t('empty.data')}</Text>
                 ) : (
                     <TrendLine key={`trend-${days}`} buckets={trend.buckets} granularity={trend.granularity} max={trendMax} />
                 )}
@@ -344,7 +344,7 @@ export default function StatsScreen() {
                 {/* Release years */}
                 <InfoLabel label={t('labels.decades')} body={t('info.decades')} />
                 {!releaseYears || releaseYears.items.length === 0 ? (
-                    <Text style={styles.empty}>{t('empty.data')}</Text>
+                    <Text style={common.stateText}>{t('empty.data')}</Text>
                 ) : (
                     releaseYears.items.map(item => (
                         <BreakdownBar
@@ -377,7 +377,7 @@ export default function StatsScreen() {
                     })}
                 </View>
                 {!companies || companies.items.length === 0 ? (
-                    <Text style={styles.empty}>{t('empty.data')}</Text>
+                    <Text style={common.stateText}>{t('empty.data')}</Text>
                 ) : (
                     (() => {
                         const rows = companiesExpanded ? companies.items : companies.items.slice(0, TOP_N);
@@ -425,10 +425,10 @@ type BreakdownItem = { label: string; seconds: number };
 function BreakdownList({ items, onItemPress }: { items: BreakdownItem[] | null; onItemPress?: (label: string) => void }) {
     const { t } = useTranslation('stats');
     if (!items) {
-        return <Text style={styles.empty}>-</Text>;
+        return <Text style={common.stateText}>-</Text>;
     }
     if (items.length === 0) {
-        return <Text style={styles.empty}>{t('empty.data')}</Text>;
+        return <Text style={common.stateText}>{t('empty.data')}</Text>;
     }
 
     const top = [...items].sort((a, b) => b.seconds - a.seconds).slice(0, TOP_N);
@@ -503,7 +503,7 @@ function Heatmap({ data }: { data: HeatmapResponse | null }) {
     }
 
     if (!data || max === 0) {
-        return <Text style={styles.empty}>{t('empty.data')}</Text>;
+        return <Text style={common.stateText}>{t('empty.data')}</Text>;
     }
 
     const sel = selected ?? peak;
@@ -828,6 +828,5 @@ const styles = StyleSheet.create({
     },
     breakdownFill: { height: '100%', backgroundColor: colors.orange },
 
-    empty: { fontFamily: bodyFont.regular, fontSize: fs.md, color: colors.text2, marginTop: space.sm },
     errorWrap: { marginTop: 16 },
 });
