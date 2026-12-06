@@ -252,24 +252,20 @@ export default function StatsScreen() {
                         {/* ── OVERVIEW ── */}
                         <SectionHeader label={t('sections.overview')} style={styles.sectionHeader} />
                         <View style={styles.totalBlock}>
-                            <View style={styles.totalRule} />
-                            <View style={styles.totalBody}>
-                                <Text style={styles.totalLabel}>{t('overview.total')}</Text>
-                                <Text style={styles.totalValue}>{summary ? formatHours(summary.total_seconds) : '-'}</Text>
-                                <View style={styles.totalMeta}>
-                                    {summary && (
-                                        <DeltaMetric total={summary.total_seconds} previous={summary.previous_total_seconds} />
-                                    )}
-                                    <Text style={styles.totalSub}>
-                                        {effectiveDays === 0 ? t('overview.subtitleAll') : t('overview.subtitleDays', { days: effectiveDays })}
-                                    </Text>
-                                </View>
+                            <Text style={styles.totalLabel}>{t('overview.total')}</Text>
+                            <Text style={styles.totalValue}>{summary ? formatHours(summary.total_seconds) : '-'}</Text>
+                            <View style={styles.totalMeta}>
+                                {summary && (
+                                    <DeltaMetric total={summary.total_seconds} previous={summary.previous_total_seconds} />
+                                )}
+                                <Text style={styles.totalSub}>
+                                    {effectiveDays === 0 ? t('overview.subtitleAll') : t('overview.subtitleDays', { days: effectiveDays })}
+                                </Text>
                             </View>
                         </View>
                         {summary && (
                             <View style={styles.tilesRow}>
                                 <Tile label={t('overview.avgSession')} value={formatHours(summary.avg_session_seconds)} />
-                                <View style={styles.tileDivider} />
                                 <Tile label={t('overview.newGames')} value={String(summary.new_games_count)} />
                             </View>
                         )}
@@ -315,7 +311,7 @@ export default function StatsScreen() {
                                                 key={item.game_id}
                                                 disabled={preview}
                                                 onPress={() => openGame(item.game_id, item.game_name, item.cover_image_url)}
-                                                style={[styles.row, i < rows.length - 1 && styles.rowBorder]}
+                                                style={styles.row}
                                             >
                                                 <Text style={styles.rank}>{String(i + 1).padStart(2, '0')}</Text>
                                                 <Cover
@@ -416,7 +412,7 @@ export default function StatsScreen() {
                                                 key={item.name}
                                                 disabled={preview}
                                                 onPress={() => drill(role, item.name)}
-                                                style={[styles.row, i < rows.length - 1 && styles.rowBorder]}
+                                                style={styles.row}
                                             >
                                                 <Text style={styles.rank}>{String(i + 1).padStart(2, '0')}</Text>
                                                 <View style={styles.companyMain}>
@@ -489,43 +485,46 @@ const styles = StyleSheet.create({
         alignItems: 'center',
     },
 
-    totalBlock: { flexDirection: 'row' },
-    totalRule: { width: 3, backgroundColor: colors.orange },
-    totalBody: { flex: 1, paddingLeft: space.md },
+    totalBlock: { paddingTop: space.xs },
     totalLabel: {
         fontFamily: displayFont.bold, fontSize: fs.xs, letterSpacing: capsLetterSpacing(fs.xs),
         color: colors.text2, marginBottom: space.xs,
     },
     totalValue: {
         fontFamily: displayFont.bold, fontSize: 44, letterSpacing: -1,
-        color: colors.orange,
+        color: colors.orange, fontVariant: ['tabular-nums'],
     },
     totalMeta: {
         flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline',
-        gap: space.sm, marginTop: space.sm,
+        gap: space.sm, marginTop: space.xs,
     },
     totalSub: { fontFamily: bodyFont.regular, fontSize: fs.sm, color: colors.text2 },
     metricItem: { fontFamily: bodyFont.medium, fontSize: fs.sm, color: colors.text },
 
     tilesRow: {
-        flexDirection: 'row', gap: space.md,
-        marginTop: space.lg, paddingVertical: space.md,
-        borderTopWidth: 1, borderBottomWidth: 1, borderColor: colors.border,
+        flexDirection: 'row', gap: space.sm,
+        marginTop: space.lg,
     },
-    tile: { flex: 1 },
-    tileDivider: { width: 1, backgroundColor: colors.border },
+    tile: {
+        flex: 1,
+        backgroundColor: colors.bg2, borderRadius: radius.md,
+        borderWidth: 1, borderColor: colors.border,
+        paddingHorizontal: space.md, paddingVertical: space.md,
+    },
     tileLabel: {
         fontFamily: displayFont.bold, fontSize: fs.xs, letterSpacing: capsLetterSpacing(fs.xs),
         color: colors.text2, marginBottom: space.xs,
     },
     tileValue: {
-        fontFamily: displayFont.bold, fontSize: 24, letterSpacing: -1, color: colors.orange,
+        fontFamily: displayFont.bold, fontSize: 24, letterSpacing: -0.5,
+        color: colors.text, fontVariant: ['tabular-nums'],
     },
 
     recordRow: {
         flexDirection: 'row', alignItems: 'center', gap: space.md,
-        marginTop: space.lg, paddingVertical: space.md,
-        borderTopWidth: 1, borderBottomWidth: 1, borderColor: colors.border,
+        marginTop: space.sm, padding: space.md,
+        backgroundColor: colors.bg2, borderRadius: radius.md,
+        borderWidth: 1, borderColor: colors.border,
     },
     recordCover: {
         width: 54, height: 72, borderRadius: radius.sm, backgroundColor: colors.bg3,
@@ -533,36 +532,35 @@ const styles = StyleSheet.create({
     recordMeta: { flex: 1, gap: space.xs },
     recordLabel: {
         fontFamily: displayFont.bold, fontSize: fs.xs, letterSpacing: capsLetterSpacing(fs.xs),
-        color: colors.orange,
+        color: colors.text2,
     },
     recordGame: {
-        fontFamily: displayFont.bold, fontSize: fs.md, color: colors.text, lineHeight: 18,
+        fontFamily: displayFont.bold, fontSize: fs.lg, color: colors.text, lineHeight: 20,
     },
     recordValue: {
-        fontFamily: displayFont.bold, fontSize: fs.lg, color: colors.orange,
+        fontFamily: displayFont.bold, fontSize: fs.lg, color: colors.orange, fontVariant: ['tabular-nums'],
     },
 
     row: {
         flexDirection: 'row', alignItems: 'center',
-        paddingVertical: 12,
+        paddingVertical: 10,
     },
-    rowBorder: { borderBottomWidth: 1, borderBottomColor: colors.border },
     showMore: { paddingVertical: space.md, alignItems: 'center' },
     showMoreText: {
         fontFamily: displayFont.bold, fontSize: fs.xs, letterSpacing: capsLetterSpacing(fs.xs),
         textTransform: 'uppercase', color: colors.orange,
     },
     rank: {
-        width: 22, marginRight: space.sm,
+        width: 24, marginRight: space.sm,
         fontFamily: displayFont.bold, fontSize: fs.xs, letterSpacing: 0,
-        color: colors.text2,
+        color: colors.text2, fontVariant: ['tabular-nums'],
     },
     gameCover: {
-        width: 36, height: 48, borderRadius: radius.sm,
+        width: 40, height: 53, borderRadius: radius.sm,
         backgroundColor: colors.bg3, marginRight: space.md,
     },
     gameName: { flex: 1, fontFamily: bodyFont.medium, fontSize: fs.md, color: colors.text, marginRight: space.sm },
-    gameTime: { fontFamily: bodyFont.medium, fontSize: fs.md, color: colors.text2 },
+    gameTime: { fontFamily: bodyFont.medium, fontSize: fs.md, color: colors.text2, fontVariant: ['tabular-nums'] },
 
     companyMain: { flex: 1 },
     companyMeta: {
