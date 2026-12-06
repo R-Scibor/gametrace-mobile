@@ -21,7 +21,7 @@ const baseSession: Session = {
 };
 
 test('uses ROW_MIN height by default, stays flat, and applies custom rowHeight', async () => {
-  const { getByTestId, queryByTestId, rerender } = await render(
+  const { getByTestId, getByText, queryByTestId, rerender } = await render(
     <RecentSessionRow session={baseSession} />,
   );
   expect(StyleSheet.flatten(getByTestId('recentSessionRow').props.style)).toMatchObject({
@@ -29,6 +29,8 @@ test('uses ROW_MIN height by default, stays flat, and applies custom rowHeight',
     backgroundColor: 'transparent',
   });
   expect(StyleSheet.flatten(getByTestId('recentSessionRow').props.style).borderWidth).toBeUndefined();
+  expect(StyleSheet.flatten(getByText('Hollow Knight').props.style)).toMatchObject({ fontSize: fs.lg });
+  expect(StyleSheet.flatten(getByText('1h 15m').props.style)).toMatchObject({ fontSize: fs.lg });
   expect(queryByTestId('sessionDivider')).toBeNull();
 
   await rerender(<RecentSessionRow session={baseSession} rowHeight={70} showDivider />);
