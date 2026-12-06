@@ -154,11 +154,11 @@ test('merge sheet source name falls back to dash when gameName missing', async (
   });
 });
 
-test('header displays BIBLIOTEKA back button and GAMETRACE eyebrow', async () => {
+test('header displays BIBLIOTEKA back button without GAMETRACE eyebrow', async () => {
   const { getByText, queryByText } = await renderScreen();
 
   expect(getByText('BIBLIOTEKA')).toBeTruthy();
-  expect(getByText('GAMETRACE')).toBeTruthy();
+  expect(queryByText('GAMETRACE')).toBeNull();
   expect(queryByText('Szczegóły gry')).toBeNull();
 });
 

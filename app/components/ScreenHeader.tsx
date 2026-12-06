@@ -5,7 +5,7 @@ import { ChevronLeftIcon } from './icons/UiIcons';
 import { colors } from '../theme/colors';
 import { displayFont } from '../theme/fonts';
 import { common } from '../theme/styles';
-import { fs, capsLetterSpacing, space } from '../theme/typography';
+import { fs, space } from '../theme/typography';
 
 type Props = {
     title: string;
@@ -32,11 +32,8 @@ export default function ScreenHeader({ title, onBack, backLabel, right }: Props)
                         <ChevronLeftIcon size={14} color={colors.text2} />
                         {backLabel ? <Text style={common.back}>{backLabel}</Text> : null}
                     </TouchableOpacity>
-                    <Text style={[styles.eyebrow, styles.eyebrowInline]}>GAMETRACE</Text>
                 </View>
-            ) : (
-                <Text style={styles.eyebrow}>GAMETRACE</Text>
-            )}
+            ) : null}
             <View style={styles.titleRow}>
                 <Text style={styles.title}>{title}</Text>
                 {right}
@@ -49,7 +46,7 @@ export default function ScreenHeader({ title, onBack, backLabel, right }: Props)
 const styles = StyleSheet.create({
     header: {
         marginHorizontal: space.xl,
-        paddingTop: 0,
+        paddingTop: space.sm,
         paddingBottom: space.md,
         marginBottom: space.md,
         borderBottomWidth: 1,
@@ -75,16 +72,6 @@ const styles = StyleSheet.create({
         alignItems: 'center',
         gap: space.xs,
         flexShrink: 1,
-    },
-    eyebrow: {
-        fontFamily: displayFont.bold,
-        fontSize: fs.xs,
-        letterSpacing: capsLetterSpacing(fs.xs),
-        color: colors.orange,
-        marginBottom: space.xs,
-    },
-    eyebrowInline: {
-        marginBottom: 0,
     },
     titleRow: {
         flexDirection: 'row',

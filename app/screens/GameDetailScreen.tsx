@@ -229,7 +229,6 @@ export default function GameDetailScreen() {
                     <ChevronLeftIcon size={14} color={colors.text2} />
                     <Text style={common.back}>{backLabel}</Text>
                 </TouchableOpacity>
-                <Text style={[common.eyebrow, styles.headerEyebrow]}>GAMETRACE</Text>
             </View>
 
             <View style={styles.heroRow}>
@@ -417,7 +416,6 @@ const styles = StyleSheet.create({
 
     headerTopRow: { justifyContent: 'space-between', alignItems: 'center' },
     backButton: { flexDirection: 'row', alignItems: 'center', gap: space.xs },
-    headerEyebrow: { marginBottom: 0 },
 
     heroRow: {
         flexDirection: 'row', alignItems: 'flex-start', gap: space.lg,
