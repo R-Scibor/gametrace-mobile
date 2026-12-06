@@ -1,9 +1,12 @@
 import { useEffect, useState, useCallback } from 'react';
-import { View, Text, FlatList, TouchableOpacity, StyleSheet, RefreshControl } from 'react-native';
+import { View, Text, FlatList, TouchableOpacity, StyleSheet, RefreshControl, BackHandler } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { useRoute, useNavigation, RouteProp, useFocusEffect } from '@react-navigation/native';
+import { useRoute, useNavigation, RouteProp, useFocusEffect, CompositeNavigationProp } from '@react-navigation/native';
+import { BottomTabNavigationProp } from '@react-navigation/bottom-tabs';
+import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useTranslation } from 'react-i18next';
-import { RootStackParamList } from '../navigation/types';
+import { LibraryStackParamList, TabParamList, RootStackParamList } from '../navigation/types';
+import { leaveGameDetail } from '../navigation/gameDetailNav';
 import * as ImagePicker from 'expo-image-picker';
 import { getGameSessions, updateGamePreference } from '../api/games';
 import { Session, SessionStatus } from '../types/api';
@@ -14,50 +17,57 @@ import { BottomSheet, sheetStyles } from '../components/BottomSheet';
 import { formatDuration } from '../utils/duration';
 import { colors } from '../theme/colors';
 import { bodyFont, displayFont } from '../theme/fonts';
-import { common } from '../theme/styles';
+import { common, refreshColors } from '../theme/styles';
+import { fs, capsLetterSpacing, space, radius } from '../theme/typography';
 import Cover from '../components/Cover';
+import PressableScale from '../components/PressableScale';
+import CoverBackdrop from '../components/CoverBackdrop';
 import ErrorBanner from '../components/ErrorBanner';
 import AlertSheet from '../components/AlertSheet';
 import MergeCandidateSheet from '../components/MergeCandidateSheet';
+import { ChevronLeftIcon, MoreIcon, ReviewIcon } from '../components/icons/UiIcons';
 import { useLocalCoversStore } from '../store/localCoversStore';
-import { useCachedFetch } from '../hooks/useCachedFetch';
+import { usePaginatedCachedFetch } from '../hooks/usePaginatedCachedFetch';
+import { useRetryOnReconnect } from '../hooks/useRetryOnReconnect';
 import StaleBanner from '../components/StaleBanner';
 import i18n from '../i18n';
 import { intlLocale } from '../i18n/resolve';
+import { formatShortDate } from '../utils/dateFormat';
 
-const COVER_WIDTH = 264;
-const COVER_HEIGHT = 362;
+const COVER_WIDTH = 120;
+const COVER_HEIGHT = Math.round((COVER_WIDTH * 362) / 264);
 const PAGE_SIZE = 20;
-const EMPTY_SESSIONS: Session[] = [];
 
 const formatDate = (iso: string) => {
     const d = new Date(iso);
     return d.toLocaleString(intlLocale(i18n.language), { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' });
 };
 
-// The detail cover renders large (264px logical → upscaled on retina), so request a
-// higher-res IGDB rendition. Steam (library_600x900) and local covers have no size
-// token and are left untouched.
+// Request a higher-res IGDB rendition (upscaled on retina). Steam (library_600x900)
+// and local covers have no size token and are left untouched.
 const upgradeIgdbCover = (url: string | null): string | null =>
     url && url.includes('igdb.com') ? url.replace(/\/t_[a-z0-9_]+\//, '/t_1080p/') : url;
 
+type GameDetailNavigationProp = CompositeNavigationProp<
+    NativeStackNavigationProp<LibraryStackParamList, 'GameDetail'>,
+    CompositeNavigationProp<
+        BottomTabNavigationProp<TabParamList, 'Library'>,
+        NativeStackNavigationProp<RootStackParamList>
+    >
+>;
+
 export default function GameDetailScreen() {
-    const route = useRoute<RouteProp<RootStackParamList, 'GameDetail'>>();
-    const navigation = useNavigation();
+    const route = useRoute<RouteProp<LibraryStackParamList, 'GameDetail'>>();
+    const navigation = useNavigation<GameDetailNavigationProp>();
     const { t } = useTranslation('gameDetail');
-    const { gameId, gameName, coverImageUrl, enrichmentStatus, isAccepted: initialAccepted, isIgnored: initialIgnored } = route.params;
+    const { gameId, gameName, coverImageUrl, enrichmentStatus, isAccepted: initialAccepted, isIgnored: initialIgnored, fromTab } = route.params;
+    const backLabel = fromTab === 'Dashboard' ? t('backDashboard') : fromTab === 'Stats' ? t('backStats') : t('back');
 
     const statusLabel = (status: SessionStatus): string | null => {
         if (status === 'ONGOING') return t('status.ongoing');
         if (status === 'ERROR') return t('status.error');
         return null;
     };
-
-    const [sessions, setSessions] = useState<Session[]>([]);
-    const [loadingMore, setLoadingMore] = useState(false);
-    const [paginationError, setPaginationError] = useState(false);
-    const [hasMore, setHasMore] = useState(false);
-    const [refreshing, setRefreshing] = useState(false);
 
     const [isIgnored, setIsIgnored] = useState(initialIgnored ?? false);
     const [isAccepted, setIsAccepted] = useState<boolean | null>(initialAccepted ?? null);
@@ -69,22 +79,34 @@ export default function GameDetailScreen() {
     const sessionsStale = useSessionsStore((s) => s.stale);
     const markSessionsFresh = useSessionsStore((s) => s.markFresh);
 
-    const {
-        data: sessionsPage, isLoading: sessionsLoading, isStale: sessionsIsStale,
-        lastSyncTime: sessionsSyncTime, error: sessionsError, refetch: refetchSessions,
-    } = useCachedFetch<Session[]>(
-        `game-sessions-${gameId}`,
-        () => getGameSessions(gameId, 0, PAGE_SIZE),
-        { initialData: EMPTY_SESSIONS, onSuccess: markSessionsFresh, enabled: gameId != null },
-    );
-
-    // Page 0 lives in the cache hook; mirror it into the visible list. Any
-    // successful page-0 refetch resets appended pages (same as the old reload()).
     useEffect(() => {
-        const page = sessionsPage ?? EMPTY_SESSIONS;
-        setSessions(page);
-        setHasMore(page.length === PAGE_SIZE);
-    }, [sessionsPage]);
+        setIsIgnored(initialIgnored ?? false);
+        setIsAccepted(initialAccepted ?? null);
+    }, [gameId, initialIgnored, initialAccepted]);
+
+    const {
+        items: sessions,
+        isLoading: sessionsLoading,
+        isStale: sessionsIsStale,
+        lastSyncTime: sessionsSyncTime,
+        error: sessionsError,
+        paginationError,
+        refreshing,
+        loadMore,
+        onRefresh: onRefreshSessions,
+        refetch: refetchSessions,
+    } = usePaginatedCachedFetch<Session>({
+        feature: `game-sessions-${gameId}`,
+        enabled: gameId != null,
+        onSuccess: markSessionsFresh,
+        fetchPage: async (skip) => {
+            const items = await getGameSessions(gameId, skip, PAGE_SIZE);
+            return {
+                items,
+                total: items.length === PAGE_SIZE ? skip + items.length + 1 : skip + items.length,
+            };
+        },
+    });
 
     const canAccept = enrichmentStatus === 'NEEDS_REVIEW' && isAccepted !== true;
 
@@ -113,20 +135,6 @@ export default function GameDetailScreen() {
     const handleIgnore = () => applyPref({ is_ignored: true }, () => setIsIgnored(true));
     const handleRestore = () => applyPref({ is_ignored: false }, () => setIsIgnored(false));
 
-    const loadMore = async () => {
-        if (loadingMore || sessionsLoading || !hasMore) return;
-        setLoadingMore(true);
-        try {
-            const page = await getGameSessions(gameId, sessions.length, PAGE_SIZE);
-            setSessions(prev => [...prev, ...page]);
-            if (page.length < PAGE_SIZE) setHasMore(false);
-            setPaginationError(false);
-        } catch {
-            setPaginationError(true);
-        }
-        setLoadingMore(false);
-    };
-
     const {
         data: stats, isStale: statsIsStale, lastSyncTime: statsSyncTime, refresh: refreshStats,
     } = useGameStats(gameId);
@@ -136,24 +144,37 @@ export default function GameDetailScreen() {
     const cover = upgradeIgdbCover(sessions[0]?.game?.cover_image_url ?? coverImageUrl ?? null);
 
     // Reload page 0 of sessions + stats together
-    const reload = useCallback(async () => {
-        await Promise.all([refetchSessions(), refreshStats()]);
+    const reload = useCallback(async (): Promise<boolean> => {
+        const [sessionsOk] = await Promise.all([refetchSessions(), refreshStats()]);
+        return sessionsOk;
     }, [refetchSessions, refreshStats]);
 
     const onRefresh = async () => {
-        setRefreshing(true);
-        await reload();
-        setRefreshing(false);
+        await Promise.all([onRefreshSessions(), refreshStats()]);
     };
 
+    useRetryOnReconnect({
+        enabled: Boolean((sessionsError != null || paginationError) && sessions.length === 0 && !sessionsLoading),
+        onRetry: reload,
+    });
+
     // Refetch when returning after a session was edited/discarded elsewhere.
-    // Fresh is marked on network success — a failed reload retries next focus.
+    // Fresh is marked on network success; a failed reload retries next focus.
     useFocusEffect(
         useCallback(() => {
             if (sessionsStale) {
                 reload();
             }
         }, [sessionsStale, reload])
+    );
+
+    useFocusEffect(
+        useCallback(() => {
+            const sub = BackHandler.addEventListener('hardwareBackPress', () =>
+                leaveGameDetail(navigation, fromTab),
+            );
+            return () => sub.remove();
+        }, [navigation, fromTab])
     );
 
     const localCover = useLocalCoversStore((s) => s.covers[gameId]);
@@ -194,22 +215,24 @@ export default function GameDetailScreen() {
         statsIsStale ? statsSyncTime : null,
     ].filter((t): t is number => t != null);
 
+    const resolvedGameName = sessions[0]?.game?.primary_name?.trim() || gameName?.trim() || '';
+    const displayTitle = resolvedGameName || '-';
+    const heroEyebrow = stats?.last_played
+        ? t('eyebrow.lastPlayed', { when: formatShortDate(stats.last_played, i18n.language) })
+        : t('eyebrow.inLibrary');
+
     const header = (
         <View style={styles.headerWrap}>
+            <CoverBackdrop gameId={gameId} fallbackUri={cover} bleed={0} />
             <View style={[common.headerTop, styles.headerTopRow]}>
-                <TouchableOpacity onPress={() => navigation.goBack()} hitSlop={12}>
-                    <Text style={common.back}>{t('back')}</Text>
+                <TouchableOpacity style={styles.backButton} onPress={() => leaveGameDetail(navigation, fromTab)} hitSlop={12}>
+                    <ChevronLeftIcon size={14} color={colors.text2} />
+                    <Text style={common.back}>{backLabel}</Text>
                 </TouchableOpacity>
-                <Text style={common.eyebrow}>◈ GAMETRACE</Text>
-            </View>
-            <View style={styles.titleRow}>
-                <Text style={common.title}>{t('title')}</Text>
-                <TouchableOpacity style={styles.menuButton} onPress={() => setGameMenu(true)} hitSlop={12}>
-                    <Text style={styles.menuDots}>⋯</Text>
-                </TouchableOpacity>
+                <Text style={[common.eyebrow, styles.headerEyebrow]}>GAMETRACE</Text>
             </View>
 
-            <View style={styles.coverWrap}>
+            <View style={styles.heroRow}>
                 <View style={styles.coverFrame}>
                     <Cover
                         gameId={gameId}
@@ -217,19 +240,44 @@ export default function GameDetailScreen() {
                         style={styles.cover}
                         placeholderStyle={styles.coverPlaceholder}
                         placeholderTextStyle={styles.placeholderText}
-                        placeholderChar={gameName?.[0]}
+                        placeholderChar={resolvedGameName[0]}
                     />
                 </View>
-            </View>
 
-            <Text style={styles.gameTitle} numberOfLines={2}>{gameName}</Text>
-
-            {(isAccepted === true || isIgnored) && (
-                <View style={styles.tagsRow}>
-                    {isAccepted === true && <Text style={[styles.tag, styles.tagAccepted]}>{t('accepted')}</Text>}
-                    {isIgnored && <Text style={[styles.tag, styles.tagIgnored]}>{t('ignored')}</Text>}
+                <View style={styles.heroInfo}>
+                    <Text style={styles.heroEyebrow}>{heroEyebrow}</Text>
+                    <Text style={styles.gameTitle} numberOfLines={3}>{displayTitle}</Text>
+                    {(canAccept || isAccepted === true || isIgnored) && (
+                        <View style={styles.tagsRow}>
+                            {canAccept && (
+                                <View style={[styles.tag, styles.tagReview]}>
+                                    <ReviewIcon size={12} color={colors.warn} />
+                                    <Text style={[styles.tagText, styles.tagTextReview]}>{t('needsReview')}</Text>
+                                </View>
+                            )}
+                            {isAccepted === true && (
+                                <View style={[styles.tag, styles.tagAccepted]}>
+                                    <Text style={[styles.tagText, styles.tagTextAccepted]}>{t('accepted')}</Text>
+                                </View>
+                            )}
+                            {isIgnored && (
+                                <View style={[styles.tag, styles.tagIgnored]}>
+                                    <Text style={[styles.tagText, styles.tagTextIgnored]}>{t('ignored')}</Text>
+                                </View>
+                            )}
+                        </View>
+                    )}
                 </View>
-            )}
+
+                <TouchableOpacity
+                    style={styles.menuButton}
+                    onPress={() => setGameMenu(true)}
+                    hitSlop={12}
+                    accessibilityLabel={t('menu.title')}
+                >
+                    <MoreIcon size={22} color={colors.text} />
+                </TouchableOpacity>
+            </View>
 
             <View style={styles.statsRow}>
                 <View style={styles.statCell}>
@@ -251,7 +299,7 @@ export default function GameDetailScreen() {
                 <StaleBanner lastSyncTime={Math.min(...staleSyncTimes)} style={styles.errorWrap} />
             )}
             {(sessionsError != null || paginationError) && (
-                <ErrorBanner message={t('sessionsLoadError')} style={styles.errorWrap} />
+                <ErrorBanner message={t('sessionsLoadError')} onRetry={reload} style={styles.errorWrap} />
             )}
         </View>
     );
@@ -269,22 +317,25 @@ export default function GameDetailScreen() {
                     <RefreshControl
                         refreshing={refreshing}
                         onRefresh={onRefresh}
-                        tintColor={colors.orange}
-                        colors={[colors.orange]}
+                        {...refreshColors}
                     />
                 }
                 renderItem={({ item }) => {
                     const label = statusLabel(item.status);
                     const duration = formatDuration(item.duration_seconds);
                     return (
-                        <TouchableOpacity
+                        <PressableScale
                             style={styles.sessionRow}
                             onPress={() => navigation.navigate('EditSession', { sessionId: item.id, status: item.status })}
-                            activeOpacity={0.7}
                         >
                             <View style={styles.sessionTop}>
                                 <Text style={styles.sessionDate}>{formatDate(item.start_time)}</Text>
-                                <Text style={styles.sessionDuration}>{duration}</Text>
+                                <Text style={[
+                                    styles.sessionDuration,
+                                    item.status === 'ERROR' && styles.sessionDurationError,
+                                ]}>
+                                    {duration}
+                                </Text>
                             </View>
                             {label && (
                                 <Text style={[
@@ -295,7 +346,7 @@ export default function GameDetailScreen() {
                                 </Text>
                             )}
                             {item.notes && <Text style={styles.sessionNotes} numberOfLines={2}>{item.notes}</Text>}
-                        </TouchableOpacity>
+                        </PressableScale>
                     );
                 }}
             />
@@ -347,7 +398,7 @@ export default function GameDetailScreen() {
             <MergeCandidateSheet
                 visible={dupSheet}
                 onClose={() => setDupSheet(false)}
-                source={{ id: gameId, name: gameName?.trim() || '—' }}
+                source={{ id: gameId, name: displayTitle }}
             />
 
             <AlertSheet
@@ -362,71 +413,85 @@ export default function GameDetailScreen() {
 
 const styles = StyleSheet.create({
     listContent: { paddingBottom: 40 },
-    headerWrap: { paddingHorizontal: 20, paddingTop: 0 },
+    headerWrap: { paddingHorizontal: space.xl, paddingTop: 0 },
 
-    coverWrap: { alignItems: 'center', paddingTop: 20, paddingBottom: 16 },
-    cover: { width: COVER_WIDTH, height: COVER_HEIGHT, borderRadius: 2, backgroundColor: colors.bg3 },
+    headerTopRow: { justifyContent: 'space-between', alignItems: 'center' },
+    backButton: { flexDirection: 'row', alignItems: 'center', gap: space.xs },
+    headerEyebrow: { marginBottom: 0 },
+
+    heroRow: {
+        flexDirection: 'row', alignItems: 'flex-start', gap: space.lg,
+        marginTop: space.lg, marginBottom: space.lg, position: 'relative',
+    },
+    coverFrame: { width: COVER_WIDTH, height: COVER_HEIGHT },
+    cover: {
+        width: COVER_WIDTH, height: COVER_HEIGHT,
+        borderRadius: radius.md, backgroundColor: colors.bg3, overflow: 'hidden',
+    },
     coverPlaceholder: { alignItems: 'center', justifyContent: 'center' },
-    placeholderText: { fontFamily: displayFont.bold, fontSize: 64, color: colors.text3 },
+    placeholderText: { fontFamily: displayFont.bold, fontSize: 40, color: colors.text3 },
 
-    coverFrame: {
-        width: COVER_WIDTH,
-        height: COVER_HEIGHT,
-        position: 'relative',
-    },
+    heroInfo: { flex: 1, minWidth: 0, gap: space.sm, paddingRight: 40 },
+    heroEyebrow: { fontFamily: bodyFont.regular, fontSize: fs.xs, color: colors.text2 },
     gameTitle: {
-        fontFamily: displayFont.bold, fontSize: 22, letterSpacing: -0.5,
-        color: colors.text, textAlign: 'center', marginBottom: 16,
+        fontFamily: displayFont.bold, fontSize: fs.xl, letterSpacing: -0.5,
+        color: colors.text, textAlign: 'left',
     },
 
-    headerTopRow: { justifyContent: 'space-between' },
-    titleRow: {
-        flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center',
-        marginTop: 8,
-    },
     menuButton: {
-        width: 40, height: 40, borderRadius: 20,
-        backgroundColor: colors.bg2, borderWidth: 1, borderColor: colors.border,
+        position: 'absolute', top: 0, right: 0,
+        width: 40, height: 40,
         alignItems: 'center', justifyContent: 'center',
     },
-    menuDots: { fontFamily: displayFont.bold, fontSize: 22, color: colors.text, marginBottom: 2 },
 
-    tagsRow: { flexDirection: 'row', justifyContent: 'center', gap: 8, marginTop: -4, marginBottom: 16 },
+    tagsRow: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
     tag: {
-        fontFamily: displayFont.bold, fontSize: 10, letterSpacing: 2,
-        paddingHorizontal: 8, paddingVertical: 4, borderRadius: 2,
-        borderWidth: 1, overflow: 'hidden',
+        flexDirection: 'row', alignItems: 'center', gap: space.xs,
+        borderWidth: 1, borderRadius: radius.sm,
+        paddingHorizontal: space.sm, paddingVertical: space.xs,
     },
-    tagAccepted: { color: colors.orange, borderColor: colors.orange },
-    tagIgnored: { color: colors.text3, borderColor: colors.border },
+    tagText: {
+        fontFamily: displayFont.bold, fontSize: fs.xs, letterSpacing: capsLetterSpacing(fs.xs),
+    },
+    tagReview: { borderColor: colors.warn },
+    tagTextReview: { color: colors.warn },
+    tagAccepted: { borderColor: colors.orange },
+    tagTextAccepted: { color: colors.orange },
+    tagIgnored: { borderColor: colors.border },
+    tagTextIgnored: { color: colors.text2 },
 
     statsRow: {
         flexDirection: 'row',
-        borderTopWidth: 1, borderBottomWidth: 1, borderColor: colors.border,
-        paddingVertical: 14,
+        borderTopWidth: StyleSheet.hairlineWidth, borderBottomWidth: StyleSheet.hairlineWidth,
+        borderColor: colors.border, paddingVertical: 14,
     },
     statCell: { flex: 1, alignItems: 'center' },
-    statCellMid: { flex: 1, alignItems: 'center', borderLeftWidth: 1, borderRightWidth: 1, borderColor: colors.border },
-    statValue: { fontFamily: displayFont.bold, fontSize: 20, color: colors.text },
+    statCellMid: {
+        flex: 1, alignItems: 'center',
+        borderLeftWidth: StyleSheet.hairlineWidth, borderRightWidth: StyleSheet.hairlineWidth,
+        borderColor: colors.border,
+    },
+    statValue: { fontFamily: displayFont.bold, fontSize: fs.xl, color: colors.text },
     statLabel: {
-        fontFamily: displayFont.bold, fontSize: 10, letterSpacing: 2,
-        color: colors.text3, marginTop: 4,
+        fontFamily: displayFont.bold, fontSize: fs.xs, letterSpacing: capsLetterSpacing(fs.xs),
+        color: colors.text2, marginTop: space.xs,
     },
 
-    historyLabel: { marginTop: 24, marginBottom: 4 },
-    errorWrap: { marginTop: 8 },
+    historyLabel: { marginTop: 24, marginBottom: space.xs },
+    errorWrap: { marginTop: space.sm },
 
     sessionRow: {
-        paddingHorizontal: 20, paddingVertical: 14,
-        borderBottomWidth: 1, borderBottomColor: colors.border,
+        paddingHorizontal: space.xl, paddingVertical: 14,
+        borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.border,
     },
     sessionTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' },
-    sessionDate: { fontFamily: bodyFont.medium, fontSize: 14, color: colors.text },
-    sessionDuration: { fontFamily: bodyFont.regular, fontSize: 14, color: colors.text2 },
+    sessionDate: { fontFamily: bodyFont.medium, fontSize: fs.md, color: colors.text },
+    sessionDuration: { fontFamily: displayFont.bold, fontSize: fs.md, color: colors.orange },
+    sessionDurationError: { color: colors.warn },
     sessionStatus: {
-        fontFamily: displayFont.bold, fontSize: 10, letterSpacing: 2,
-        color: colors.orange, marginTop: 4,
+        fontFamily: displayFont.bold, fontSize: fs.xs, letterSpacing: capsLetterSpacing(fs.xs),
+        color: colors.orange, marginTop: space.xs,
     },
     sessionStatusError: { color: colors.warn },
-    sessionNotes: { fontFamily: bodyFont.regular, fontSize: 13, color: colors.text3, marginTop: 6 },
+    sessionNotes: { fontFamily: bodyFont.regular, fontSize: fs.sm, color: colors.text2, marginTop: 6 },
 });

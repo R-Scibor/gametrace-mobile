@@ -20,5 +20,5 @@ test('other-day timestamps include the short date', () => {
 test('renders the offline copy with the sync time', async () => {
     const { getByText } = await render(<StaleBanner lastSyncTime={Date.now()} />);
 
-    expect(getByText(/Dane offline · ostatnia synchronizacja/)).toBeTruthy();
+    expect(getByText(/Dane offline, ostatnia synchronizacja/)).toBeTruthy();
 });

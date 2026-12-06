@@ -5,6 +5,7 @@ import { FALLBACK_ZONES, getAllZones } from '../utils/timezones';
 import { colors } from '../theme/colors';
 import { bodyFont, displayFont } from '../theme/fonts';
 import { common } from '../theme/styles';
+import { fs, capsLetterSpacing, space } from '../theme/typography';
 
 type Props = {
     value: string;
@@ -53,7 +54,6 @@ export default function TimezonePicker({ value, onSelect }: Props) {
                 onPress={() => setOpen(true)}
                 activeOpacity={0.8}
             >
-                <View style={styles.chipRule} />
                 <Text style={styles.chipName} numberOfLines={1}>{zoneLabel(value)}</Text>
                 <Text style={styles.chipAction}>{t('timezonePicker.change')}</Text>
             </TouchableOpacity>
@@ -68,7 +68,7 @@ export default function TimezonePicker({ value, onSelect }: Props) {
                     testID="timezone-search"
                     style={common.input}
                     placeholder={t('timezonePicker.search')}
-                    placeholderTextColor={colors.text3}
+                    placeholderTextColor={colors.text2}
                     value={query}
                     onChangeText={setQuery}
                     autoFocus
@@ -92,8 +92,7 @@ export default function TimezonePicker({ value, onSelect }: Props) {
                                 <Text style={[styles.rowText, selected && styles.rowTextSelected]} numberOfLines={1}>
                                     {zoneLabel(zone)}
                                 </Text>
-                                {selected && <Text style={styles.check}>✓</Text>}
-                            </TouchableOpacity>
+                                                            </TouchableOpacity>
                         );
                     })}
                 </ScrollView>
@@ -108,39 +107,30 @@ export default function TimezonePicker({ value, onSelect }: Props) {
 const styles = StyleSheet.create({
     chip: {
         flexDirection: 'row', alignItems: 'center',
-        backgroundColor: colors.bg2,
-        borderWidth: 1, borderColor: colors.border,
-        borderRadius: 2, overflow: 'hidden',
+        paddingTop: space.xs,
     },
-    chipRule: { width: 2, alignSelf: 'stretch', backgroundColor: colors.orange },
     chipName: {
-        flex: 1, paddingHorizontal: 14, paddingVertical: 12,
-        fontFamily: bodyFont.medium, fontSize: 15, color: colors.text,
+        flex: 1, paddingVertical: space.sm,
+        fontFamily: bodyFont.medium, fontSize: fs.md, color: colors.text,
     },
     chipAction: {
-        fontFamily: displayFont.regular, fontSize: 11, letterSpacing: 1,
-        color: colors.text3, paddingRight: 14,
+        fontFamily: displayFont.bold, fontSize: fs.xs, letterSpacing: capsLetterSpacing(fs.xs),
+        color: colors.orange,
     },
-    dropdown: {
-        marginTop: 2,
-        backgroundColor: colors.bg2,
-        borderWidth: 1, borderColor: colors.border,
-        borderRadius: 2,
-    },
+    dropdown: { marginTop: space.xs },
     list: { maxHeight: 260 },
     groupHeader: {
-        fontFamily: displayFont.bold, fontSize: 10, letterSpacing: 2.5,
-        color: colors.text3, paddingHorizontal: 14, paddingTop: 12, paddingBottom: 6,
+        fontFamily: displayFont.bold, fontSize: fs.xs, letterSpacing: capsLetterSpacing(fs.xs),
+        color: colors.text2, paddingTop: space.md, paddingBottom: space.xs,
     },
     row: {
         flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
-        paddingHorizontal: 14, paddingVertical: 12,
+        paddingVertical: space.md,
     },
-    rowText: { flex: 1, fontFamily: bodyFont.regular, fontSize: 15, color: colors.text },
+    rowText: { flex: 1, fontFamily: bodyFont.regular, fontSize: fs.md, color: colors.text },
     rowTextSelected: { color: colors.orange, fontFamily: bodyFont.medium },
-    check: { fontFamily: displayFont.bold, fontSize: 14, color: colors.orange, marginLeft: 8 },
     status: {
-        fontFamily: bodyFont.regular, fontSize: 13, color: colors.text3,
-        paddingHorizontal: 14, paddingVertical: 12,
+        fontFamily: bodyFont.regular, fontSize: fs.md, color: colors.text2,
+        paddingVertical: space.md,
     },
 });

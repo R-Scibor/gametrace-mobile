@@ -14,11 +14,10 @@
     "permissions": "Permissions",
     "admin": "ADMIN",
     "delete": "Delete account",
-    "deleteSub": "The account is disabled immediately; data is permanently deleted after {{days}} days.",
+    "deleteSub": "The account is disabled immediately, and data is permanently deleted after {{days}} days.",
     "deleteAdmin": "Admin accounts cannot delete themselves.",
     "deleteAction": "Delete"
   },
-
   "preferences": {
     "language": "Language",
     "timezone": "Timezone",
@@ -63,10 +62,9 @@
     "botReminderSave": "Could not save the reminder setting. Try again."
   },
   "timezonePicker": {
-    "change": "change",
+    "change": "CHANGE",
     "search": "Search timezone...",
     "noResults": "No results",
     "groupCommon": "COMMON"
   }
 }
-

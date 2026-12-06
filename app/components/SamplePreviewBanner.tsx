@@ -2,6 +2,7 @@ import { View, Text, TouchableOpacity, StyleSheet, StyleProp, ViewStyle } from '
 import { useTranslation } from 'react-i18next';
 import { colors } from '../theme/colors';
 import { displayFont, bodyFont } from '../theme/fonts';
+import { fs, capsLetterSpacing, radius, space } from '../theme/typography';
 
 type Props = {
     onDismiss: () => void;
@@ -36,20 +37,20 @@ export default function SamplePreviewBanner({ onDismiss, onAddSession, style }: 
 const styles = StyleSheet.create({
     banner: {
         flexDirection: 'row', overflow: 'hidden',
-        backgroundColor: colors.bg2, borderRadius: 4,
+        backgroundColor: colors.bg2, borderRadius: radius.md,
         borderWidth: 1, borderColor: colors.border,
     },
     rule: { width: 3, backgroundColor: colors.orange, opacity: 0.7 },
-    body: { flex: 1, paddingHorizontal: 12, paddingVertical: 10 },
+    body: { flex: 1, paddingHorizontal: space.md, paddingVertical: space.md },
     label: {
-        fontFamily: displayFont.bold, fontSize: 9, letterSpacing: 2, color: colors.orange,
+        fontFamily: displayFont.bold, fontSize: fs.xs, letterSpacing: capsLetterSpacing(fs.xs), color: colors.orange,
     },
     text: {
-        fontFamily: bodyFont.regular, fontSize: 12, color: colors.text3, marginTop: 4,
+        fontFamily: bodyFont.regular, fontSize: fs.xs, color: colors.text2, marginTop: space.xs,
     },
-    actions: { flexDirection: 'row', alignItems: 'center', gap: 16, marginTop: 8 },
+    actions: { flexDirection: 'row', alignItems: 'center', gap: space.lg, marginTop: space.sm },
     cta: {
-        fontFamily: displayFont.bold, fontSize: 10, letterSpacing: 1.5, color: colors.orange,
+        fontFamily: displayFont.bold, fontSize: fs.xs, letterSpacing: capsLetterSpacing(fs.xs), color: colors.orange,
     },
-    dismiss: { fontFamily: bodyFont.regular, fontSize: 11, color: colors.text3 },
+    dismiss: { fontFamily: bodyFont.regular, fontSize: fs.xs, color: colors.text2 },
 });

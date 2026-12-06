@@ -24,6 +24,9 @@ import { resumeAuthTeardown, suspendAuthTeardown } from '../utils/authTeardown';
 import { colors } from '../theme/colors';
 import { bodyFont, displayFont } from '../theme/fonts';
 import { common } from '../theme/styles';
+import { fs, capsLetterSpacing, radius, space } from '../theme/typography';
+import ScreenHeader from '../components/ScreenHeader';
+import SectionHeader from '../components/SectionHeader';
 
 const INVENTORY_KEYS = ['sessions', 'library', 'tokens', 'reports', 'voice'] as const;
 const CONSEQUENCE_KEYS = ['disabled', 'purge', 'cancel'] as const;
@@ -150,6 +153,7 @@ export default function DeleteAccountScreen() {
 
   return (
     <SafeAreaView style={common.safe} edges={['top']}>
+      <ScreenHeader title={t('dialog.title')} onBack={onCancel} backLabel={t('dialog.back')} />
       <ScrollView
         style={styles.scroll}
         contentContainerStyle={styles.content}
@@ -158,26 +162,21 @@ export default function DeleteAccountScreen() {
         // is intentionally off (on-drag made the keyboard vanish on scroll).
         keyboardShouldPersistTaps="always"
       >
-        <Text style={styles.title}>{t('dialog.title')}</Text>
         <Text style={styles.lead}>{t('dialog.lead')}</Text>
 
-        <View style={styles.box}>
-          <Text style={[styles.sectionLabel, styles.boxLabel]}>{t('dialog.inventoryLabel')}</Text>
-          {INVENTORY_KEYS.map((key) => (
-            <View key={key} style={styles.bulletRow}>
-              <Text style={styles.bullet}>—</Text>
-              <Text style={styles.bulletText}>{t(`inventory.${key}`)}</Text>
-            </View>
-          ))}
-        </View>
+        <SectionHeader label={t('dialog.inventoryLabel')} style={styles.sectionHeader} />
+        {INVENTORY_KEYS.map((key) => (
+          <View key={key} style={styles.listRow}>
+            <Text style={styles.listText}>{t(`inventory.${key}`)}</Text>
+          </View>
+        ))}
 
-        <Text style={styles.sectionLabel}>{t('dialog.consequencesLabel')}</Text>
+        <SectionHeader label={t('dialog.consequencesLabel')} style={styles.sectionHeader} />
         {CONSEQUENCE_KEYS.map((key) => {
           if (key === 'purge' && graceDays == null) return null;
           return (
-            <View key={key} style={styles.bulletRow}>
-              <Text style={styles.bullet}>—</Text>
-              <Text style={styles.bulletText}>
+            <View key={key} style={styles.listRow}>
+              <Text style={styles.listText}>
                 {t(`dialog.consequences.${key}`, { days: graceDays ?? undefined })}
               </Text>
             </View>
@@ -209,7 +208,6 @@ export default function DeleteAccountScreen() {
             style={[
               common.secondaryButton,
               keyboardOpen && styles.actionHalf,
-              keyboardOpen && styles.actionHalfSecondary,
             ]}
             onPress={onCancel}
             disabled={loading}
@@ -254,95 +252,63 @@ export default function DeleteAccountScreen() {
 
 const styles = StyleSheet.create({
   scroll: { flex: 1 },
-  content: { paddingHorizontal: 20, paddingBottom: 20, paddingTop: 12 },
+  content: { paddingHorizontal: space.xl, paddingBottom: space.md },
   footer: {
     borderTopWidth: 1,
     borderTopColor: colors.border,
     backgroundColor: colors.bg,
-    paddingHorizontal: 20,
-    paddingTop: 12,
-  },
-  title: {
-    fontFamily: displayFont.bold,
-    fontSize: 22,
-    letterSpacing: -0.5,
-    color: colors.text,
+    paddingHorizontal: space.xl,
+    paddingTop: space.md,
   },
   lead: {
     fontFamily: bodyFont.regular,
-    fontSize: 14,
+    fontSize: fs.md,
     color: colors.text2,
-    marginTop: 8,
     lineHeight: 20,
   },
-  box: {
-    marginTop: 20,
-    backgroundColor: colors.bg2,
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: 2,
-    padding: 14,
+  sectionHeader: {
+    marginTop: space.xl + space.sm,
+    marginBottom: space.xs,
   },
-  sectionLabel: {
-    fontFamily: displayFont.bold,
-    fontSize: 11,
-    letterSpacing: 2,
-    color: colors.text3,
-    marginTop: 18,
-    marginBottom: 8,
+  listRow: {
+    paddingVertical: space.md,
   },
-  boxLabel: { marginTop: 0 },
-  bulletRow: {
-    flexDirection: 'row',
-    gap: 8,
-    marginBottom: 6,
-  },
-  bullet: {
+  listText: {
     fontFamily: bodyFont.regular,
-    fontSize: 13,
-    color: colors.text3,
-  },
-  bulletText: {
-    flex: 1,
-    fontFamily: bodyFont.regular,
-    fontSize: 13,
-    color: colors.text2,
-    lineHeight: 18,
+    fontSize: fs.md,
+    color: colors.text,
+    lineHeight: 20,
   },
   confirmLabel: {
-    fontFamily: displayFont.bold,
-    fontSize: 11,
-    letterSpacing: 1,
-    color: colors.text3,
-    marginBottom: 8,
+    fontFamily: bodyFont.regular,
+    fontSize: fs.sm,
+    color: colors.text2,
+    marginBottom: space.sm,
   },
   error: {
     fontFamily: bodyFont.regular,
-    fontSize: 13,
+    fontSize: fs.sm,
     color: colors.warn,
-    marginTop: 12,
+    marginTop: space.md,
     lineHeight: 18,
   },
-  actionsCol: { marginTop: 16, gap: 4 },
+  actionsCol: { marginTop: space.lg, gap: 4 },
   actionsRow: {
-    marginTop: 12,
+    marginTop: space.md,
     flexDirection: 'row',
     alignItems: 'stretch',
-    gap: 8,
+    gap: space.sm,
   },
   actionHalf: {
     flex: 1,
     marginTop: 0,
   },
-  actionHalfSecondary: {
-    marginTop: 0,
-  },
   dangerButton: {
-    backgroundColor: colors.dangerTint,
+    backgroundColor: 'transparent',
     borderWidth: 1,
-    borderColor: colors.dangerBorder,
-    borderRadius: 2,
-    paddingVertical: 15,
+    borderColor: colors.danger,
+    borderRadius: radius.sm,
+    paddingVertical: 13,
     alignItems: 'center',
     marginTop: 10,
   },
@@ -351,16 +317,15 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   dangerButtonDisabled: {
-    backgroundColor: colors.bg4,
     borderColor: colors.border,
   },
   dangerButtonText: {
     fontFamily: displayFont.bold,
-    fontSize: 13,
-    letterSpacing: 2,
+    fontSize: fs.sm,
+    letterSpacing: capsLetterSpacing(fs.sm),
     color: colors.danger,
   },
   dangerButtonTextDisabled: {
-    color: colors.text3,
+    color: colors.text2,
   },
 });

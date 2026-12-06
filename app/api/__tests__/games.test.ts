@@ -4,7 +4,7 @@ jest.mock('../client', () => ({
 }));
 
 import client from '../client';
-import { suggestGames, matchGames, createGame, getAllGamesForPicker } from '../games';
+import { getGames, suggestGames, matchGames, createGame, getAllGamesForPicker } from '../games';
 import { Game } from '../../types/api';
 
 const get = client.get as jest.Mock;
@@ -85,4 +85,19 @@ test('getAllGamesForPicker stops on a short page even if total lies', async () =
 
   expect(out).toHaveLength(1);
   expect(get).toHaveBeenCalledTimes(1);
+});
+
+test('getGames omits order when undefined and forwards order and status when provided', async () => {
+  get.mockResolvedValue({ data: { total: 0, items: [] } });
+
+  await getGames({ sort: 'playtime' });
+  expect(get).toHaveBeenLastCalledWith('/games', {
+    params: { skip: 0, limit: 20, status: undefined, q: undefined, in_library: undefined, sort: 'playtime' },
+  });
+  expect('order' in get.mock.calls[0][1].params).toBe(false);
+
+  await getGames({ sort: 'name', order: 'desc', status: 'NEEDS_REVIEW' });
+  expect(get).toHaveBeenLastCalledWith('/games', {
+    params: { skip: 0, limit: 20, status: 'NEEDS_REVIEW', q: undefined, in_library: undefined, sort: 'name', order: 'desc' },
+  });
 });

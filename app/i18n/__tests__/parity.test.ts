@@ -19,6 +19,10 @@ function getByPath(obj: unknown, keyPath: string): unknown {
   }, obj);
 }
 
+function placeholders(text: string): string[] {
+  return [...new Set([...text.matchAll(/\{\{([^}]+)\}\}/g)].map((m) => m[1].trim()))].sort();
+}
+
 const localesDir = path.join(__dirname, '..', 'locales');
 
 test('pl and en locale files have identical key paths', () => {
@@ -40,6 +44,7 @@ test('pl and en locale files have identical key paths', () => {
       expect(typeof enVal).toBe('string');
       expect((plVal as string).length).toBeGreaterThan(0);
       expect((enVal as string).length).toBeGreaterThan(0);
+      expect(placeholders(plVal as string)).toEqual(placeholders(enVal as string));
     }
   }
 });

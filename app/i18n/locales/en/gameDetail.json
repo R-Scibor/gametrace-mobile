@@ -1,6 +1,12 @@
 {
-  "back": "← BACK",
-  "title": "Game details",
+  "back": "LIBRARY",
+  "backDashboard": "DASHBOARD",
+  "backStats": "STATS",
+  "eyebrow": {
+    "lastPlayed": "Last played {{when}}",
+    "inLibrary": "In your library"
+  },
+  "needsReview": "NEEDS REVIEW",
   "accepted": "ACCEPTED",
   "ignored": "IGNORED",
   "stats": {

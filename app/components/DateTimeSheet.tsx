@@ -5,8 +5,10 @@ import {
 } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { BottomSheet } from './BottomSheet';
+import { ChevronLeftIcon, ChevronRightIcon } from './icons/UiIcons';
 import { colors } from '../theme/colors';
 import { displayFont, bodyFont } from '../theme/fonts';
+import { fs, capsLetterSpacing } from '../theme/typography';
 import {
     buildMonthMatrix, combineDateTime, snapIndex, hourOptions, minuteOptions,
 } from './dateTime';
@@ -90,12 +92,22 @@ export function DateTimeSheetBody({ value, onConfirm, onCancel }: Omit<Props, 'v
     return (
         <>
             <View style={[styles.monthNav, { paddingVertical: m.navPadding }]}>
-                <TouchableOpacity onPress={goPrev} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}>
-                    <Text style={styles.navArrow}>‹</Text>
+                <TouchableOpacity
+                    onPress={goPrev}
+                    hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+                    accessibilityLabel={t('prevMonth')}
+                    style={styles.navBtn}
+                >
+                    <ChevronLeftIcon size={20} color={colors.orange} />
                 </TouchableOpacity>
                 <Text style={styles.monthLabel}>{`${t(`months.${month}`)} ${year}`}</Text>
-                <TouchableOpacity onPress={goNext} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}>
-                    <Text style={styles.navArrow}>›</Text>
+                <TouchableOpacity
+                    onPress={goNext}
+                    hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+                    accessibilityLabel={t('nextMonth')}
+                    style={styles.navBtn}
+                >
+                    <ChevronRightIcon size={20} color={colors.orange} />
                 </TouchableOpacity>
             </View>
 
@@ -207,15 +219,18 @@ const styles = StyleSheet.create({
         flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
         marginBottom: 4,
     },
-    navArrow: { fontFamily: displayFont.bold, fontSize: 22, color: colors.orange, paddingHorizontal: 10 },
-    monthLabel: { fontFamily: displayFont.bold, fontSize: 15, letterSpacing: 1, color: colors.text },
+    navBtn: { paddingHorizontal: 10 },
+    monthLabel: { fontFamily: displayFont.bold, fontSize: fs.lg, letterSpacing: capsLetterSpacing(fs.lg), color: colors.text },
 
     weekRow: { flexDirection: 'row' },
     dayCell: {
         flex: 1, alignItems: 'center', justifyContent: 'center',
         borderRadius: 2, margin: 1,
     },
-    weekdayText: { fontFamily: displayFont.bold, fontSize: 10, letterSpacing: 1, color: colors.text3 },
+    weekdayText: {
+        fontFamily: displayFont.bold, fontSize: fs.xs, letterSpacing: capsLetterSpacing(fs.xs),
+        textTransform: 'uppercase', color: colors.text2,
+    },
     dayText: { fontFamily: bodyFont.regular, fontSize: 14, color: colors.text },
     dayTextSelected: { color: colors.buttonTextOnOrange, fontFamily: bodyFont.medium },
     daySelected: { backgroundColor: colors.orange },
@@ -223,8 +238,8 @@ const styles = StyleSheet.create({
 
     divider: { height: 1, backgroundColor: colors.border },
     sectionLabel: {
-        fontFamily: displayFont.bold, fontSize: 11, letterSpacing: 2,
-        color: colors.text3,
+        fontFamily: displayFont.bold, fontSize: fs.xs, letterSpacing: capsLetterSpacing(fs.xs),
+        color: colors.text2,
     },
     timeRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center' },
     colon: { fontFamily: displayFont.bold, fontSize: 22, color: colors.text2, marginHorizontal: 14 },
@@ -235,17 +250,17 @@ const styles = StyleSheet.create({
         backgroundColor: colors.orangeGlow, borderRadius: 2,
     },
     wheelItem: { alignItems: 'center', justifyContent: 'center' },
-    wheelText: { fontFamily: bodyFont.regular, fontSize: 20, color: colors.text3 },
+    wheelText: { fontFamily: bodyFont.regular, fontSize: 20, color: colors.text2 },
     wheelTextSelected: { color: colors.text, fontFamily: displayFont.bold },
 
     actions: { flexDirection: 'row', gap: 10, marginTop: 4 },
     btn: { flex: 1, borderRadius: 2, alignItems: 'center' },
     btnConfirm: { backgroundColor: colors.orange },
     btnConfirmText: {
-        fontFamily: displayFont.bold, fontSize: 13, letterSpacing: 2, color: colors.buttonTextOnOrange,
+        fontFamily: displayFont.bold, fontSize: fs.sm, letterSpacing: capsLetterSpacing(fs.sm), color: colors.buttonTextOnOrange,
     },
     btnCancel: { borderWidth: 1, borderColor: colors.borderBright },
     btnCancelText: {
-        fontFamily: displayFont.bold, fontSize: 13, letterSpacing: 2, color: colors.text3,
+        fontFamily: displayFont.bold, fontSize: fs.sm, letterSpacing: capsLetterSpacing(fs.sm), color: colors.text2,
     },
 });

@@ -3,9 +3,11 @@ import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import DateTimeSheet from './DateTimeSheet';
 import i18n from '../i18n';
-import { intlLocale } from '../i18n/resolve';
+import { formatFieldDateTime } from '../utils/dateFormat';
 import { colors } from '../theme/colors';
 import { bodyFont } from '../theme/fonts';
+import { common } from '../theme/styles';
+import { fs } from '../theme/typography';
 
 type Props = {
     value: Date | null;
@@ -22,10 +24,10 @@ export default function DateTimeField({ value, onChange, placeholder, emptySeed 
 
     return (
         <>
-            <TouchableOpacity style={styles.wrapper} onPress={() => setOpen(true)} activeOpacity={0.8}>
-                <View style={styles.orangeBar} />
+            <TouchableOpacity style={common.inputWrapper} onPress={() => setOpen(true)} activeOpacity={0.8}>
+                <View style={common.orangeBar} />
                 <Text style={[styles.value, !value && styles.placeholder]}>
-                    {value ? value.toLocaleString(intlLocale(i18n.language)) : displayPlaceholder}
+                    {value ? formatFieldDateTime(value, i18n.language) : displayPlaceholder}
                 </Text>
             </TouchableOpacity>
             <DateTimeSheet
@@ -39,16 +41,9 @@ export default function DateTimeField({ value, onChange, placeholder, emptySeed 
 }
 
 const styles = StyleSheet.create({
-    wrapper: {
-        flexDirection: 'row',
-        backgroundColor: colors.bg3,
-        borderWidth: 1, borderColor: colors.borderBright,
-        borderRadius: 2, overflow: 'hidden',
-    },
-    orangeBar: { width: 2, alignSelf: 'stretch', backgroundColor: colors.orange },
     value: {
         flex: 1, paddingHorizontal: 14, paddingVertical: 12,
-        fontFamily: bodyFont.regular, fontSize: 15, color: colors.text,
+        fontFamily: bodyFont.regular, fontSize: fs.lg, color: colors.text,
     },
-    placeholder: { color: colors.text3 },
+    placeholder: { color: colors.text2 },
 });

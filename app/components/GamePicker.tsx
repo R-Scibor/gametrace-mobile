@@ -7,6 +7,7 @@ import ErrorBanner from './ErrorBanner';
 import { colors } from '../theme/colors';
 import { bodyFont, displayFont } from '../theme/fonts';
 import { common } from '../theme/styles';
+import { fs, capsLetterSpacing, radius } from '../theme/typography';
 
 type Props = {
     value: number | null;
@@ -81,7 +82,7 @@ export default function GamePicker({ value, onChange, initialQuery, disabled }: 
                 <TextInput
                     style={common.input}
                     placeholder={t('select.placeholder')}
-                    placeholderTextColor={colors.text3}
+                    placeholderTextColor={colors.text2}
                     value={ladder.query}
                     onChangeText={setQuery}
                     onFocus={() => setOpen(true)}
@@ -100,16 +101,22 @@ export default function GamePicker({ value, onChange, initialQuery, disabled }: 
                         {isBrowse && ladder.libraryMatches.length > 0 && (
                             <>
                                 <Text style={styles.groupHeader}>{t('select.groupLibrary')}</Text>
-                                {ladder.libraryMatches.map(game => (
+                                {ladder.libraryMatches.map((game, index) => (
                                     <TouchableOpacity
                                         key={`lib-${game.id}`}
-                                        style={styles.row}
+                                        style={[styles.row, index > 0 && styles.rowDivider]}
                                         activeOpacity={0.7}
                                         onPress={() => {
                                             void ladder.select({ kind: 'library', game });
                                             closeAfterSelect();
                                         }}
                                     >
+                                        <Cover
+                                            gameId={game.id}
+                                            fallbackUri={game.cover_image_url}
+                                            placeholderChar={game.primary_name[0]}
+                                            style={styles.cover}
+                                        />
                                         <Text style={styles.rowText} numberOfLines={1}>
                                             {game.primary_name}
                                         </Text>
@@ -121,16 +128,22 @@ export default function GamePicker({ value, onChange, initialQuery, disabled }: 
                         {isBrowse && ladder.catalogMatches.length > 0 && (
                             <>
                                 <Text style={styles.groupHeader}>{t('select.groupCatalog')}</Text>
-                                {ladder.catalogMatches.map(suggestion => (
+                                {ladder.catalogMatches.map((suggestion, index) => (
                                     <TouchableOpacity
                                         key={`cat-${suggestion.game_id}`}
-                                        style={styles.row}
+                                        style={[styles.row, index > 0 && styles.rowDivider]}
                                         activeOpacity={0.7}
                                         onPress={() => {
                                             void ladder.select({ kind: 'catalog', suggestion });
                                             closeAfterSelect();
                                         }}
                                     >
+                                        <Cover
+                                            gameId={null}
+                                            fallbackUri={suggestion.cover_image_url}
+                                            placeholderChar={suggestion.primary_name[0]}
+                                            style={styles.cover}
+                                        />
                                         <Text style={styles.rowText} numberOfLines={1}>
                                             {suggestion.primary_name}
                                         </Text>
@@ -139,10 +152,10 @@ export default function GamePicker({ value, onChange, initialQuery, disabled }: 
                             </>
                         )}
 
-                        {ladder.mode === 'online' && ladder.candidates.map(candidate => (
+                        {ladder.mode === 'online' && ladder.candidates.map((candidate, index) => (
                             <TouchableOpacity
                                 key={`igdb-${candidate.igdb_id}`}
-                                style={styles.candidateRow}
+                                style={[styles.row, index > 0 && styles.rowDivider]}
                                 activeOpacity={0.7}
                                 onPress={() => {
                                     void ladder.select({ kind: 'candidate', candidate })
@@ -159,7 +172,7 @@ export default function GamePicker({ value, onChange, initialQuery, disabled }: 
                                     gameId={null}
                                     fallbackUri={candidate.cover_url}
                                     placeholderChar={candidate.name[0]}
-                                    style={styles.candidateCover}
+                                    style={styles.cover}
                                 />
                                 <Text style={styles.rowText} numberOfLines={1}>{candidate.name}</Text>
                                 {candidate.year != null && (
@@ -226,47 +239,46 @@ export default function GamePicker({ value, onChange, initialQuery, disabled }: 
 const styles = StyleSheet.create({
     chip: {
         flexDirection: 'row', alignItems: 'center',
-        backgroundColor: colors.bg2,
-        borderWidth: 1, borderColor: colors.border,
-        borderRadius: 2, overflow: 'hidden',
+        backgroundColor: colors.bg3,
+        borderWidth: 1, borderColor: colors.borderBright,
+        borderRadius: radius.sm, overflow: 'hidden',
     },
     chipRule: { width: 2, alignSelf: 'stretch', backgroundColor: colors.orange },
     chipName: {
         flex: 1, paddingHorizontal: 14, paddingVertical: 12,
-        fontFamily: bodyFont.medium, fontSize: 15, color: colors.text,
+        fontFamily: bodyFont.medium, fontSize: fs.lg, color: colors.text,
     },
     chipAction: {
-        fontFamily: displayFont.regular, fontSize: 11, letterSpacing: 1,
-        color: colors.text3, paddingRight: 14,
+        fontFamily: displayFont.regular, fontSize: fs.xs, letterSpacing: capsLetterSpacing(fs.xs),
+        color: colors.text2, paddingRight: 14,
     },
     dropdown: {
         marginTop: 2,
         backgroundColor: colors.bg2,
         borderWidth: 1, borderColor: colors.border,
-        borderRadius: 2,
+        borderRadius: radius.sm,
     },
-    row: { paddingHorizontal: 14, paddingVertical: 12 },
-    rowText: { flex: 1, fontFamily: bodyFont.regular, fontSize: 15, color: colors.text },
+    row: {
+        flexDirection: 'row', alignItems: 'center', gap: 10,
+        paddingHorizontal: 14, paddingVertical: 10,
+    },
+    rowDivider: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border },
+    cover: { width: 32, height: 42, borderRadius: 4, overflow: 'hidden', backgroundColor: colors.bg3 },
+    rowText: { flex: 1, fontFamily: bodyFont.regular, fontSize: fs.md, color: colors.text },
 
     banner: { marginBottom: 8 },
     list: { maxHeight: 260 },
     groupHeader: {
-        fontFamily: displayFont.bold, fontSize: 10, letterSpacing: 2.5,
-        color: colors.text3, paddingHorizontal: 14, paddingTop: 12, paddingBottom: 6,
+        fontFamily: displayFont.bold, fontSize: fs.xs, letterSpacing: capsLetterSpacing(fs.xs),
+        textTransform: 'uppercase', color: colors.text2, paddingHorizontal: 14, paddingTop: 12, paddingBottom: 6,
     },
-    candidateRow: {
-        flexDirection: 'row', alignItems: 'center', gap: 10,
-        paddingHorizontal: 14, paddingVertical: 10,
-        borderTopWidth: 1, borderTopColor: colors.border,
-    },
-    candidateCover: { width: 32, height: 42, borderRadius: 2 },
-    candidateYear: { fontFamily: bodyFont.regular, fontSize: 13, color: colors.text3 },
+    candidateYear: { fontFamily: bodyFont.regular, fontSize: fs.sm, color: colors.text2 },
     status: {
-        fontFamily: bodyFont.regular, fontSize: 13, color: colors.text3,
+        fontFamily: bodyFont.regular, fontSize: fs.sm, color: colors.text2,
         paddingHorizontal: 14, paddingVertical: 12,
     },
     error: {
-        fontFamily: bodyFont.regular, fontSize: 13, color: colors.warn,
+        fontFamily: bodyFont.regular, fontSize: fs.sm, color: colors.warn,
         paddingHorizontal: 14, paddingVertical: 12,
     },
     footerAction: {
@@ -274,6 +286,7 @@ const styles = StyleSheet.create({
         paddingHorizontal: 14, paddingVertical: 13,
     },
     footerActionText: {
-        fontFamily: displayFont.bold, fontSize: 11, letterSpacing: 2, color: colors.orange,
+        fontFamily: displayFont.bold, fontSize: fs.xs, letterSpacing: capsLetterSpacing(fs.xs),
+        textTransform: 'uppercase', color: colors.orange,
     },
 });

@@ -4,6 +4,8 @@
   "placeholder": "Choose...",
   "confirm": "Confirm",
   "cancel": "Cancel",
+  "prevMonth": "Previous month",
+  "nextMonth": "Next month",
   "weekdays": {
     "mon": "Mo",
     "tue": "Tu",

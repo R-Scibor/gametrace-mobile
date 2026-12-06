@@ -2,6 +2,7 @@ import { ReactNode } from 'react';
 import { Modal, Pressable, View, Text, StyleSheet, KeyboardAvoidingView, Platform } from 'react-native';
 import { colors } from '../theme/colors';
 import { displayFont, bodyFont } from '../theme/fonts';
+import { fs, capsLetterSpacing } from '../theme/typography';
 
 export function BottomSheet({ visible, onClose, title, children, keyboardAware = false }: {
     visible: boolean;
@@ -43,12 +44,12 @@ export const sheetStyles = StyleSheet.create({
         paddingHorizontal: 20, paddingTop: 18, paddingBottom: 28,
     },
     title: {
-        fontFamily: displayFont.bold, fontSize: 14, letterSpacing: 1,
+        fontFamily: displayFont.bold, fontSize: 14, letterSpacing: capsLetterSpacing(14),
         color: colors.text, marginBottom: 8,
         textAlign: 'center',
     },
     message: {
-        fontFamily: bodyFont.regular, fontSize: 13, color: colors.text2,
+        fontFamily: bodyFont.regular, fontSize: fs.sm, color: colors.text2,
         marginTop: 4, marginBottom: 8, lineHeight: 18,
         textAlign: 'center',
     },
@@ -60,28 +61,27 @@ export const sheetStyles = StyleSheet.create({
     },
     rowLast: { borderBottomWidth: 0 },
     rowText: {
-        fontFamily: displayFont.bold, fontSize: 14, letterSpacing: 1, color: colors.text,
+        fontFamily: displayFont.bold, fontSize: fs.md, letterSpacing: capsLetterSpacing(fs.md), color: colors.text,
         textAlign: 'center',
     },
     rowDesc: {
-        fontFamily: bodyFont.regular, fontSize: 12, color: colors.text3, marginTop: 4,
+        fontFamily: bodyFont.regular, fontSize: 12, color: colors.text2, marginTop: 4,
         textAlign: 'center',
     },
     rowWarn: { color: colors.warn },
-    rowMuted: { color: colors.text3 },
+    rowDanger: { color: colors.danger },
+    rowMuted: { color: colors.text2 },
 
-    // Tinted primary action (for main action in alerts/confirms)
+    // Primary action for alerts and confirms: flat orange caps text between hairlines.
     primaryRow: {
-        paddingVertical: 10,
-        backgroundColor: 'rgba(255,122,26,0.12)',
-        borderWidth: 1,
-        borderColor: colors.orange,
+        paddingVertical: 12,
+        borderTopWidth: 1, borderTopColor: colors.border,
+        borderBottomWidth: 1, borderBottomColor: colors.border,
         flexDirection: 'column',
         alignItems: 'center',
-        marginBottom: 8,
     },
     primaryRowText: {
-        fontFamily: displayFont.bold, fontSize: 14, letterSpacing: 1, color: colors.orange,
+        fontFamily: displayFont.bold, fontSize: fs.md, letterSpacing: capsLetterSpacing(fs.md), color: colors.orange,
         textAlign: 'center',
     },
 });

@@ -50,3 +50,18 @@ test('cancel commits nothing', async () => {
   expect(onConfirm).not.toHaveBeenCalled();
   expect(onCancel).toHaveBeenCalledTimes(1);
 });
+
+test('navigating months via accessibility labels updates the displayed month', async () => {
+  const { getByLabelText, getByText } = await render(
+    <DateTimeSheetBody value={seeded} onConfirm={() => {}} onCancel={() => {}} />,
+  );
+
+  expect(getByText('Czerwiec 2026')).toBeTruthy();
+
+  await fireEvent.press(getByLabelText('Poprzedni miesiąc'));
+  expect(getByText('Maj 2026')).toBeTruthy();
+
+  await fireEvent.press(getByLabelText('Następny miesiąc'));
+  await fireEvent.press(getByLabelText('Następny miesiąc'));
+  expect(getByText('Lipiec 2026')).toBeTruthy();
+});

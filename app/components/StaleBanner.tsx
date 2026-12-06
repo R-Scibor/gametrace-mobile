@@ -2,8 +2,10 @@ import { View, Text, StyleSheet, StyleProp, ViewStyle } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import i18n from '../i18n';
 import { intlLocale } from '../i18n/resolve';
+import { formatShortDate } from '../utils/dateFormat';
 import { colors } from '../theme/colors';
 import { bodyFont } from '../theme/fonts';
+import { fs, space } from '../theme/typography';
 
 export function formatLastSync(ts: number, now: Date = new Date(), locale?: string): string {
     const loc = locale ?? intlLocale(i18n.language);
@@ -14,7 +16,9 @@ export function formatLastSync(ts: number, now: Date = new Date(), locale?: stri
         d.getDate() === now.getDate();
     const time = d.toLocaleTimeString(loc, { hour: '2-digit', minute: '2-digit' });
     if (sameDay) return time;
-    const date = d.toLocaleDateString(loc, { day: '2-digit', month: 'short' });
+    const date = locale
+        ? d.toLocaleDateString(locale, { day: '2-digit', month: 'short' })
+        : formatShortDate(d.toISOString(), i18n.language);
     return `${date}, ${time}`;
 }
 
@@ -40,12 +44,10 @@ export default function StaleBanner({ lastSyncTime, style }: Props) {
 const styles = StyleSheet.create({
     container: {
         flexDirection: 'row',
-        backgroundColor: colors.bg2,
-        borderWidth: 1, borderColor: colors.border,
     },
     bar: { width: 2, backgroundColor: colors.orange },
     text: {
-        flex: 1, paddingHorizontal: 14, paddingVertical: 8,
-        fontFamily: bodyFont.regular, fontSize: 12, color: colors.text3,
+        flex: 1, paddingHorizontal: space.md, paddingVertical: space.sm,
+        fontFamily: bodyFont.regular, fontSize: fs.xs, color: colors.text2,
     },
 });

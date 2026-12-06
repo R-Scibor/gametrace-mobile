@@ -40,7 +40,7 @@ test('renders purge date and days left from handoff (PL)', async () => {
 
   const { getByText, queryByText } = await render(<DeletionScheduledScreen />);
 
-  expect(getByText('Konto zaplanowane do usunięcia')).toBeTruthy();
+  expect(getByText('KONTO ZAPLANOWANE DO USUNIĘCIA')).toBeTruthy();
   expect(getByText('Twoje konto zostanie usunięte')).toBeTruthy();
   expect(getByText(/14 sierpnia 2026 lub wkrótce po tej dacie/)).toBeTruthy();
   expect(getByText('7 dni')).toBeTruthy();

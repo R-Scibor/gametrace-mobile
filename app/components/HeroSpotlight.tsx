@@ -1,11 +1,14 @@
-import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
+import { View, Text, StyleSheet, useWindowDimensions } from 'react-native';
 import { useTranslation } from 'react-i18next';
+import PressableScale from './PressableScale';
+import { showHeroAvg } from '../utils/dashboardLayout';
 import Cover from './Cover';
 import { GameStats, Session } from '../types/api';
 import { colors } from '../theme/colors';
 import { displayFont, bodyFont } from '../theme/fonts';
+import { fs, capsLetterSpacing, radius, space } from '../theme/typography';
 import i18n from '../i18n';
-import { intlLocale } from '../i18n/resolve';
+import { formatShortDate } from '../utils/dateFormat';
 
 const fmtHours = (seconds: number) => (seconds / 3600).toFixed(1);
 
@@ -16,7 +19,7 @@ const fmtRecency = (iso: string) => {
     if (days <= 0) return i18n.t('dashboard:hero.playedToday');
     if (days === 1) return i18n.t('dashboard:hero.playedYesterday');
     if (days < 7) return i18n.t('dashboard:hero.playedDaysAgo', { days });
-    const date = then.toLocaleDateString(intlLocale(i18n.language), { day: '2-digit', month: 'short' });
+    const date = formatShortDate(iso, i18n.language);
     return i18n.t('dashboard:hero.playedOn', { date });
 };
 
@@ -26,17 +29,20 @@ type Props = {
     onPress: () => void;
     /** Sample-preview mode: render normally but swallow taps. */
     disabled?: boolean;
+    height?: number;
 };
 
-export default function HeroSpotlight({ session, stats, onPress, disabled }: Props) {
+export default function HeroSpotlight({ session, stats, onPress, disabled, height = 124 }: Props) {
     const { t } = useTranslation('dashboard');
+    const { width } = useWindowDimensions();
+    const showAvg = showHeroAvg(width);
     const avgSeconds = stats && stats.session_count > 0
         ? stats.total_seconds / stats.session_count
         : null;
 
     return (
-        <TouchableOpacity activeOpacity={0.85} onPress={onPress} disabled={disabled} style={styles.card}>
-            <View style={styles.row}>
+        <PressableScale onPress={onPress} disabled={disabled} style={styles.card}>
+            <View style={[styles.row, { height }]}>
                 <View style={styles.coverWrap}>
                     <Cover
                         gameId={session.game_id}
@@ -50,50 +56,56 @@ export default function HeroSpotlight({ session, stats, onPress, disabled }: Pro
                     <Text style={styles.recency}>{fmtRecency(session.end_time ?? session.start_time)}</Text>
                     <View style={styles.bottom}>
                         <View>
-                            <Text style={styles.statLabel}>{t('hero.total')}</Text>
+                            <Text maxFontSizeMultiplier={HERO_FONT_CAP} style={styles.statLabel}>{t('hero.total')}</Text>
                             <View style={styles.bigRow}>
-                                <Text style={styles.big}>{stats ? fmtHours(stats.total_seconds) : '—'}</Text>
-                                <Text style={styles.bigUnit}>h</Text>
+                                <Text maxFontSizeMultiplier={HERO_FONT_CAP} style={styles.big}>{stats ? fmtHours(stats.total_seconds) : '-'}</Text>
+                                {stats ? <Text maxFontSizeMultiplier={HERO_FONT_CAP} style={styles.bigUnit}>h</Text> : null}
                             </View>
                         </View>
                         <View style={styles.sideStats}>
                             <View>
-                                <Text style={styles.statLabel}>{t('hero.sessions')}</Text>
-                                <Text style={styles.statValue}>{stats ? stats.session_count : '—'}</Text>
+                                <Text maxFontSizeMultiplier={HERO_FONT_CAP} style={styles.statLabel}>{t('hero.sessions')}</Text>
+                                <Text maxFontSizeMultiplier={HERO_FONT_CAP} style={styles.statValue}>{stats ? stats.session_count : '-'}</Text>
                             </View>
-                            <View>
-                                <Text style={styles.statLabel}>{t('hero.avgSession')}</Text>
-                                <Text style={styles.statValue}>{avgSeconds != null ? `${fmtHours(avgSeconds)}h` : '—'}</Text>
-                            </View>
+                            {showAvg && (
+                                <View>
+                                    <Text maxFontSizeMultiplier={HERO_FONT_CAP} style={styles.statLabel}>{t('hero.avgSession')}</Text>
+                                    <Text maxFontSizeMultiplier={HERO_FONT_CAP} style={styles.statValue}>{avgSeconds != null ? `${fmtHours(avgSeconds)}h` : '-'}</Text>
+                                </View>
+                            )}
                         </View>
                     </View>
                 </View>
             </View>
-        </TouchableOpacity>
+        </PressableScale>
     );
 }
 
+// The hero packs a big number and two stats on one row: cap system font scaling so they never collide.
+const HERO_FONT_CAP = 1.1;
+
 const styles = StyleSheet.create({
     card: {
-        marginHorizontal: 20, marginTop: 4, marginBottom: 12,
-        backgroundColor: colors.bg2, borderRadius: 4, overflow: 'hidden',
+        marginHorizontal: space.xl, marginBottom: space.md,
+        backgroundColor: colors.bg2, borderRadius: radius.md, overflow: 'hidden',
         borderWidth: 1, borderColor: colors.border,
     },
-    row: { flexDirection: 'row', height: 124 },
+    row: { flexDirection: 'row' },
     coverWrap: { height: '100%', aspectRatio: 264 / 362 },
     cover: { width: '100%', height: '100%' },
-    meta: { flex: 1, paddingHorizontal: 14, paddingVertical: 12, gap: 6 },
-    name: { fontFamily: displayFont.bold, fontSize: 15, color: colors.text, lineHeight: 18 },
-    recency: { fontFamily: bodyFont.regular, fontSize: 11, color: colors.text3 },
+    meta: { flex: 1, paddingHorizontal: space.md, paddingVertical: space.sm, gap: space.xs },
+    name: { fontFamily: displayFont.bold, fontSize: fs.lg, color: colors.text, lineHeight: 20 },
+    recency: { fontFamily: bodyFont.regular, fontSize: fs.xs, color: colors.text2 },
     bottom: { flexDirection: 'row', alignItems: 'flex-end', marginTop: 'auto' },
     statLabel: {
-        fontFamily: displayFont.bold, fontSize: 9, letterSpacing: 1.5, color: colors.text3, marginBottom: 3,
+        fontFamily: displayFont.bold, fontSize: fs.xs, letterSpacing: capsLetterSpacing(fs.xs),
+        color: colors.text2, marginBottom: 2,
     },
-    bigRow: { flexDirection: 'row', alignItems: 'baseline', gap: 3 },
+    bigRow: { flexDirection: 'row', alignItems: 'baseline', gap: space.xs },
     big: {
-        fontFamily: displayFont.bold, fontSize: 26, letterSpacing: -0.5, color: colors.orange, lineHeight: 26,
+        fontFamily: displayFont.bold, fontSize: 28, letterSpacing: -0.5, color: colors.orange, lineHeight: 30,
     },
-    bigUnit: { fontFamily: displayFont.regular, fontSize: 13, color: colors.text3 },
-    sideStats: { marginLeft: 'auto', flexDirection: 'row', gap: 16, paddingBottom: 1 },
-    statValue: { fontFamily: displayFont.bold, fontSize: 13, color: colors.text2 },
+    bigUnit: { fontFamily: displayFont.regular, fontSize: fs.sm, color: colors.text2 },
+    sideStats: { marginLeft: 'auto', flexDirection: 'row', gap: space.md, paddingBottom: 1 },
+    statValue: { fontFamily: displayFont.bold, fontSize: fs.sm, color: colors.text2 },
 });

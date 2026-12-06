@@ -8,6 +8,9 @@ import ConfirmSheet from '../components/ConfirmSheet';
 import Wordmark from '../components/Wordmark';
 import { colors } from '../theme/colors';
 import { displayFont, bodyFont } from '../theme/fonts';
+import { common } from '../theme/styles';
+import { fs, capsLetterSpacing, radius, space } from '../theme/typography';
+import { ChevronLeftIcon } from '../components/icons/UiIcons';
 import { OFFICIAL_SERVER_HOST } from '../config';
 
 export default function CustomServerScreen({ onBack }: { onBack: () => void }) {
@@ -44,7 +47,8 @@ export default function CustomServerScreen({ onBack }: { onBack: () => void }) {
   return (
     <SafeAreaView style={styles.safe} edges={['top', 'bottom']}>
       <TouchableOpacity style={styles.backRow} onPress={onBack} activeOpacity={0.7}>
-        <Text style={styles.back}>{tCommon('actions.back')}</Text>
+        <ChevronLeftIcon size={14} color={colors.text2} />
+        <Text style={common.back}>{tCommon('actions.back')}</Text>
       </TouchableOpacity>
       <View style={styles.center}>
         <Wordmark tagline={t('tagline')} />
@@ -64,7 +68,7 @@ export default function CustomServerScreen({ onBack }: { onBack: () => void }) {
               value={host}
               onChangeText={setHost}
               placeholder={t('addressPlaceholder')}
-              placeholderTextColor={colors.text3}
+              placeholderTextColor={colors.text2}
               autoCapitalize="none"
               autoCorrect={false}
               keyboardType="url"
@@ -85,7 +89,7 @@ export default function CustomServerScreen({ onBack }: { onBack: () => void }) {
 
         <View style={styles.helper}>
           <Text style={styles.helperLine}>{t('helper')}</Text>
-          <Text style={[styles.helperLine, styles.helperAccent]}>
+          <Text style={styles.helperLine}>
             {t('helperExample')}
           </Text>
         </View>
@@ -106,27 +110,37 @@ export default function CustomServerScreen({ onBack }: { onBack: () => void }) {
 
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.bg },
-  backRow: { paddingHorizontal: 28, paddingVertical: 8, alignSelf: 'flex-start' },
-  back: { fontFamily: displayFont.regular, fontSize: 12, letterSpacing: 1, color: colors.text3 },
+  backRow: {
+    flexDirection: 'row', alignItems: 'center', gap: 6,
+    paddingHorizontal: 28, paddingVertical: space.sm, alignSelf: 'flex-start',
+  },
   center: { flex: 1, justifyContent: 'center', alignItems: 'center', paddingHorizontal: 28 },
-  errorSlot: { height: 20, justifyContent: 'center', marginBottom: 12, alignSelf: 'stretch' },
-  form: { width: '100%', gap: 12 },
-  label: { fontFamily: displayFont.regular, fontSize: 11, letterSpacing: 1, color: colors.text3 },
+  errorSlot: { height: 20, justifyContent: 'center', marginBottom: space.md, alignSelf: 'stretch' },
+  form: { width: '100%', gap: space.md },
+  label: {
+    fontFamily: displayFont.bold, fontSize: fs.xs, letterSpacing: capsLetterSpacing(fs.xs),
+    color: colors.text2,
+  },
   inputWrapper: {
     flexDirection: 'row', backgroundColor: colors.bg3, borderWidth: 1,
-    borderColor: colors.borderBright, borderRadius: 2, overflow: 'hidden',
+    borderColor: colors.borderBright, borderRadius: radius.sm, overflow: 'hidden',
   },
   orangeBar: { width: 2, backgroundColor: colors.orange },
   input: {
     flex: 1, paddingHorizontal: 16, paddingVertical: 14,
     fontFamily: bodyFont.regular, fontSize: 16, color: colors.text, borderWidth: 0,
   },
-  button: { backgroundColor: colors.orange, borderRadius: 2, paddingVertical: 15, alignItems: 'center', marginTop: 4 },
+  button: {
+    backgroundColor: colors.orange, borderRadius: radius.sm, paddingVertical: 15,
+    alignItems: 'center', marginTop: space.xs,
+  },
   buttonDisabled: { backgroundColor: colors.bg4 },
-  buttonText: { fontFamily: displayFont.bold, fontSize: 14, letterSpacing: 2, color: colors.buttonTextOnOrange },
-  buttonTextDisabled: { color: colors.text3 },
-  errorText: { fontFamily: bodyFont.regular, fontSize: 12, lineHeight: 18, color: colors.orange, textAlign: 'center' },
+  buttonText: {
+    fontFamily: displayFont.bold, fontSize: fs.sm, letterSpacing: capsLetterSpacing(fs.sm),
+    color: colors.buttonTextOnOrange,
+  },
+  buttonTextDisabled: { color: colors.text2 },
+  errorText: { fontFamily: bodyFont.regular, fontSize: fs.sm, lineHeight: 18, color: colors.orange, textAlign: 'center' },
   helper: { marginTop: 32, alignItems: 'center' },
-  helperLine: { fontFamily: bodyFont.regular, fontSize: 11, color: colors.text3, lineHeight: 18, textAlign: 'center' },
-  helperAccent: { color: colors.orangeDim },
+  helperLine: { fontFamily: bodyFont.regular, fontSize: fs.xs, color: colors.text2, lineHeight: 18, textAlign: 'center' },
 });

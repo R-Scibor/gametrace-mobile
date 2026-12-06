@@ -6,11 +6,14 @@ import { useTranslation } from 'react-i18next';
 import { TabParamList } from '../navigation/types';
 import DateTimeField from '../components/DateTimeField';
 import GamePicker from '../components/GamePicker';
+import ScreenHeader from '../components/ScreenHeader';
 import { createSession } from '../api/sessions';
+import { useGamesStore } from '../store/gamesStore';
 import { useSessionsStore } from '../store/sessionsStore';
 import { colors } from '../theme/colors';
 import { bodyFont } from '../theme/fonts';
 import { common } from '../theme/styles';
+import { fs, space } from '../theme/typography';
 import SaveErrorSheet from '../components/SaveErrorSheet';
 import { sessionSaveError, type SaveError } from '../utils/conflict';
 import { boundsI18nKey, sessionBounds, toApiInstant } from '../utils/sessionBounds';
@@ -34,13 +37,20 @@ export default function AddSessionScreen() {
     const [loading, setLoading] = useState(false);
     const [saveError, setSaveError] = useState<SaveError | null>(null);
 
+    const prefillGameId = prefill?.gameId;
+    const prefillDate = prefill?.date;
+    const prefillStart = prefill?.startTime;
+    const prefillEnd = prefill?.endTime;
+    const prefillNote = prefill?.note;
+
     useEffect(() => {
-        const start = combineDateTime(prefill?.date, prefill?.startTime);
-        const end = combineDateTime(prefill?.date, prefill?.endTime);
+        if (prefillGameId !== undefined) setGameId(prefillGameId);
+        if (prefillNote !== undefined) setNotes(prefillNote);
+        const start = combineDateTime(prefillDate, prefillStart);
+        const end = combineDateTime(prefillDate, prefillEnd);
         if (start) setStartTime(start);
         if (end) setEndTime(end);
-        // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, []);
+    }, [prefillGameId, prefillDate, prefillStart, prefillEnd, prefillNote]);
 
     const bounds = startTime && endTime ? sessionBounds(startTime, endTime, { create: true }) : null;
 
@@ -63,6 +73,11 @@ export default function AddSessionScreen() {
                 notes: notes.trim() || undefined,
             });
             useSessionsStore.getState().invalidate();
+            useGamesStore.getState().invalidate();
+            setGameId(null);
+            setStartTime(null);
+            setEndTime(null);
+            setNotes('');
             navigation.goBack();
         } catch (e: any) {
             if (__DEV__) console.log('createSession failed', e?.response?.status, e?.response?.data, e?.message);
@@ -73,13 +88,8 @@ export default function AddSessionScreen() {
 
     return (
         <SafeAreaView style={common.safe} edges={['top']}>
+            <ScreenHeader title={t('addTitle')} />
             <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-
-                {/* Header */}
-                <View style={styles.header}>
-                    <Text style={common.eyebrow}>◈ GAMETRACE</Text>
-                    <Text style={common.title}>{t('addTitle')}</Text>
-                </View>
 
                 {/* Game picker */}
                 <Text style={common.label}>{t('gameLabel')}</Text>
@@ -108,7 +118,7 @@ export default function AddSessionScreen() {
                     <TextInput
                         style={[common.input, styles.textArea]}
                         placeholder={t('notesPlaceholder')}
-                        placeholderTextColor={colors.text3}
+                        placeholderTextColor={colors.text2}
                         value={notes}
                         onChangeText={setNotes}
                         multiline
@@ -153,8 +163,7 @@ export default function AddSessionScreen() {
 }
 
 const styles = StyleSheet.create({
-    content: { paddingHorizontal: 20, paddingBottom: 40 },
-    header: { paddingTop: 0, paddingBottom: 20 },
+    content: { paddingHorizontal: space.xl, paddingBottom: 40 },
     textArea: { height: 80, paddingTop: 12 },
-    warnText: { fontFamily: bodyFont.regular, fontSize: 12, color: colors.warn, marginTop: 6 },
+    warnText: { fontFamily: bodyFont.regular, fontSize: fs.xs, color: colors.warn, marginTop: 6 },
 });

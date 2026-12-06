@@ -21,14 +21,15 @@
     "cancel": "CANCEL",
     "loading": "LOADING...",
     "understood": "GOT IT",
-    "back": "← BACK"
+    "back": "BACK",
+    "retry": "TRY AGAIN"
   },
   "alert": {
     "defaultTitle": "ERROR"
   },
   "conflict": {
     "heading": "Overlapping sessions",
-    "edit": "Edit →",
+    "edit": "Edit",
     "overlapMessage": "This time range overlaps another session.",
     "staleHeading": "Session changed",
     "staleMessage": "This session was changed in the meantime, for example by the bot. Its current version is below.",
@@ -38,12 +39,12 @@
     "defaultCancel": "Cancel"
   },
   "stale": {
-    "message": "Offline data · last sync {{time}}"
+    "message": "Offline data, last sync {{time}}"
   },
   "sample": {
     "label": "SAMPLE DATA",
     "text": "This is what GameTrace looks like once you've built up some history.",
-    "cta": "ADD A SESSION →",
+    "cta": "ADD A SESSION",
     "dismiss": "Hide"
   }
 }

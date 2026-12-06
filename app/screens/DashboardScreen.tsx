@@ -1,14 +1,16 @@
-import { useCallback, useEffect, useState } from 'react';
-import {
-    View, Text, ScrollView, TouchableOpacity, StyleSheet,
-    RefreshControl, ActivityIndicator, Linking,
-} from 'react-native';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { View, Text, ScrollView, TouchableOpacity, StyleSheet, RefreshControl, Linking, useWindowDimensions } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { useNavigation } from '@react-navigation/native';
+import { useNavigation, CompositeNavigationProp } from '@react-navigation/native';
+import { BottomTabNavigationProp } from '@react-navigation/bottom-tabs';
+import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useTranslation } from 'react-i18next';
+import { TabParamList, RootStackParamList } from '../navigation/types';
+import { openGameDetail } from '../navigation/gameDetailNav';
 import { useDashboard } from '../hooks/useDashboard';
 import { useRecentSessions } from '../hooks/useRecentSessions';
 import { useGameStats } from '../hooks/useGameStats';
+import { useRetryOnReconnect } from '../hooks/useRetryOnReconnect';
 import LiveTimer from '../components/LiveTimer';
 import PulsingDot from '../components/PulsingDot';
 import HeroSpotlight from '../components/HeroSpotlight';
@@ -16,19 +18,25 @@ import RecentSessionRow from '../components/RecentSessionRow';
 import GetStartedCard from '../components/GetStartedCard';
 import SamplePreviewBanner from '../components/SamplePreviewBanner';
 import Cover from '../components/Cover';
+import ErrorBanner from '../components/ErrorBanner';
+import ScreenHeader from '../components/ScreenHeader';
+import SectionHeader from '../components/SectionHeader';
 import StaleBanner from '../components/StaleBanner';
 import { Session } from '../types/api';
+import { common, refreshColors } from '../theme/styles';
+import { DashboardSkeleton } from '../components/skeletons';
 import { colors } from '../theme/colors';
 import { displayFont, bodyFont } from '../theme/fonts';
+import { fs, capsLetterSpacing, radius, space } from '../theme/typography';
 import { useEmptyAccountStore } from '../store/emptyAccountStore';
 import { DISCORD_INVITE_URL } from '../config';
 import {
     SAMPLE_DASHBOARD, SAMPLE_SESSIONS, SAMPLE_LAST_SESSION, SAMPLE_GAME_STATS,
 } from '../utils/sampleData';
+import { computeRecentLayout, heroHeightFor, LIST_BOTTOM_PADDING } from '../utils/dashboardLayout';
+import { pluralForm } from '../utils/plural';
 import i18n from '../i18n';
 import { intlLocale } from '../i18n/resolve';
-
-const ROW_HEIGHT = 66; // sessionRow: 44 cover + 16 vpadding + 2 border + 4 marginBottom — keep in sync with RecentSessionRow's styles.sessionRow
 
 const fmtHours = (seconds: number) => (seconds / 3600).toFixed(1);
 
@@ -42,16 +50,26 @@ const fmtHeaderDate = () => {
     return d.toLocaleDateString(intlLocale(i18n.language), { weekday: 'short', day: '2-digit', month: 'short' }).toUpperCase();
 };
 
+type DashboardNavigationProp = CompositeNavigationProp<
+    BottomTabNavigationProp<TabParamList, 'Dashboard'>,
+    NativeStackNavigationProp<RootStackParamList>
+>;
+
 export default function DashboardScreen() {
-    const navigation = useNavigation();
+    const navigation = useNavigation<DashboardNavigationProp>();
     const { t } = useTranslation('dashboard');
     const { data, loading, error, isStale, lastSyncTime, refresh } = useDashboard();
     const {
         data: recents, loading: recentsLoading, isStale: recentsStale,
-        lastSyncTime: recentsLastSync, refresh: refreshRecents,
+        lastSyncTime: recentsLastSync, error: recentsError, refresh: refreshRecents,
     } = useRecentSessions(data?.active_session?.id ?? null);
     const [refreshing, setRefreshing] = useState(false);
-    const [listHeight, setListHeight] = useState(0);
+    // Measure the viewport and the list's top edge, never the list itself: a flex:1
+    // region grows with its rows, which would feed back into the row count.
+    const [viewportHeight, setViewportHeight] = useState(0);
+    const [listTop, setListTop] = useState<number | null>(null);
+    const { height: windowHeight } = useWindowDimensions();
+    const heroHeight = heroHeightFor(windowHeight);
 
     const lastPlayed = !data?.active_session
         ? recents.find((s) => s.status === 'COMPLETED') ?? null
@@ -59,16 +77,53 @@ export default function DashboardScreen() {
     const { data: spotlightStats } = useGameStats(lastPlayed?.game_id);
 
     const setIsEmpty = useEmptyAccountStore((s) => s.setIsEmpty);
+    const resetIsEmpty = useEmptyAccountStore((s) => s.reset);
     const isEmpty = useEmptyAccountStore((s) => s.isEmpty);
     const [sampleDismissed, setSampleDismissed] = useState(false);
 
-    // Publish only once BOTH inputs have settled. Gating on the dashboard alone
-    // would publish `true` while recents still hold their `initialData: []`, then
-    // flip to `false` when the real list lands.
+    const hasCompletedRecent = recents.some((s) => s.status === 'COMPLETED');
+    const hasCompletedSummaryHistory = Boolean(
+        data && (
+            data.total_seconds_today > 0 ||
+            data.total_seconds_7d > 0 ||
+            data.total_seconds_30d > 0
+        ),
+    );
+    const hasPendingErrors = (data?.pending_errors?.length ?? 0) > 0;
+    const isContradictoryEmpty = (hasCompletedSummaryHistory || hasPendingErrors) && recents.length === 0;
+
+    // Publish only once BOTH inputs have real snapshots. Gating on
+    // recentsLoading alone would publish `true` when recents hold `initialData: []`
+    // after a failed first fetch (recentsLastSync stays null). A stale snapshot
+    // (isStale with recentsLastSync set) is still a valid snapshot.
+    // Never publish `true` when summary already shows history or an active session.
     useEffect(() => {
-        if (loading || !data || recentsLoading) return;
-        setIsEmpty(!data.active_session && !recents.some((s) => s.status === 'COMPLETED'));
-    }, [loading, data, recentsLoading, recents, setIsEmpty]);
+        if (loading || !data || recentsLoading || recentsLastSync == null || recentsError) return;
+        if (hasCompletedRecent) {
+            setIsEmpty(false);
+            return;
+        }
+        if (hasCompletedSummaryHistory || isContradictoryEmpty || Boolean(data.active_session)) {
+            if (isEmpty === true) resetIsEmpty();
+            return;
+        }
+        setIsEmpty(true);
+    }, [
+        loading, data, recentsLoading, recentsLastSync, recentsError,
+        hasCompletedRecent, hasCompletedSummaryHistory, isContradictoryEmpty, isEmpty, setIsEmpty, resetIsEmpty,
+    ]);
+
+    // When a dashboard poll lands while recents still lack a snapshot (e.g.
+    // after an offline first load) or contradict summary history with an empty
+    // list, retry recents once per dashboard sync.
+    const prevDashboardSyncRef = useRef<number | null>(null);
+    useEffect(() => {
+        if (lastSyncTime == null || lastSyncTime === prevDashboardSyncRef.current) return;
+        prevDashboardSyncRef.current = lastSyncTime;
+        if ((recentsLastSync == null || isContradictoryEmpty) && !recentsLoading) {
+            void refreshRecents();
+        }
+    }, [lastSyncTime, recentsLastSync, isContradictoryEmpty, recentsLoading, refreshRecents]);
 
     // The card also covers ERROR-only accounts, which still need guidance.
     const showGetStarted = isEmpty === true;
@@ -87,9 +142,34 @@ export default function DashboardScreen() {
         setRefreshing(false);
     }, [refresh, refreshRecents]);
 
+    const summaryFirstLoadError = Boolean(error && !data);
+    const recentsFirstLoadError = !preview && !recentsLoading && recentsError != null && recentsLastSync == null;
+
+    const retryFirstLoad = useCallback(async () => {
+        const tasks: Array<Promise<boolean>> = [];
+        if (summaryFirstLoadError || !data) tasks.push(refresh());
+        if (recentsFirstLoadError || recentsLastSync == null) tasks.push(refreshRecents());
+        if (tasks.length === 0) return true;
+        const results = await Promise.all(tasks);
+        return results.every(Boolean);
+    }, [summaryFirstLoadError, data, recentsFirstLoadError, recentsLastSync, refresh, refreshRecents]);
+
+    useRetryOnReconnect({
+        enabled: summaryFirstLoadError || recentsFirstLoadError,
+        onRetry: retryFirstLoad,
+    });
+
     const openActive = () => {
         if (data?.active_session) {
-            navigation.navigate('GameDetail', { gameId: data.active_session.game_id });
+            openGameDetail(
+                navigation,
+                {
+                    gameId: data.active_session.game_id,
+                    gameName: data.active_session.game_name,
+                    coverImageUrl: data.active_session.cover_image_url,
+                },
+                'Dashboard',
+            );
         }
     };
 
@@ -98,20 +178,38 @@ export default function DashboardScreen() {
         if (first) navigation.navigate('EditSession', { sessionId: first.id, status: 'ERROR' });
     };
 
+    const openSessionGame = (s: Session) => {
+        openGameDetail(
+            navigation,
+            {
+                gameId: s.game_id,
+                gameName: s.game?.primary_name,
+                coverImageUrl: s.game?.cover_image_url,
+            },
+            'Dashboard',
+        );
+    };
+
     const openSession = (s: Session) => {
         if (s.status === 'ERROR') {
             navigation.navigate('EditSession', { sessionId: s.id, status: 'ERROR' });
         } else {
-            navigation.navigate('GameDetail', { gameId: s.game_id });
+            openSessionGame(s);
         }
     };
+
+    const header = (
+        <ScreenHeader
+            title={t('title')}
+            right={<Text style={styles.headerDate}>{fmtHeaderDate()}</Text>}
+        />
+    );
 
     if (loading && !data) {
         return (
             <SafeAreaView style={styles.safe} edges={['top']}>
-                <View style={styles.center}>
-                    <ActivityIndicator color={colors.orange} />
-                </View>
+                {header}
+                <DashboardSkeleton />
             </SafeAreaView>
         );
     }
@@ -119,12 +217,11 @@ export default function DashboardScreen() {
     if (error && !data) {
         return (
             <SafeAreaView style={styles.safe} edges={['top']}>
-                <View style={styles.center}>
-                    <Text style={styles.errorText}>{error}</Text>
-                    <TouchableOpacity onPress={refresh} style={styles.retryBtn}>
-                        <Text style={styles.retryText}>{t('retry')}</Text>
-                    </TouchableOpacity>
-                </View>
+                {header}
+                <ErrorBanner
+                    onRetry={() => { void refresh(); void refreshRecents(); }}
+                    style={styles.staleWrap}
+                />
             </SafeAreaView>
         );
     }
@@ -133,34 +230,33 @@ export default function DashboardScreen() {
     const week = preview ? SAMPLE_DASHBOARD.total_seconds_7d : (data?.total_seconds_7d ?? 0);
     const month = preview ? SAMPLE_DASHBOARD.total_seconds_30d : (data?.total_seconds_30d ?? 0);
 
-    // last row's trailing margin can hang into the bottom edge, so it doesn't need counting.
-    const rowCapacity = Math.floor((listHeight + 4) / ROW_HEIGHT);
-    const visibleCount = Math.min(recents.length, rowCapacity);
-    const sampleVisibleCount = Math.min(SAMPLE_SESSIONS.length, rowCapacity);
+    const listHeight = viewportHeight > 0 && listTop != null
+        ? Math.max(0, viewportHeight - listTop - LIST_BOTTOM_PADDING)
+        : 0;
+    const { visibleCount, rowHeight } = computeRecentLayout(listHeight, recents.length);
+    const { visibleCount: sampleVisibleCount, rowHeight: sampleRowHeight } = computeRecentLayout(
+        listHeight,
+        SAMPLE_SESSIONS.length,
+    );
     const pendingCount = data?.pending_errors?.length ?? 0;
 
     return (
         <SafeAreaView style={styles.safe} edges={['top']}>
             <ScrollView
+                testID="dashboardScroll"
+                onLayout={(e) => setViewportHeight(e.nativeEvent.layout.height)}
                 contentContainerStyle={[styles.content, { flexGrow: 1 }]}
                 alwaysBounceVertical
                 refreshControl={
                     <RefreshControl
                         refreshing={refreshing}
                         onRefresh={onPullRefresh}
-                        tintColor={colors.orange}
-                        colors={[colors.orange]}
+                        {...refreshColors}
                     />
                 }
             >
                 {/* Header */}
-                <View style={styles.header}>
-                    <View>
-                        <Text style={styles.eyebrow}>◈ GAMETRACE</Text>
-                        <Text style={styles.title}>{t('title')}</Text>
-                    </View>
-                    <Text style={styles.headerDate}>{fmtHeaderDate()}</Text>
-                </View>
+                {header}
 
                 {!preview && staleSyncTimes.length > 0 && (
                     <StaleBanner lastSyncTime={Math.min(...staleSyncTimes)} style={styles.staleWrap} />
@@ -214,31 +310,30 @@ export default function DashboardScreen() {
                     </TouchableOpacity>
                 )}
 
-                {/* Idle spotlight — last played game */}
+                {/* Idle spotlight: last played game */}
                 {preview ? (
                     <HeroSpotlight
                         session={SAMPLE_LAST_SESSION}
                         stats={SAMPLE_GAME_STATS(SAMPLE_LAST_SESSION.game_id) ?? null}
                         onPress={() => {}}
                         disabled
+                        height={heroHeight}
                     />
                 ) : lastPlayed && (
                     <HeroSpotlight
                         session={lastPlayed}
                         stats={spotlightStats}
-                        onPress={() => navigation.navigate('GameDetail', { gameId: lastPlayed.game_id })}
+                        onPress={() => openSessionGame(lastPlayed)}
+                        height={heroHeight}
                     />
                 )}
 
                 {/* Error banner */}
                 {pendingCount > 0 && (
-                    <TouchableOpacity activeOpacity={0.85} onPress={openErrors} style={styles.errorBanner}>
-                        <Text style={styles.errorIcon}>⚠</Text>
+                    <TouchableOpacity testID="pending-errors-banner" activeOpacity={0.85} onPress={openErrors} style={styles.errorBanner}>
                         <View style={{ flex: 1 }}>
                             <Text style={styles.errorTitle}>
-                                {pendingCount === 1
-                                    ? t('errors.countOne', { count: pendingCount })
-                                    : t('errors.countOther', { count: pendingCount })}
+                                {t(`errors.count${pluralForm(i18n.language, pendingCount)}`, { count: pendingCount })}
                             </Text>
                             <Text style={styles.errorSub}>{t('errors.sub')}</Text>
                         </View>
@@ -248,31 +343,41 @@ export default function DashboardScreen() {
 
                 {/* Stat tiles */}
                 <View style={styles.tilesRow}>
-                    <StatTile label={t('tiles.today')} value={fmtHours(today)} unit="h" />
-                    <StatTile label={t('tiles.week')} value={fmtHours(week)} unit="h" />
-                    <StatTile label={t('tiles.month')} value={fmtHours(month)} unit="h" />
+                    <StatTile label={t('tiles.today')} value={fmtHours(today)} unit="h" seconds={today} />
+                    <StatTile label={t('tiles.week')} value={fmtHours(week)} unit="h" seconds={week} />
+                    <StatTile label={t('tiles.month')} value={fmtHours(month)} unit="h" seconds={month} />
                 </View>
 
                 {/* Recent sessions */}
-                <View style={styles.sectionHeader}>
-                    <Text style={styles.sectionLabel}>{t('recentSessions')}</Text>
-                    <View style={styles.sectionRule} />
-                </View>
+                <SectionHeader label={t('recentSessions')} style={styles.sectionHeader} />
 
                 <View
                     testID="listRegion"
                     style={styles.listRegion}
-                    onLayout={(e) => setListHeight(e.nativeEvent.layout.height)}
+                    onLayout={(e) => setListTop(e.nativeEvent.layout.y)}
                 >
                     {preview ? (
-                        SAMPLE_SESSIONS.slice(0, sampleVisibleCount).map((s) => (
-                            <RecentSessionRow key={s.id} session={s} />
+                        SAMPLE_SESSIONS.slice(0, sampleVisibleCount).map((s, i) => (
+                            <RecentSessionRow
+                                key={s.id}
+                                session={s}
+                                rowHeight={sampleRowHeight}
+                                showDivider={i < sampleVisibleCount - 1}
+                            />
                         ))
-                    ) : recents.length === 0 ? (
-                        <Text style={styles.emptyText}>{t('empty')}</Text>
+                    ) : recentsFirstLoadError ? (
+                        <ErrorBanner onRetry={() => { void refreshRecents(); }} style={styles.staleWrap} />
+                    ) : recentsLoading && recents.length === 0 ? null : recents.length === 0 ? (
+                        <Text style={common.stateText}>{t('empty')}</Text>
                     ) : (
-                        recents.slice(0, visibleCount).map((s) => (
-                            <RecentSessionRow key={s.id} session={s} onPress={() => openSession(s)} />
+                        recents.slice(0, visibleCount).map((s, i) => (
+                            <RecentSessionRow
+                                key={s.id}
+                                session={s}
+                                rowHeight={rowHeight}
+                                showDivider={i < visibleCount - 1}
+                                onPress={() => openSession(s)}
+                            />
                         ))
                     )}
                 </View>
@@ -281,14 +386,16 @@ export default function DashboardScreen() {
     );
 }
 
-function StatTile({ label, value, unit }: { label: string; value: string; unit: string }) {
+function StatTile({ label, value, unit, seconds }: { label: string; value: string; unit: string; seconds: number }) {
+    const hasTime = seconds > 0;
+    const isZero = value === '0.0';
     return (
         <View style={styles.tile}>
-            <View style={styles.tileRule} />
+            <View style={[styles.tileRule, !hasTime && styles.tileRuleEmpty]} />
             <View style={styles.tileBody}>
                 <Text style={styles.tileLabel}>{label}</Text>
                 <View style={styles.tileValueRow}>
-                    <Text style={styles.tileValue} numberOfLines={1} adjustsFontSizeToFit>{value}</Text>
+                    <Text style={[styles.tileValue, isZero && styles.tileValueEmpty]} numberOfLines={1} adjustsFontSizeToFit>{value}</Text>
                     <Text style={styles.tileUnit}>{unit}</Text>
                 </View>
             </View>
@@ -298,31 +405,17 @@ function StatTile({ label, value, unit }: { label: string; value: string; unit: 
 
 const styles = StyleSheet.create({
     safe: { flex: 1, backgroundColor: colors.bg },
-    center: { flex: 1, justifyContent: 'center', alignItems: 'center', padding: 24 },
     content: {},
 
-    // Header
-    header: {
-        paddingHorizontal: 20, paddingTop: 0, paddingBottom: 12,
-        flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-end',
-    },
-    eyebrow: {
-        fontFamily: displayFont.bold, fontSize: 11, letterSpacing: 3,
-        color: colors.orange, marginBottom: 4,
-    },
-    title: {
-        fontFamily: displayFont.bold, fontSize: 22, letterSpacing: -0.5,
-        color: colors.text,
-    },
     headerDate: {
-        fontFamily: displayFont.regular, fontSize: 11, letterSpacing: 1,
-        color: colors.text3,
+        fontFamily: displayFont.regular, fontSize: fs.xs, letterSpacing: capsLetterSpacing(fs.xs),
+        color: colors.text2,
     },
 
     // Active session card
     activeCard: {
-        marginHorizontal: 20, marginTop: 4, marginBottom: 12,
-        backgroundColor: colors.bg2, borderRadius: 4, overflow: 'hidden',
+        marginHorizontal: space.xl, marginBottom: space.md,
+        backgroundColor: colors.bg2, borderRadius: radius.md, overflow: 'hidden',
         borderWidth: 1, borderColor: colors.orange,
         shadowColor: colors.orange, shadowOpacity: 0.35, shadowRadius: 14, shadowOffset: { width: 0, height: 0 },
         elevation: 6,
@@ -330,86 +423,78 @@ const styles = StyleSheet.create({
     activeRow: { flexDirection: 'row' },
     coverWrap: { alignSelf: 'stretch', aspectRatio: 264 / 362 },
     cover: { width: '100%', height: '100%' },
-    coverPlaceholder: { backgroundColor: colors.bg3 },
-    activeMeta: { flex: 1, paddingHorizontal: 14, paddingVertical: 12, gap: 4 },
-    liveRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+    activeMeta: { flex: 1, paddingHorizontal: space.md, paddingVertical: space.md, gap: space.xs },
+    liveRow: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
     liveLabel: {
-        fontFamily: displayFont.bold, fontSize: 9, letterSpacing: 2, color: colors.orange,
+        fontFamily: displayFont.bold, fontSize: fs.xs, letterSpacing: capsLetterSpacing(fs.xs), color: colors.orange,
     },
     activeName: {
-        fontFamily: displayFont.bold, fontSize: 15, color: colors.text, lineHeight: 18,
+        fontFamily: displayFont.bold, fontSize: fs.lg, color: colors.text, lineHeight: 20,
     },
     timer: {
-        fontFamily: displayFont.bold, fontSize: 22, letterSpacing: 1, color: colors.orange,
+        fontFamily: displayFont.bold, fontSize: 28, color: colors.orange,
         marginTop: 2, fontVariant: ['tabular-nums'],
     },
     activeStartedAt: {
-        fontFamily: bodyFont.regular, fontSize: 11, color: colors.text3,
+        fontFamily: bodyFont.regular, fontSize: fs.xs, color: colors.text2,
     },
 
     // Error banner
     errorBanner: {
-        marginHorizontal: 20, marginBottom: 12,
-        backgroundColor: colors.warnTint, borderColor: colors.warnBorder, borderWidth: 1,
-        borderRadius: 4, paddingHorizontal: 14, paddingVertical: 10,
-        flexDirection: 'row', alignItems: 'center', gap: 10,
+        marginHorizontal: space.xl, marginBottom: space.md,
+        borderLeftWidth: 2, borderLeftColor: colors.warn,
+        paddingLeft: space.md, paddingVertical: space.xs,
+        flexDirection: 'row', alignItems: 'center', gap: space.md,
     },
-    errorIcon: { fontSize: 16, color: colors.warn },
-    errorTitle: { fontFamily: displayFont.regular, fontSize: 12, color: colors.warn },
-    errorSub: { fontFamily: bodyFont.regular, fontSize: 11, color: colors.text3, marginTop: 2 },
+    errorTitle: { fontFamily: displayFont.bold, fontSize: fs.sm, color: colors.warn },
+    errorSub: { fontFamily: bodyFont.regular, fontSize: fs.xs, color: colors.text2, marginTop: 2 },
     errorAction: {
-        fontFamily: displayFont.regular, fontSize: 11, color: colors.warn, letterSpacing: 0.5,
+        fontFamily: displayFont.bold, fontSize: fs.xs, color: colors.warn,
+        letterSpacing: capsLetterSpacing(fs.xs), textTransform: 'uppercase',
     },
-    staleWrap: { marginHorizontal: 20, marginBottom: 12 },
+    staleWrap: { marginHorizontal: space.xl, marginBottom: space.md },
 
     // Stat tiles
     tilesRow: {
-        flexDirection: 'row', gap: 10, paddingHorizontal: 20, marginBottom: 16,
+        flexDirection: 'row', gap: space.sm, paddingHorizontal: space.xl, marginBottom: space.lg,
     },
     tile: {
-        flex: 1, flexDirection: 'row',
-        backgroundColor: colors.bg2, borderRadius: 4,
+        flex: 1,
+        backgroundColor: colors.bg2, borderRadius: radius.md,
         borderWidth: 1, borderColor: colors.border,
         overflow: 'hidden',
     },
     tileRule: {
-        width: 3, backgroundColor: colors.orange, opacity: 0.7,
+        height: 3, backgroundColor: colors.orange,
+    },
+    tileRuleEmpty: {
+        backgroundColor: colors.border,
     },
     tileBody: {
-        flex: 1, paddingHorizontal: 10, paddingVertical: 10,
+        paddingHorizontal: space.md, paddingVertical: space.md,
     },
     tileLabel: {
-        fontFamily: displayFont.bold, fontSize: 10, letterSpacing: 2, color: colors.text3, marginBottom: 6,
+        fontFamily: displayFont.bold, fontSize: fs.xs, letterSpacing: capsLetterSpacing(fs.xs),
+        color: colors.text2, marginBottom: space.xs,
     },
-    tileValueRow: { flexDirection: 'row', alignItems: 'baseline', gap: 3 },
+    tileValueRow: { flexDirection: 'row', alignItems: 'baseline', gap: space.xs },
     tileValue: {
-        flexShrink: 1, fontFamily: displayFont.bold, fontSize: 32, letterSpacing: -1, color: colors.orange, lineHeight: 34,
+        flexShrink: 1, fontFamily: displayFont.bold, fontSize: 28, letterSpacing: -0.5,
+        color: colors.orange, lineHeight: 32,
+    },
+    tileValueEmpty: {
+        color: colors.text2,
     },
     tileUnit: {
-        fontFamily: displayFont.regular, fontSize: 14, color: colors.text3,
+        fontFamily: displayFont.regular, fontSize: fs.md, color: colors.text2,
     },
 
     // Section header
     sectionHeader: {
-        flexDirection: 'row', alignItems: 'center', gap: 8,
-        paddingHorizontal: 20, marginBottom: 8,
+        paddingHorizontal: space.xl,
+        marginBottom: space.sm,
     },
-    sectionLabel: {
-        fontFamily: displayFont.bold, fontSize: 10, letterSpacing: 2, color: colors.text3,
-    },
-    sectionRule: { flex: 1, height: 1, backgroundColor: colors.border },
 
-    // Recent sessions list region — flexes to remaining space; row count derived via onLayout
-    listRegion: { flex: 1 },
-
-    emptyText: {
-        textAlign: 'center', paddingVertical: 24,
-        fontFamily: bodyFont.regular, fontSize: 12, color: colors.text3,
-    },
-    errorText: {
-        fontFamily: bodyFont.regular, fontSize: 14, color: colors.orange,
-        textAlign: 'center', marginBottom: 16,
-    },
-    retryBtn: { borderColor: colors.orange, borderWidth: 1, paddingHorizontal: 16, paddingVertical: 10, borderRadius: 2 },
-    retryText: { fontFamily: displayFont.bold, fontSize: 12, letterSpacing: 2, color: colors.orange },
+    // Recent sessions list region: row count and height derive from viewport minus list top
+    listRegion: { paddingBottom: LIST_BOTTOM_PADDING },
 });

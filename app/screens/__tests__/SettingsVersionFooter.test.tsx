@@ -47,7 +47,7 @@ test('footer omits the build number when there is no native binary (Expo Go, dev
 test('detail line shows the short update id beside the backend version', async () => {
   const { getByText } = await render(<SettingsScreen />);
 
-  expect(getByText('45a04a4 · API —')).toBeTruthy();
+  expect(getByText('45a04a4, API -')).toBeTruthy();
 });
 
 test('detail line drops the update id where updates are disabled (Expo Go, dev client)', async () => {
@@ -55,5 +55,5 @@ test('detail line drops the update id where updates are disabled (Expo Go, dev c
 
   const { getByText } = await render(<SettingsScreen />);
 
-  expect(getByText('API —')).toBeTruthy();
+  expect(getByText('API -')).toBeTruthy();
 });

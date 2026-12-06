@@ -1,30 +1,42 @@
 import { useState, useEffect, useCallback } from 'react';
-import { View, Text, FlatList, TouchableOpacity, StyleSheet, TextInput, RefreshControl, useWindowDimensions } from 'react-native';
+import { View, Text, Animated, FlatList, TouchableOpacity, StyleSheet, TextInput, RefreshControl, useWindowDimensions } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useNavigation, useFocusEffect, useRoute, RouteProp, CompositeNavigationProp } from '@react-navigation/native';
 import { BottomTabNavigationProp } from '@react-navigation/bottom-tabs';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useTranslation } from 'react-i18next';
 import { getGames } from '../api/games';
-import { Game, GameListResponse, GameSort, LibraryFilter } from '../types/api';
-import { TabParamList, RootStackParamList } from '../navigation/types';
+import { GameSort, LibraryFilter, SortOrder } from '../types/api';
+import { LibraryStackParamList, TabParamList, RootStackParamList } from '../navigation/types';
 import { useGamesStore } from '../store/gamesStore';
+import { common, refreshColors } from '../theme/styles';
+import FadeChip from '../components/FadeChip';
+import ScreenHeader from '../components/ScreenHeader';
+import { GridSkeleton } from '../components/skeletons';
+import PressableScale from '../components/PressableScale';
+import { useFade } from '../hooks/useFade';
 import { colors } from '../theme/colors';
 import { displayFont, bodyFont } from '../theme/fonts';
+import { fs, capsLetterSpacing, space, radius } from '../theme/typography';
 import Cover from '../components/Cover';
 import ErrorBanner from '../components/ErrorBanner';
-import { useCachedFetch } from '../hooks/useCachedFetch';
+import { usePaginatedCachedFetch } from '../hooks/usePaginatedCachedFetch';
+import { useRetryOnReconnect } from '../hooks/useRetryOnReconnect';
 import StaleBanner from '../components/StaleBanner';
 import SamplePreviewBanner from '../components/SamplePreviewBanner';
+import { CloseIcon, ReviewIcon, SortChevronIcon } from '../components/icons/UiIcons';
 import { useEmptyAccountStore } from '../store/emptyAccountStore';
 import { SAMPLE_GAMES } from '../utils/sampleData';
+import { getDefaultSortOrder, LibraryTab, tabQuery, toggleOrder } from '../utils/librarySort';
+import { formatDuration } from '../utils/duration';
+import { formatShortDate } from '../utils/dateFormat';
+import { pluralForm } from '../utils/plural';
+import i18n from '../i18n';
 
 const PAGE_SIZE = 20;
-const EMPTY_PAGE: GameListResponse = { total: 0, items: [] };
 const SORT_KEYS: GameSort[] = ['name', 'playtime', 'last_played'];
 const GRID_PADDING = 14;
 const CELL_MARGIN = 6;
-const CELL_PADDING = 6;
 const TARGET_CELL_WIDTH = 190; // desired outer cell width; column count derived from it
 
 // Pure grid math: derive column count + cover size from the live window width so
@@ -33,70 +45,75 @@ export function computeGrid(width: number) {
     const available = width - GRID_PADDING * 2;
     const columns = Math.max(2, Math.floor(available / TARGET_CELL_WIDTH));
     const cellOuter = available / columns;
-    const cellWidth = cellOuter - (CELL_MARGIN + CELL_PADDING) * 2;
+    const cellWidth = cellOuter - CELL_MARGIN * 2;
     const cellHeight = Math.round(cellWidth * 362 / 264); // IGDB cover aspect
     return { columns, cellWidth, cellHeight };
 }
 
-type Tab = 'all' | 'other';
-
 type LibraryNavigationProp = CompositeNavigationProp<
-    BottomTabNavigationProp<TabParamList, 'Library'>,
-    NativeStackNavigationProp<RootStackParamList>
+    NativeStackNavigationProp<LibraryStackParamList, 'LibraryList'>,
+    CompositeNavigationProp<
+        BottomTabNavigationProp<TabParamList, 'Library'>,
+        NativeStackNavigationProp<RootStackParamList>
+    >
 >;
 
 export default function LibraryScreen() {
     const navigation = useNavigation<LibraryNavigationProp>();
-    const route = useRoute<RouteProp<TabParamList, 'Library'>>();
+    const route = useRoute<RouteProp<LibraryStackParamList, 'LibraryList'>>();
     const { t } = useTranslation('library');
     const { width } = useWindowDimensions();
     const grid = computeGrid(width);
-    const [activeTab, setActiveTab] = useState<Tab>('all');
-    const [games, setGames] = useState<Game[]>([]);
-    const [total, setTotal] = useState(0);
-    const [refreshing, setRefreshing] = useState(false);
+    const [activeTab, setActiveTab] = useState<LibraryTab>('all');
     const [query, setQuery] = useState('');
     const [debouncedQuery, setDebouncedQuery] = useState('');
     const [sort, setSort] = useState<GameSort>('name');
+    const [order, setOrder] = useState<SortOrder | null>(null);
     const [filter, setFilter] = useState<LibraryFilter | null>(null);
-    const [loadingMore, setLoadingMore] = useState(false);
-    const [paginationError, setPaginationError] = useState(false);
     const isEmpty = useEmptyAccountStore((s) => s.isEmpty);
     const [sampleDismissed, setSampleDismissed] = useState(false);
 
     const gamesStale = useGamesStore((s) => s.stale);
     const markGamesFresh = useGamesStore((s) => s.markFresh);
 
-    // "Inne" = everything not in the main library (ignored + unaccepted NEEDS_REVIEW stubs)
-    const inLibrary = activeTab === 'all' ? undefined : false;
-    const hasMore = games.length < total;
+    const effectiveOrder = order ?? getDefaultSortOrder(sort);
+    const tabFilter = tabQuery(activeTab);
 
     // Debounce the search box before hitting the server
     useEffect(() => {
-        const t = setTimeout(() => setDebouncedQuery(query.trim()), 300);
-        return () => clearTimeout(t);
+        const timer = setTimeout(() => setDebouncedQuery(query.trim()), 300);
+        return () => clearTimeout(timer);
     }, [query]);
 
     // Every input that changes the response is in the key; user text is escaped
     // so a q containing "&"/"=" can't collide with another combination.
-    const feature = `library:tab=${activeTab}&sort=${sort}&q=${encodeURIComponent(debouncedQuery)}&filter=${filter ? encodeURIComponent(`${filter.type}:${filter.value}`) : ''}`;
+    const feature = `library:tab=${activeTab}&sort=${sort}&order=${order ?? ''}&q=${encodeURIComponent(debouncedQuery)}&filter=${filter ? encodeURIComponent(`${filter.type}:${filter.value}`) : ''}`;
 
     const {
-        data: page0Data, isLoading: page0Loading, isStale: page0Stale,
-        lastSyncTime: page0SyncTime, error: page0Error, refetch: refetchPage0,
-    } = useCachedFetch<GameListResponse>(
+        items: games,
+        total,
+        isLoading: page0Loading,
+        isStale: page0Stale,
+        lastSyncTime: page0SyncTime,
+        error: page0Error,
+        paginationError,
+        refreshing,
+        loadMore,
+        onRefresh,
+        refetch: refetchPage0,
+    } = usePaginatedCachedFetch({
         feature,
-        () => getGames({ skip: 0, limit: PAGE_SIZE, q: debouncedQuery || undefined, inLibrary, sort, filter: filter ?? undefined }),
-        { initialData: EMPTY_PAGE, onSuccess: markGamesFresh },
-    );
-
-    // Page 0 lives in the cache hook; mirror it into the visible list. Any
-    // successful page-0 refetch resets appended pages (old reloadNonce behavior).
-    useEffect(() => {
-        const page = page0Data ?? EMPTY_PAGE;
-        setGames(page.items);
-        setTotal(page.total);
-    }, [page0Data]);
+        fetchPage: (skip) => getGames({
+            skip,
+            limit: PAGE_SIZE,
+            q: debouncedQuery || undefined,
+            ...tabFilter,
+            sort,
+            ...(order != null ? { order } : {}),
+            filter: filter ?? undefined,
+        }),
+        onSuccess: markGamesFresh,
+    });
 
     // The store flag means "no COMPLETED session", which is not the same as "no
     // games" — an account can hold bot-created or unaccepted stubs. The local
@@ -129,53 +146,43 @@ export default function LibraryScreen() {
             if (incoming) {
                 setFilter(incoming);
                 setSort('playtime');
+                setOrder(null);
                 navigation.setParams({ filter: undefined });
             }
         }, [route.params?.filter, navigation])
     );
 
-    // Ephemeral filter reset: stable deps → this callback's identity never changes,
-    // so its cleanup runs only on a real blur/unmount, clearing the drill-down filter.
-    // Sort is intentionally NOT reset here — a user-chosen (or drill-forced) sort
-    // persists across leaving and returning to the Library.
-    useFocusEffect(
-        useCallback(() => () => {
-            setFilter(null);
-        }, [])
-    );
+    // Ephemeral filter reset: clear the drill-down filter only when switching away
+    // from the Library tab (parent blur), keeping it intact when pushing GameDetail.
+    useEffect(() => {
+        const parent = navigation.getParent?.();
+        if (!parent?.addListener) return;
+        return parent.addListener('blur', () => setFilter(null));
+    }, [navigation]);
 
-    const loadMore = async () => {
-        if (loadingMore || page0Loading || !hasMore) return;
-        setLoadingMore(true);
-        try {
-            const res = await getGames({ skip: games.length, limit: PAGE_SIZE, q: debouncedQuery || undefined, inLibrary, sort, filter: filter ?? undefined });
-            setGames(prev => [...prev, ...res.items]);
-            setTotal(res.total);
-            setPaginationError(false);
-        } catch {
-            setPaginationError(true);
+    const handleSortPress = (key: GameSort) => {
+        if (key === sort) {
+            setOrder(toggleOrder(effectiveOrder));
+        } else {
+            setSort(key);
+            setOrder(null);
         }
-        setLoadingMore(false);
     };
 
-    const onRefresh = async () => {
-        setRefreshing(true);
-        await refetchPage0();
-        setRefreshing(false);
-    };
+    const shownCount = preview ? SAMPLE_GAMES.length : total;
+    const firstLoadError = !preview && !page0Loading && page0Error != null;
+    useRetryOnReconnect({ enabled: firstLoadError, onRetry: refetchPage0 });
+    const emptyMessage = debouncedQuery
+        ? t('empty.noResults')
+        : activeTab === 'review'
+            ? t('empty.review')
+            : activeTab === 'other'
+                ? t('empty.other')
+                : t('empty.default');
 
     return (
-        <SafeAreaView style={styles.safe} edges={['top']}>
-            {/* Header */}
-            <View style={styles.header}>
-                <View>
-                    <Text style={styles.eyebrow}>◈ GAMETRACE</Text>
-                    <Text style={styles.title}>{t('title')}</Text>
-                </View>
-                <Text style={styles.headerCount}>
-                    {t('gameCount', { count: preview ? SAMPLE_GAMES.length : total })}
-                </Text>
-            </View>
+        <SafeAreaView style={common.safe} edges={['top']}>
+            <ScreenHeader title={t('title')} />
 
             {/* Tabs */}
             <View style={styles.tabs}>
@@ -185,11 +192,20 @@ export default function LibraryScreen() {
                     onPress={() => setActiveTab('all')}
                 />
                 <TabButton
+                    label={t('tabs.review')}
+                    active={activeTab === 'review'}
+                    onPress={() => setActiveTab('review')}
+                />
+                <TabButton
                     label={t('tabs.other')}
                     active={activeTab === 'other'}
                     onPress={() => setActiveTab('other')}
                 />
             </View>
+
+            {activeTab === 'review' && (
+                <Text style={styles.reviewDescription}>{t('reviewDescription')}</Text>
+            )}
 
             {/* Search */}
             <View style={styles.searchWrap}>
@@ -197,7 +213,7 @@ export default function LibraryScreen() {
                 <TextInput
                     style={styles.search}
                     placeholder={t('searchPlaceholder')}
-                    placeholderTextColor={colors.text3}
+                    placeholderTextColor={colors.text2}
                     value={query}
                     onChangeText={setQuery}
                     autoCapitalize="none"
@@ -212,7 +228,7 @@ export default function LibraryScreen() {
                             {t(`filter.${filter.type}`)}: {filter.value}
                         </Text>
                         <TouchableOpacity onPress={() => setFilter(null)} hitSlop={8} accessibilityLabel={t('filter.clearAria')}>
-                            <Text style={styles.chipClear}>✕</Text>
+                            <CloseIcon size={14} color={colors.buttonTextOnOrange} />
                         </TouchableOpacity>
                     </View>
                 </View>
@@ -222,29 +238,37 @@ export default function LibraryScreen() {
             <View style={styles.sortRow}>
                 {SORT_KEYS.map((key) => {
                     const active = sort === key;
+                    const label = t(`sort.${key}`);
                     return (
-                        <TouchableOpacity
+                        <FadeChip
                             key={key}
-                            style={[styles.sortPill, active && styles.sortPillActive]}
-                            onPress={() => setSort(key)}
-                            activeOpacity={0.85}
-                        >
-                            <Text style={[styles.sortPillText, active && styles.sortPillTextActive]}>
-                                {t(`sort.${key}`)}
-                            </Text>
-                        </TouchableOpacity>
+                            style={styles.sortPill}
+                            active={active}
+                            label={label}
+                            onPress={() => handleSortPress(key)}
+                            accessibilityLabel={active ? `${label} ${t(`order.${effectiveOrder}`)}` : label}
+                            trailing={active ? (
+                                <SortChevronIcon size={12} color={colors.orange} direction={effectiveOrder} />
+                            ) : undefined}
+                        />
                     );
                 })}
             </View>
+
+            {(!page0Loading && !firstLoadError) || preview ? (
+                <Text style={styles.countLine}>
+                    {t(`gameCount${pluralForm(i18n.language, shownCount)}`, { count: shownCount })}
+                </Text>
+            ) : null}
 
             {!preview && page0Stale && page0SyncTime != null && (
                 <View style={styles.errorWrap}>
                     <StaleBanner lastSyncTime={page0SyncTime} />
                 </View>
             )}
-            {!preview && (page0Error != null || paginationError) && (
+            {!preview && (firstLoadError || paginationError) && (
                 <View style={styles.errorWrap}>
-                    <ErrorBanner />
+                    <ErrorBanner onRetry={firstLoadError ? refetchPage0 : undefined} />
                 </View>
             )}
             {preview && (
@@ -264,19 +288,20 @@ export default function LibraryScreen() {
                 contentContainerStyle={styles.gridContent}
                 columnWrapperStyle={styles.gridRow}
                 ListEmptyComponent={
-                    !page0Loading ? (
-                        <Text style={styles.emptyText}>
-                            {activeTab === 'other' ? t('empty.other') : t('empty.default')}
-                        </Text>
-                    ) : null
+                    page0Loading ? (
+                        <GridSkeleton columns={grid.columns} cellWidth={grid.cellWidth} cellHeight={grid.cellHeight} />
+                    ) : firstLoadError ? null : (
+                        <Text style={common.stateText}>{emptyMessage}</Text>
+                    )
                 }
                 renderItem={({ item }) => {
                     const needsReview = item.enrichment_status === 'NEEDS_REVIEW' && item.is_accepted !== true && !item.is_ignored;
+                    const playtime = formatDuration(item.total_seconds);
+                    const lastPlayed = item.last_played ? formatShortDate(item.last_played, i18n.language) : null;
                     return (
-                        <TouchableOpacity
-                            activeOpacity={0.85}
+                        <PressableScale
                             disabled={preview}
-                            style={[styles.cell, needsReview && styles.cellReview, item.is_ignored && styles.cellIgnored]}
+                            style={[styles.cell, item.is_ignored && styles.cellIgnored]}
                             onPress={() => navigation.navigate('GameDetail', {
                                 gameId: item.id,
                                 gameName: item.primary_name,
@@ -294,8 +319,8 @@ export default function LibraryScreen() {
                                     placeholderChar={item.primary_name[0]}
                                 />
                                 {needsReview && (
-                                    <View style={styles.reviewBadge}>
-                                        <Text style={styles.reviewBadgeText}>⚠</Text>
+                                    <View style={styles.reviewBadge} accessibilityLabel={t('card.needsReviewAria')}>
+                                        <ReviewIcon size={14} color={colors.warn} />
                                     </View>
                                 )}
                                 {item.is_ignored && (
@@ -304,8 +329,16 @@ export default function LibraryScreen() {
                                     </View>
                                 )}
                             </View>
-                            <Text style={[styles.cellName, { width: grid.cellWidth }]} numberOfLines={2}>{item.primary_name}</Text>
-                        </TouchableOpacity>
+                            <Text style={[styles.cellName, { width: grid.cellWidth }]} numberOfLines={1}>
+                                {item.primary_name}
+                            </Text>
+                            <View style={[styles.cellMetaRow, { width: grid.cellWidth }]}>
+                                <Text style={styles.cellMetaText}>{playtime}</Text>
+                                {lastPlayed != null && (
+                                    <Text style={styles.cellMetaText}>{lastPlayed}</Text>
+                                )}
+                            </View>
+                        </PressableScale>
                     );
                 }}
                 onEndReached={loadMore}
@@ -314,8 +347,7 @@ export default function LibraryScreen() {
                     <RefreshControl
                         refreshing={refreshing}
                         onRefresh={onRefresh}
-                        tintColor={colors.orange}
-                        colors={[colors.orange]}
+                        {...refreshColors}
                     />
                 }
             />
@@ -324,139 +356,127 @@ export default function LibraryScreen() {
 }
 
 function TabButton({ label, active, onPress }: { label: string; active: boolean; onPress: () => void }) {
+    const progress = useFade(active);
+    const inactiveOpacity = progress.interpolate({ inputRange: [0, 1], outputRange: [1, 0] });
     return (
-        <TouchableOpacity style={styles.tab} onPress={onPress} activeOpacity={0.7}>
-            <Text style={[styles.tabLabel, active && styles.tabLabelActive]}>{label}</Text>
-            <View style={[styles.tabRule, active && styles.tabRuleActive]} />
+        <TouchableOpacity style={styles.tab} onPress={onPress} activeOpacity={0.7} accessibilityState={{ selected: active }}>
+            <View>
+                <Animated.Text style={[styles.tabLabel, { opacity: inactiveOpacity }]}>{label}</Animated.Text>
+                <Animated.Text
+                    importantForAccessibility="no-hide-descendants"
+                    accessibilityElementsHidden
+                    style={[styles.tabLabel, styles.tabLabelActive, styles.tabLabelOverlay, { opacity: progress }]}
+                >
+                    {label}
+                </Animated.Text>
+            </View>
+            <Animated.View style={[styles.tabRule, styles.tabRuleActive, { opacity: progress }]} />
         </TouchableOpacity>
     );
 }
 
 const styles = StyleSheet.create({
-    safe: { flex: 1, backgroundColor: colors.bg },
-
-    header: {
-        paddingHorizontal: 20, paddingTop: 0, paddingBottom: 12,
-        flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-end',
-    },
-    eyebrow: {
-        fontFamily: displayFont.bold, fontSize: 11, letterSpacing: 3,
-        color: colors.orange, marginBottom: 4,
-    },
-    title: {
-        fontFamily: displayFont.bold, fontSize: 22, letterSpacing: -0.5, color: colors.text,
-    },
-    headerCount: {
-        fontFamily: displayFont.regular, fontSize: 11, letterSpacing: 1, color: colors.text3,
-    },
-
     // Tabs
     tabs: {
         flexDirection: 'row',
-        paddingHorizontal: 20,
-        gap: 20,
+        paddingHorizontal: space.xl,
+        gap: space.xl,
         borderBottomWidth: 1, borderBottomColor: colors.border,
     },
     tab: { flex: 1, paddingVertical: 10, alignItems: 'center' },
     tabLabel: {
-        fontFamily: displayFont.bold, fontSize: 11, letterSpacing: 2, color: colors.text3,
+        fontFamily: displayFont.bold, fontSize: fs.xs, letterSpacing: capsLetterSpacing(fs.xs), color: colors.text2,
     },
-    tabLabelActive: { color: colors.text },
+    tabLabelActive: { color: colors.orange },
+    tabLabelOverlay: { position: 'absolute', left: 0, right: 0, top: 0, textAlign: 'center' },
     tabRule: {
         position: 'absolute', left: 0, right: 0, bottom: -1,
-        height: 2, backgroundColor: 'transparent',
+        height: 2,
     },
     tabRuleActive: { backgroundColor: colors.orange },
+    reviewDescription: {
+        marginHorizontal: space.xl, marginTop: space.md,
+        fontFamily: bodyFont.regular, fontSize: fs.xs, color: colors.text2,
+    },
 
     // Search
     searchWrap: {
         flexDirection: 'row',
-        marginHorizontal: 20, marginTop: 12, marginBottom: 8,
+        marginHorizontal: space.xl, marginTop: space.md, marginBottom: space.sm,
         backgroundColor: colors.bg3,
         borderWidth: 1, borderColor: colors.borderBright,
-        borderRadius: 2, overflow: 'hidden',
+        borderRadius: radius.sm, overflow: 'hidden',
     },
     orangeBar: { width: 2, backgroundColor: colors.orange },
     search: {
-        flex: 1, paddingHorizontal: 12, paddingVertical: 10,
-        fontFamily: bodyFont.regular, fontSize: 14, color: colors.text,
+        flex: 1, paddingHorizontal: space.md, paddingVertical: 10,
+        fontFamily: bodyFont.regular, fontSize: fs.md, color: colors.text,
     },
 
     // Sort
-    sortRow: { flexDirection: 'row', gap: 8, marginHorizontal: 20, marginBottom: 8 },
+    sortRow: {
+        flexDirection: 'row', flexWrap: 'wrap', gap: space.sm,
+        marginHorizontal: space.xl, marginBottom: space.sm,
+    },
     sortPill: {
-        flex: 1,
-        backgroundColor: colors.bg3,
-        borderWidth: 1, borderColor: colors.borderBright,
-        borderRadius: 2,
-        paddingVertical: 8,
-        alignItems: 'center',
+        flexDirection: 'row', alignItems: 'center', gap: space.xs,
+        paddingHorizontal: space.md, paddingVertical: 8,
     },
-    sortPillActive: { backgroundColor: colors.orange, borderColor: colors.orange },
-    sortPillText: {
-        fontFamily: displayFont.bold, fontSize: 10, letterSpacing: 1, color: colors.text3,
+    countLine: {
+        marginHorizontal: space.xl, marginBottom: space.sm,
+        fontFamily: displayFont.regular, fontSize: fs.xs, letterSpacing: capsLetterSpacing(fs.xs), color: colors.text2,
     },
-    sortPillTextActive: { color: colors.buttonTextOnOrange },
 
     // Filter chip
-    chipRow: { flexDirection: 'row', marginHorizontal: 20, marginBottom: 8 },
+    chipRow: { flexDirection: 'row', marginHorizontal: space.xl, marginBottom: space.sm },
     chip: {
-        flexDirection: 'row', alignItems: 'center', gap: 8,
+        flexDirection: 'row', alignItems: 'center', gap: space.sm,
         alignSelf: 'flex-start', maxWidth: '100%',
         backgroundColor: colors.orange,
-        borderRadius: 2, paddingHorizontal: 10, paddingVertical: 6,
+        borderRadius: radius.sm, paddingHorizontal: 10, paddingVertical: 6,
     },
     chipText: {
         flexShrink: 1,
-        fontFamily: displayFont.bold, fontSize: 11, letterSpacing: 0.5,
+        fontFamily: displayFont.bold, fontSize: fs.xs, letterSpacing: capsLetterSpacing(fs.xs),
         color: colors.buttonTextOnOrange,
-    },
-    chipClear: {
-        fontFamily: displayFont.bold, fontSize: 12, color: colors.buttonTextOnOrange,
     },
 
     // Grid
-    gridContent: { paddingHorizontal: GRID_PADDING, paddingTop: 8, paddingBottom: 24 },
+    gridContent: { paddingHorizontal: GRID_PADDING, paddingTop: space.xs, paddingBottom: 24 },
     gridRow: { justifyContent: 'flex-start' },
     cell: {
-        margin: CELL_MARGIN, alignItems: 'center',
-        padding: CELL_PADDING, borderRadius: 4,
-        borderWidth: 1, borderColor: 'transparent',
-        backgroundColor: colors.bg2,
+        marginHorizontal: CELL_MARGIN,
+        marginVertical: 10,
     },
-    cellReview: { borderColor: colors.warnBorder, backgroundColor: colors.warnTint },
     cellIgnored: { opacity: 0.6 },
     coverWrap: { position: 'relative' },
-    cover: { borderRadius: 3, backgroundColor: colors.bg3 },
-    coverPlaceholder: {
-        backgroundColor: colors.bg3,
-        alignItems: 'center', justifyContent: 'center',
-    },
-    placeholderText: {
-        fontFamily: displayFont.bold, fontSize: 48, color: colors.text3,
-    },
+    cover: { borderRadius: radius.md, backgroundColor: colors.bg3, overflow: 'hidden' },
     reviewBadge: {
         position: 'absolute', top: 6, right: 6,
-        width: 22, height: 22, borderRadius: 11,
+        width: 24, height: 24, borderRadius: 12,
         backgroundColor: colors.bg, borderWidth: 1, borderColor: colors.warn,
         alignItems: 'center', justifyContent: 'center',
     },
-    reviewBadgeText: { fontSize: 12, color: colors.warn, lineHeight: 14 },
     ignoredBadge: {
         position: 'absolute', top: 6, left: 6,
         backgroundColor: colors.bg, borderWidth: 1, borderColor: colors.border,
-        borderRadius: 2, paddingHorizontal: 4, paddingVertical: 2,
+        borderRadius: radius.sm, paddingHorizontal: 6, paddingVertical: 2,
     },
-    ignoredBadgeText: { fontFamily: displayFont.bold, fontSize: 8, letterSpacing: 1, color: colors.text3 },
+    ignoredBadgeText: {
+        fontFamily: displayFont.bold, fontSize: fs.xs, letterSpacing: capsLetterSpacing(fs.xs), color: colors.text2,
+    },
     cellName: {
-        marginTop: 8, fontSize: 12,
-        fontFamily: bodyFont.medium, color: colors.text, textAlign: 'center',
+        marginTop: 8, fontSize: fs.sm,
+        fontFamily: bodyFont.medium, color: colors.text, textAlign: 'left',
+    },
+    cellMetaRow: {
+        marginTop: 2, flexDirection: 'row',
+        justifyContent: 'space-between', alignItems: 'center',
+    },
+    cellMetaText: {
+        fontFamily: bodyFont.regular, fontSize: fs.xs, color: colors.text2,
     },
 
-    emptyText: {
-        textAlign: 'center', paddingVertical: 32,
-        fontFamily: bodyFont.regular, fontSize: 12, color: colors.text3,
-    },
 
-    errorWrap: { marginHorizontal: 20, marginTop: 4, marginBottom: 4 },
+    errorWrap: { marginHorizontal: space.xl, marginTop: space.xs, marginBottom: space.xs },
 });

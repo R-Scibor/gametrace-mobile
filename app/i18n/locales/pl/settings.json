@@ -14,11 +14,10 @@
     "permissions": "Uprawnienia",
     "admin": "ADMIN",
     "delete": "Usuń konto",
-    "deleteSub": "Konto jest wyłączane natychmiast; dane są trwale usuwane po {{days}} dniach.",
+    "deleteSub": "Konto jest wyłączane natychmiast, a dane są trwale usuwane po {{days}} dniach.",
     "deleteAdmin": "Konta administratora nie mogą usuwać się same.",
     "deleteAction": "Usuń"
   },
-
   "preferences": {
     "language": "Język",
     "timezone": "Strefa czasowa",
@@ -63,10 +62,9 @@
     "botReminderSave": "Nie udało się zapisać przypomnienia. Spróbuj ponownie."
   },
   "timezonePicker": {
-    "change": "zmień",
+    "change": "ZMIEŃ",
     "search": "Szukaj strefy...",
     "noResults": "Brak wyników",
     "groupCommon": "CZĘSTE"
   }
 }
-

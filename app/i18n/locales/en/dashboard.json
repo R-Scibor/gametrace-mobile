@@ -5,9 +5,11 @@
   "startedAt": "since {{time}}",
   "errors": {
     "countOne": "{{count}} failed session needs attention",
+    "countFew": "{{count}} failed sessions need attention",
+    "countMany": "{{count}} failed sessions need attention",
     "countOther": "{{count}} failed sessions need attention",
     "sub": "The bot may have left sessions open",
-    "fix": "Fix →"
+    "fix": "Fix"
   },
   "tiles": {
     "today": "TODAY",
@@ -17,6 +19,10 @@
   "recentSessions": "RECENT SESSIONS",
   "empty": "No sessions to display",
   "errorBadge": "ERROR",
+  "source": {
+    "bot": "BOT",
+    "manual": "MANUAL"
+  },
   "hero": {
     "total": "TOTAL",
     "sessions": "SESSIONS",

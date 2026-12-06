@@ -63,7 +63,7 @@ test('restore overlap 409 Edit navigates to the blocker', async () => {
   await waitFor(() => expect(getByText('Hades')).toBeTruthy());
   await fireEvent.press(getByText('Hades'));
   await fireEvent.press(getByText('Przywróć sesję'));
-  await waitFor(() => expect(getByText('Edytuj →')).toBeTruthy());
-  await fireEvent.press(getByText('Edytuj →'));
+  await waitFor(() => expect(getByText('Edytuj')).toBeTruthy());
+  await fireEvent.press(getByText('Edytuj'));
   expect(mockNavigate).toHaveBeenCalledWith('EditSession', { sessionId: 99, status: 'COMPLETED' });
 });

@@ -34,7 +34,14 @@ test('exposes sessions as an array and marks the store fresh on network success'
   expect(Array.isArray(result.current.data)).toBe(true); // never null, even pre-fetch
   await waitFor(() => expect(result.current.data).toHaveLength(1));
   await waitFor(() => expect(useSessionsStore.getState().stale).toBe(false));
-  expect(listSessions).toHaveBeenCalledWith({ status: ['COMPLETED', 'ERROR'], limit: 5 });
+  expect(listSessions).toHaveBeenCalledWith({ status: ['COMPLETED', 'ERROR'], limit: 12 });
+});
+
+test('fetches only once on mount when store is fresh', async () => {
+  const { result } = await renderHook(() => useRecentSessions(null));
+
+  await waitFor(() => expect(result.current.data).toHaveLength(1));
+  expect(listSessions).toHaveBeenCalledTimes(1);
 });
 
 test('an activeSessionId transition triggers a refetch', async () => {
@@ -72,11 +79,13 @@ test('a failure after a successful sync keeps the data and flags stale', async (
   expect(result.current.isStale).toBe(true);
 });
 
-test('a failure with no snapshot leaves data as an empty array (errors swallowed)', async () => {
+test('a failure with no snapshot leaves data as an empty array and exposes error with null lastSyncTime', async () => {
   (listSessions as jest.Mock).mockRejectedValue(new Error('net'));
 
   const { result } = await renderHook(() => useRecentSessions(null));
 
   await waitFor(() => expect(result.current.loading).toBe(false));
   expect(result.current.data).toEqual([]);
+  expect(result.current.lastSyncTime).toBeNull();
+  expect(result.current.error).toBeTruthy();
 });

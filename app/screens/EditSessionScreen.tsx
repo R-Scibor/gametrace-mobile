@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { View, Text, TextInput, TouchableOpacity, StyleSheet, ScrollView } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRoute, useNavigation, RouteProp } from '@react-navigation/native';
@@ -9,22 +9,22 @@ import DateTimeField from '../components/DateTimeField';
 import Cover from '../components/Cover';
 import ConfirmSheet from '../components/ConfirmSheet';
 import SaveErrorSheet from '../components/SaveErrorSheet';
+import ScreenHeader from '../components/ScreenHeader';
 import { formatDuration } from '../utils/duration';
+import { formatFieldDateTime } from '../utils/dateFormat';
 import { apiErrorMessage } from '../utils/apiError';
 import { sessionSaveError, type SaveError } from '../utils/conflict';
 import { boundsI18nKey, emptyEndSeed, sessionBounds, toApiInstant } from '../utils/sessionBounds';
 import { getSession, patchSession, deleteSession } from '../api/sessions';
 import { Session } from '../types/api';
+import { useGamesStore } from '../store/gamesStore';
 import { useSessionsStore } from '../store/sessionsStore';
 import { colors } from '../theme/colors';
 import { displayFont, bodyFont } from '../theme/fonts';
 import { common } from '../theme/styles';
+import { fs, capsLetterSpacing, radius, space } from '../theme/typography';
 import ErrorBanner from '../components/ErrorBanner';
 import i18n from '../i18n';
-import { intlLocale } from '../i18n/resolve';
-
-const fmtDateTime = (iso: string) =>
-    new Date(iso).toLocaleString(intlLocale(i18n.language), { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' });
 
 export default function EditSessionScreen() {
     const route = useRoute<RouteProp<RootStackParamList, 'EditSession'>>();
@@ -41,23 +41,27 @@ export default function EditSessionScreen() {
     const [discardVisible, setDiscardVisible] = useState(false);
     const [saveError, setSaveError] = useState<SaveError | null>(null);
 
-    useEffect(() => {
+    const loadSession = useCallback(async () => {
         if (status === 'ONGOING') return;
-        (async () => {
-            try {
-                const s = await getSession(sessionId);
-                setSession(s);
-                if (s.end_time) setEndTime(new Date(s.end_time));
-                if (s.notes) setNotes(s.notes);
-            } catch {
-                setLoadError(true);
-            }
-        })();
-    }, [sessionId]);
+        setLoadError(false);
+        try {
+            const s = await getSession(sessionId);
+            setSession(s);
+            if (s.end_time) setEndTime(new Date(s.end_time));
+            if (s.notes) setNotes(s.notes);
+        } catch {
+            setLoadError(true);
+        }
+    }, [sessionId, status]);
+
+    useEffect(() => {
+        void loadSession();
+    }, [loadSession]);
 
     if (status === 'ONGOING') {
         return (
             <SafeAreaView style={common.safe} edges={['top']}>
+                <ScreenHeader title={t('editTitle')} onBack={() => navigation.goBack()} backLabel={t('back')} />
                 <View style={styles.center}>
                     <Text style={styles.blockedText}>{t('blockedOngoing')}</Text>
                 </View>
@@ -79,6 +83,7 @@ export default function EditSessionScreen() {
                 notes: notes.trim(),
             });
             useSessionsStore.getState().invalidate();
+            useGamesStore.getState().invalidate();
             navigation.goBack();
         } catch (e: any) {
             if (__DEV__) console.log('[patchSession] save failed', e?.response?.status, e?.response?.data, e?.message);
@@ -101,6 +106,7 @@ export default function EditSessionScreen() {
         try {
             await deleteSession(sessionId);
             useSessionsStore.getState().invalidate();
+            useGamesStore.getState().invalidate();
             navigation.goBack();
         } catch (e: any) {
             if (__DEV__) console.log('[discard] DELETE failed', e?.response?.status, JSON.stringify(e?.response?.data), e?.message);
@@ -120,20 +126,10 @@ export default function EditSessionScreen() {
 
     return (
         <SafeAreaView style={common.safe} edges={['top']}>
+            <ScreenHeader title={t('editTitle')} onBack={() => navigation.goBack()} backLabel={t('back')} />
             <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
 
-                {/* Header */}
-                <View style={styles.header}>
-                    <View style={common.headerTop}>
-                        <TouchableOpacity onPress={() => navigation.goBack()} hitSlop={12}>
-                            <Text style={common.back}>{t('back')}</Text>
-                        </TouchableOpacity>
-                        <Text style={common.eyebrow}>◈ GAMETRACE</Text>
-                    </View>
-                    <Text style={common.title}>{t('editTitle')}</Text>
-                </View>
-
-                {loadError && <ErrorBanner message={t('errors.sessionLoad')} style={styles.errorWrap} />}
+                {loadError && <ErrorBanner message={t('errors.sessionLoad')} onRetry={loadSession} style={styles.errorWrap} />}
 
                 {/* Session context */}
                 {session && (
@@ -158,12 +154,12 @@ export default function EditSessionScreen() {
                         <View style={styles.metaRow}>
                             <View style={styles.metaCell}>
                                 <Text style={styles.metaLabel}>{t('startLabel')}</Text>
-                                <Text style={styles.metaValue}>{fmtDateTime(session.start_time)}</Text>
+                                <Text style={styles.metaValue}>{formatFieldDateTime(new Date(session.start_time), i18n.language)}</Text>
                             </View>
                             <View style={styles.metaCell}>
                                 <Text style={styles.metaLabel}>{t('durationLabel')}</Text>
                                 <Text style={[styles.metaValue, styles.metaDuration]}>
-                                    {durationValid ? formatDuration(rawDuration) : '—'}
+                                    {durationValid ? formatDuration(rawDuration) : '-'}
                                 </Text>
                             </View>
                         </View>
@@ -191,7 +187,7 @@ export default function EditSessionScreen() {
                     <TextInput
                         style={[common.input, styles.textArea]}
                         placeholder={t('notesPlaceholder')}
-                        placeholderTextColor={colors.text3}
+                        placeholderTextColor={colors.text2}
                         value={notes}
                         onChangeText={setNotes}
                         multiline
@@ -255,41 +251,50 @@ export default function EditSessionScreen() {
 }
 
 const styles = StyleSheet.create({
-    content: { paddingHorizontal: 20, paddingBottom: 40 },
-    header: { paddingTop: 0, paddingBottom: 20 },
+    content: { paddingHorizontal: space.xl, paddingBottom: 40 },
     textArea: { height: 80, paddingTop: 12 },
     errorWrap: { marginBottom: 4 },
 
     contextCard: {
-        backgroundColor: colors.bg2, borderWidth: 1, borderColor: colors.border,
-        borderRadius: 4, padding: 14,
+        paddingVertical: space.sm,
     },
-    gameRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-    cover: { width: 40, height: 54, borderRadius: 2, backgroundColor: colors.bg3 },
-    gameName: { fontFamily: displayFont.bold, fontSize: 16, color: colors.text },
+    gameRow: { flexDirection: 'row', alignItems: 'center', gap: space.md },
+    cover: { width: 60, height: 80, borderRadius: radius.md, backgroundColor: colors.bg3 },
+    gameName: { fontFamily: displayFont.bold, fontSize: fs.lg, color: colors.text },
     badgeRow: { flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 6 },
-    sourceText: { fontFamily: displayFont.bold, fontSize: 10, letterSpacing: 1.5, color: colors.text3 },
-    errorBadge: { fontFamily: displayFont.bold, fontSize: 10, letterSpacing: 2, color: colors.warn },
+    sourceText: {
+        fontFamily: displayFont.bold, fontSize: fs.xs,
+        letterSpacing: capsLetterSpacing(fs.xs), color: colors.text2,
+    },
+    errorBadge: {
+        fontFamily: displayFont.bold, fontSize: fs.xs,
+        letterSpacing: capsLetterSpacing(fs.xs), color: colors.warn,
+    },
     metaRow: {
-        flexDirection: 'row', marginTop: 14, paddingTop: 12,
-        borderTopWidth: 1, borderTopColor: colors.border,
+        flexDirection: 'row', marginTop: space.md, paddingVertical: space.md,
+        borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border,
+        borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.border,
     },
     metaCell: { flex: 1 },
-    metaLabel: { fontFamily: displayFont.bold, fontSize: 10, letterSpacing: 2, color: colors.text3, marginBottom: 4 },
-    metaValue: { fontFamily: bodyFont.regular, fontSize: 14, color: colors.text },
-    metaDuration: { fontFamily: displayFont.bold, color: colors.orange },
-    warnText: { fontFamily: bodyFont.regular, fontSize: 12, color: colors.warn, marginTop: 6 },
+    metaLabel: {
+        fontFamily: displayFont.bold, fontSize: fs.xs,
+        letterSpacing: capsLetterSpacing(fs.xs), color: colors.text2, marginBottom: space.xs,
+    },
+    metaValue: { fontFamily: bodyFont.regular, fontSize: fs.md, color: colors.text },
+    metaDuration: { fontFamily: displayFont.bold, fontSize: fs.md, color: colors.orange },
+    warnText: { fontFamily: bodyFont.regular, fontSize: fs.xs, color: colors.warn, marginTop: 6 },
     discardButton: {
-        borderWidth: 1, borderColor: colors.warnBorder, borderRadius: 2,
+        borderWidth: 1, borderColor: colors.warnBorder, borderRadius: radius.sm,
         paddingVertical: 13, alignItems: 'center', marginTop: 10,
     },
     discardButtonText: {
-        fontFamily: displayFont.bold, fontSize: 13, letterSpacing: 2, color: colors.warn,
+        fontFamily: displayFont.bold, fontSize: fs.sm,
+        letterSpacing: capsLetterSpacing(fs.sm), color: colors.warn,
     },
 
-    center: { flex: 1, justifyContent: 'center', alignItems: 'center', paddingHorizontal: 20 },
+    center: { flex: 1, justifyContent: 'center', alignItems: 'center', paddingHorizontal: space.xl },
     blockedText: {
-        fontFamily: displayFont.bold, fontSize: 13, letterSpacing: 2,
-        color: colors.text3, textAlign: 'center',
+        fontFamily: displayFont.bold, fontSize: fs.sm,
+        color: colors.text2, textAlign: 'center',
     },
 });

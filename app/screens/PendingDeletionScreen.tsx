@@ -4,10 +4,13 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
 import { cancelDeletion, logout as logoutApi } from '../api/profile';
 import { useAuthStore } from '../store/authStore';
-import { daysLeftUntil, formatPurgeDateOnly } from '../utils/accountDeletion';
 import { colors } from '../theme/colors';
 import { bodyFont, displayFont } from '../theme/fonts';
 import { common } from '../theme/styles';
+import { fs, capsLetterSpacing, space } from '../theme/typography';
+import ScreenHeader from '../components/ScreenHeader';
+import SectionHeader from '../components/SectionHeader';
+import DeletionStatusPanel from '../components/DeletionStatusPanel';
 
 const CAVEAT_KEYS = ['restore', 'lost', 'permanent'] as const;
 
@@ -24,11 +27,6 @@ export default function PendingDeletionScreen() {
   const [msgTone, setMsgTone] = useState<'ok' | 'err'>('ok');
 
   if (!pending && !msg) return null;
-
-  const days = pending
-    ? daysLeftUntil(pending.purge_at, pending.days_left)
-    : 0;
-  const date = pending ? formatPurgeDateOnly(pending.purge_at) : '';
 
   const onCancel = async () => {
     if (busy || !pending) return;
@@ -65,36 +63,19 @@ export default function PendingDeletionScreen() {
 
   return (
     <SafeAreaView style={common.safe} edges={['top', 'bottom']}>
+      <ScreenHeader title={t('pending.title')} />
       <ScrollView contentContainerStyle={styles.content}>
-        <Text style={common.eyebrow}>{t('pending.eyebrow')}</Text>
-        <Text style={styles.title}>{t('pending.title')}</Text>
+        <Text style={styles.eyebrow}>{t('pending.eyebrow')}</Text>
         <Text style={styles.lead}>{t('pending.lead')}</Text>
 
-        {pending ? (
-          <View style={styles.panel}>
-            <View style={styles.panelItem}>
-              <Text style={styles.panelLabel}>{t('status.purgeLabel')}</Text>
-              <Text style={styles.panelValue}>
-                {t('status.purgeValue', { date })}
-              </Text>
-            </View>
-            <View style={styles.panelItem}>
-              <Text style={styles.panelLabel}>{t('status.daysLeftLabel')}</Text>
-              <Text style={styles.panelValue}>
-                {t('status.daysLeft', { count: days })}
-              </Text>
-            </View>
-            <Text style={styles.panelNote}>{t('status.purgeNote')}</Text>
-          </View>
-        ) : null}
+        {pending ? <DeletionStatusPanel status={pending} /> : null}
 
         {pending ? (
           <>
-            <Text style={styles.sectionTitle}>{t('pending.caveatsLabel')}</Text>
+            <SectionHeader label={t('pending.caveatsLabel')} style={styles.sectionHeader} />
             {CAVEAT_KEYS.map((key) => (
-              <View key={key} style={styles.bulletRow}>
-                <Text style={styles.bullet}>—</Text>
-                <Text style={styles.bulletText}>
+              <View key={key} style={styles.listRow}>
+                <Text style={styles.listText}>
                   {t(`pending.caveats.${key}`)}
                 </Text>
               </View>
@@ -150,82 +131,24 @@ export default function PendingDeletionScreen() {
 }
 
 const styles = StyleSheet.create({
-  content: { paddingHorizontal: 20, paddingBottom: 40, paddingTop: 12 },
-  title: {
-    fontFamily: displayFont.bold,
-    fontSize: 22,
-    letterSpacing: -0.5,
-    color: colors.text,
-  },
-  lead: {
-    fontFamily: bodyFont.regular,
-    fontSize: 14,
-    color: colors.text2,
-    marginTop: 8,
-    lineHeight: 20,
-  },
-  panel: {
-    marginTop: 20,
-    backgroundColor: colors.bg2,
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: 2,
-    padding: 14,
-    gap: 14,
-  },
-  panelItem: { gap: 4 },
-  panelLabel: {
-    fontFamily: displayFont.bold,
-    fontSize: 11,
-    letterSpacing: 2,
-    color: colors.text3,
-  },
-  panelValue: {
-    fontFamily: bodyFont.regular,
-    fontSize: 14,
-    color: colors.text,
-    lineHeight: 20,
-  },
-  panelNote: {
-    fontFamily: bodyFont.regular,
-    fontSize: 12,
-    color: colors.text3,
-    lineHeight: 17,
-  },
-  sectionTitle: {
-    fontFamily: displayFont.bold,
-    fontSize: 15,
-    letterSpacing: -0.2,
-    color: colors.text,
-    marginTop: 24,
-    marginBottom: 8,
-  },
-  bulletRow: {
-    flexDirection: 'row',
-    gap: 8,
-    marginBottom: 6,
-  },
-  bullet: {
-    fontFamily: bodyFont.regular,
-    fontSize: 13,
-    color: colors.text3,
-  },
-  bulletText: {
-    flex: 1,
-    fontFamily: bodyFont.regular,
-    fontSize: 13,
-    color: colors.text2,
-    lineHeight: 18,
-  },
-  feedback: {
-    fontFamily: bodyFont.regular,
-    fontSize: 13,
-    color: colors.text,
-    marginTop: 16,
-    lineHeight: 18,
-  },
-  feedbackErr: {
+  content: { paddingHorizontal: space.xl, paddingBottom: space.md },
+  eyebrow: {
+    fontFamily: displayFont.bold, fontSize: fs.xs, letterSpacing: capsLetterSpacing(fs.xs),
     color: colors.warn,
   },
-  actions: { marginTop: 28 },
+  lead: {
+    fontFamily: bodyFont.regular, fontSize: fs.md, color: colors.text2,
+    marginTop: space.sm, lineHeight: 20,
+  },
+  sectionHeader: {
+    marginTop: space.xl + space.sm, marginBottom: space.xs,
+  },
+  listRow: { paddingVertical: space.md, borderBottomWidth: 1, borderBottomColor: colors.border },
+  listText: { fontFamily: bodyFont.regular, fontSize: fs.md, color: colors.text, lineHeight: 20 },
+  feedback: {
+    fontFamily: bodyFont.regular, fontSize: fs.md, color: colors.text,
+    marginTop: space.lg, lineHeight: 18,
+  },
+  feedbackErr: { color: colors.warn },
+  actions: { marginTop: space.xl },
 });

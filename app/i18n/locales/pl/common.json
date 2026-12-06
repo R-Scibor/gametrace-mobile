@@ -21,14 +21,15 @@
     "cancel": "ANULUJ",
     "loading": "ŁADOWANIE...",
     "understood": "ROZUMIEM",
-    "back": "← WSTECZ"
+    "back": "WSTECZ",
+    "retry": "SPRÓBUJ PONOWNIE"
   },
   "alert": {
     "defaultTitle": "BŁĄD"
   },
   "conflict": {
     "heading": "Nakładające się sesje",
-    "edit": "Edytuj →",
+    "edit": "Edytuj",
     "overlapMessage": "Ten przedział nachodzi na inną sesję.",
     "staleHeading": "Sesja zmieniona",
     "staleMessage": "Ta sesja została w międzyczasie zmieniona, na przykład przez bota. Poniżej jest jej aktualna wersja.",
@@ -38,12 +39,12 @@
     "defaultCancel": "Anuluj"
   },
   "stale": {
-    "message": "Dane offline · ostatnia synchronizacja {{time}}"
+    "message": "Dane offline, ostatnia synchronizacja {{time}}"
   },
   "sample": {
     "label": "PRZYKŁADOWE DANE",
     "text": "Tak będzie wyglądać GameTrace, gdy zbierzesz trochę historii.",
-    "cta": "DODAJ SESJĘ →",
+    "cta": "DODAJ SESJĘ",
     "dismiss": "Ukryj"
   }
 }

@@ -8,6 +8,7 @@ import { buildReportContext } from '../utils/reportContext';
 import { submitReport } from '../api/reports';
 import { colors } from '../theme/colors';
 import { bodyFont } from '../theme/fonts';
+import { common } from '../theme/styles';
 
 export default function ReportSheet() {
     const { t } = useTranslation('report');
@@ -47,14 +48,14 @@ export default function ReportSheet() {
             <Text style={sheetStyles.message}>
                 {t('body')}
             </Text>
-            <View style={styles.inputWrapper}>
-                <View style={styles.orangeBar} />
+            <View style={[common.inputWrapper, styles.inputWrapper]}>
+                <View style={common.orangeBar} />
                 <TextInput
                     style={styles.input}
                     value={message}
                     onChangeText={setMessage}
                     placeholder={t('placeholder')}
-                    placeholderTextColor={colors.text3}
+                    placeholderTextColor={colors.text2}
                     multiline
                     autoFocus
                     maxLength={1000}
@@ -78,11 +79,8 @@ export default function ReportSheet() {
 
 const styles = StyleSheet.create({
     inputWrapper: {
-        flexDirection: 'row', backgroundColor: colors.bg3, borderWidth: 1,
-        borderColor: colors.borderBright, borderRadius: 2, overflow: 'hidden',
         marginTop: 12, minHeight: 96,
     },
-    orangeBar: { width: 2, backgroundColor: colors.orange },
     input: {
         flex: 1, paddingHorizontal: 14, paddingVertical: 12,
         fontFamily: bodyFont.regular, fontSize: 15, color: colors.text,

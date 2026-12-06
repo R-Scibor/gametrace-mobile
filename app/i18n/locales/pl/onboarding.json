@@ -1,12 +1,12 @@
 {
   "welcome": {
-    "tagline": "— ŚLEDŹ SWOJĄ ROZGRYWKĘ —",
+    "tagline": "ŚLEDŹ SWOJĄ ROZGRYWKĘ",
     "official": "UŻYJ OFICJALNEGO SERWERA",
     "custom": "Użyj własnego serwera",
     "policyLink": "Polityka prywatności",
     "summary": "GameTrace powstał z myślą o samodzielnym hostowaniu. Oficjalny serwer to darmowa opcja dla wygody, utrzymywana w miarę możliwości.",
     "infoTitle": "Który serwer?",
-    "infoBody": "GameTrace jest pomyślany przede wszystkim do samodzielnego hostowania: uruchamiasz własny serwer, a dane zostają na nim.\n\nOficjalny serwer to opcja dla wygody, utrzymywana w miarę możliwości, bez gwarancji dostępności. Jeśli z niej skorzystasz, Twoje dane o rozgrywce i sesjach — oraz tożsamość Discord z połączenia konta — będą przechowywane na tym serwerze.\n\nLogowanie odbywa się kodem połączenia lub przez Discord OAuth, więc GameTrace nigdy nie widzi Twojego hasła do Discorda."
+    "infoBody": "GameTrace jest pomyślany przede wszystkim do samodzielnego hostowania: uruchamiasz własny serwer, a dane zostają na nim.\n\nOficjalny serwer to opcja dla wygody, utrzymywana w miarę możliwości, bez gwarancji dostępności. Jeśli z niej skorzystasz, Twoje dane o rozgrywce i sesjach, a także tożsamość Discord z połączenia konta, będą przechowywane na tym serwerze.\n\nLogowanie odbywa się kodem połączenia lub przez Discord OAuth, więc GameTrace nigdy nie widzi Twojego hasła do Discorda."
   },
   "policy": {
     "title": "OFICJALNY SERWER",
@@ -15,10 +15,10 @@
       "selfHost": "GameTrace powstał z myślą o samodzielnym hostowaniu. Oficjalny serwer to opcja dla wygody, a nie płatna usługa.",
       "bestEffort": "Działa w miarę możliwości: bez gwarancji dostępności ani SLA, może zostać wyłączony lub zresetowany.",
       "data": "Twoja rozgrywka, sesje i tożsamość Discord są przechowywane na tym serwerze, prowadzonym przez autora GameTrace.",
-      "auth": "Logowanie odbywa się kodem połączenia Discord lub przez OAuth — hasło do Discorda nigdy nie trafia do GameTrace."
+      "auth": "Logowanie odbywa się kodem połączenia Discord lub przez OAuth. Hasło do Discorda nigdy nie trafia do GameTrace."
     },
     "fullTitle": "POLITYKA PRYWATNOŚCI",
-    "summary": "Oficjalny serwer GameTrace przechowuje Twoją tożsamość Discord, sesje gier i ustawienia. Jest prowadzony jako osobisty projekt, w miarę możliwości — nie jest firmą — a Twoje dane nigdy nie są sprzedawane.\n\nKonto możesz usunąć w każdej chwili w Ustawieniach. Jeśli łączysz się z własnym serwerem, za dane na nim odpowiada jego operator.",
+    "summary": "Oficjalny serwer GameTrace przechowuje Twoją tożsamość Discord, sesje gier i ustawienia. Jest prowadzony jako osobisty projekt, w miarę możliwości, a nie jako firma, i Twoje dane nigdy nie są sprzedawane.\n\nKonto możesz usunąć w każdej chwili w Ustawieniach. Jeśli łączysz się z własnym serwerem, za dane na nim odpowiada jego operator.",
     "openFull": "Przeczytaj pełną politykę prywatności",
     "accept": "AKCEPTUJĘ I KONTYNUUJ",
     "connecting": "ŁĄCZENIE...",

@@ -21,7 +21,7 @@
     "newGames": "NEW GAMES",
     "subtitleAll": "over all time",
     "subtitleDays": "over the last {{days}} days",
-    "recordLabel": "RECORD · LONGEST SESSION"
+    "recordLabel": "RECORD: LONGEST SESSION"
   },
   "empty": {
     "sessions": "No sessions in this period",
@@ -30,25 +30,24 @@
   "showMore": "Show more",
   "showLess": "Show less",
   "labels": {
-    "activity": "ACTIVITY · DAY × TIME OF DAY",
+    "activity": "ACTIVITY",
     "activityTitle": "ACTIVITY",
     "trends": "TRENDS",
-    "trendsWithGranularity": "TRENDS · {{granularity}}",
+    "trend": {
+      "day": "DAILY TREND",
+      "week": "WEEKLY TREND",
+      "month": "MONTHLY TREND"
+    },
     "genres": "GENRES",
     "themes": "THEMES",
     "decades": "RELEASE DECADES"
   },
   "info": {
-    "activity": "When you play during the week. The day is split into 4 six-hour slots: Night (0–6), Morning (6–12), Afternoon (12–18), Evening (18–24). Brighter cell = more time. Tap a cell for details.",
-    "trend": "Playtime across successive periods. Bucket size depends on the selected range: daily / weekly / monthly. Tap a point to see its value.",
-    "genres": "A game usually has several genres, so each session counts toward every one of them. Bars show what you play most — they do not add up to 100%.",
-    "themes": "Same as genres: a game has multiple themes, so sessions count toward each. This ranks common themes; it is not a percentage split.",
-    "decades": "Playtime grouped by the game's release decade — which eras the games you play come from."
-  },
-  "granularity": {
-    "day": "DAILY",
-    "week": "WEEKLY",
-    "month": "MONTHLY"
+    "activity": "When you play during the week. The day is split into four six-hour slots: Night (0 to 6), Morning (6 to 12), Afternoon (12 to 18) and Evening (18 to 24). A brighter cell means more time. Tap a cell for details.",
+    "trend": "Playtime across successive periods. The bucket size depends on the selected range: daily, weekly or monthly. Tap a point to see its value.",
+    "genres": "A game usually has several genres, so each session counts toward every one of them. Bars show what you play most. They do not add up to 100%.",
+    "themes": "Same as genres: a game has several themes, so sessions count toward each one. This ranks the most common themes and is not a percentage split.",
+    "decades": "Playtime grouped by the release decade of each game, so you can see which eras your games come from."
   },
   "roles": {
     "developer": "DEVELOPERS",
@@ -58,7 +57,8 @@
     "night": "Night",
     "morning": "Morning",
     "afternoon": "Afternoon",
-    "evening": "Evening"
+    "evening": "Evening",
+    "readout": "{{day}}, {{bucket}}"
   },
   "dow": {
     "short": {
@@ -81,5 +81,7 @@
     }
   },
   "gameCountOne": "{{count}} game",
+  "gameCountFew": "{{count}} games",
+  "gameCountMany": "{{count}} games",
   "gameCountOther": "{{count}} games"
 }

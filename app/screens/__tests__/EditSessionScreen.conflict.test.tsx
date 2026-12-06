@@ -65,8 +65,8 @@ test('overlap 409 Edit pushes a new EditSession and leaves the current form', as
   await waitFor(() => expect(getByText('Celeste')).toBeTruthy());
 
   await fireEvent.press(getByText('ZAPISZ ZMIANY'));
-  await waitFor(() => expect(getByText('Edytuj →')).toBeTruthy());
-  await fireEvent.press(getByText('Edytuj →'));
+  await waitFor(() => expect(getByText('Edytuj')).toBeTruthy());
+  await fireEvent.press(getByText('Edytuj'));
 
   expect(mockPush).toHaveBeenCalledWith('EditSession', { sessionId: 99, status: 'COMPLETED' });
   expect(mockNavigate).not.toHaveBeenCalled();

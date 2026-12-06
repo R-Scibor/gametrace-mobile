@@ -8,6 +8,7 @@ import InfoButton from '../components/InfoButton';
 import { BottomSheet } from '../components/BottomSheet';
 import { colors } from '../theme/colors';
 import { displayFont, bodyFont } from '../theme/fonts';
+import { fs, capsLetterSpacing, radius, space } from '../theme/typography';
 
 // First screen on a clean install. Play users take the official server; the
 // self-host path stays one tap away and skips the official policy gate.
@@ -66,16 +67,19 @@ export default function WelcomeScreen({ onOfficial, onCustom }: {
 const styles = StyleSheet.create({
     safe: { flex: 1, backgroundColor: colors.bg },
     center: { flex: 1, justifyContent: 'center', alignItems: 'center', paddingHorizontal: 28 },
-    actions: { width: '100%', gap: 12, marginTop: 12 },
-    button: { backgroundColor: colors.orange, borderRadius: 2, paddingVertical: 15, alignItems: 'center' },
-    buttonText: { fontFamily: displayFont.bold, fontSize: 14, letterSpacing: 2, color: colors.buttonTextOnOrange },
+    actions: { width: '100%', gap: space.md, marginTop: space.md },
+    button: { backgroundColor: colors.orange, borderRadius: radius.sm, paddingVertical: 15, alignItems: 'center' },
+    buttonText: {
+        fontFamily: displayFont.bold, fontSize: fs.sm, letterSpacing: capsLetterSpacing(fs.sm),
+        color: colors.buttonTextOnOrange,
+    },
     linkRow: { paddingVertical: 10, alignItems: 'center' },
-    link: { fontFamily: bodyFont.regular, fontSize: 14, color: colors.text2 },
+    link: { fontFamily: bodyFont.regular, fontSize: fs.md, color: colors.text2 },
     summary: {
-        fontFamily: bodyFont.regular, fontSize: 13, lineHeight: 19, color: colors.text3,
+        fontFamily: bodyFont.regular, fontSize: fs.sm, lineHeight: 19, color: colors.text2,
         textAlign: 'center', marginTop: 24,
     },
-    infoRow: { marginTop: 4, alignItems: 'center' },
-    policyLinkRow: { paddingVertical: 16, alignItems: 'center' },
-    policyLink: { fontFamily: bodyFont.regular, fontSize: 12, color: colors.text3 },
+    infoRow: { marginTop: space.xs, alignItems: 'center' },
+    policyLinkRow: { paddingVertical: space.lg, alignItems: 'center' },
+    policyLink: { fontFamily: bodyFont.regular, fontSize: fs.xs, color: colors.text2 },
 });

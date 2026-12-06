@@ -5,7 +5,7 @@ import { colors } from '../theme/colors';
  * Formats uptime seconds into a human-readable tactical format (e.g. "14d 2h" or "5h 30m").
  */
 export function formatUptime(s: number | null): string {
-    if (s == null) return '—';
+    if (s == null) return '-';
     const d = Math.floor(s / 86400);
     const h = Math.floor((s % 86400) / 3600);
     const m = Math.floor((s % 3600) / 60);
@@ -26,5 +26,5 @@ export function botColor(status: string) {
 const botStyles = StyleSheet.create({
     statusOnline: { color: colors.orange },
     statusOffline: { color: colors.warn },
-    statusUnknown: { color: colors.text3 },
+    statusUnknown: { color: colors.text2 },
 });

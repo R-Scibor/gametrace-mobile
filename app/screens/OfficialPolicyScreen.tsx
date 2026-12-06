@@ -8,6 +8,8 @@ import { useServerStore } from '../store/serverStore';
 import { OFFICIAL_SERVER_HOST } from '../config';
 import { colors } from '../theme/colors';
 import { displayFont, bodyFont } from '../theme/fonts';
+import { fs, capsLetterSpacing, radius, space } from '../theme/typography';
+import ScreenHeader from '../components/ScreenHeader';
 
 const BULLET_KEYS = ['selfHost', 'bestEffort', 'data', 'auth'] as const;
 
@@ -39,18 +41,13 @@ export default function OfficialPolicyScreen({ onBack }: { onBack: () => void })
 
     return (
         <SafeAreaView style={styles.safe} edges={['top', 'bottom']}>
+            <ScreenHeader title={t('policy.title')} onBack={onBack} backLabel={tCommon('actions.back')} />
             <ScrollView contentContainerStyle={styles.content}>
-                <TouchableOpacity style={styles.backRow} onPress={onBack} activeOpacity={0.7}>
-                    <Text style={styles.back}>{tCommon('actions.back')}</Text>
-                </TouchableOpacity>
-
-                <Text style={styles.title}>{t('policy.title')}</Text>
                 <Text style={styles.intro}>{t('policy.intro')}</Text>
 
                 <View style={styles.bullets}>
                     {BULLET_KEYS.map((key) => (
                         <View key={key} style={styles.bulletRow}>
-                            <Text style={styles.bulletDot}>—</Text>
                             <Text style={styles.bulletText}>{t(`policy.bullets.${key}`)}</Text>
                         </View>
                     ))}
@@ -82,23 +79,22 @@ export default function OfficialPolicyScreen({ onBack }: { onBack: () => void })
 
 const styles = StyleSheet.create({
     safe: { flex: 1, backgroundColor: colors.bg },
-    content: { paddingHorizontal: 28, paddingVertical: 20 },
-    backRow: { paddingVertical: 8, alignSelf: 'flex-start' },
-    back: { fontFamily: displayFont.regular, fontSize: 12, letterSpacing: 1, color: colors.text3 },
-    title: { fontFamily: displayFont.bold, fontSize: 22, letterSpacing: -0.5, color: colors.text, marginTop: 12 },
-    intro: { fontFamily: bodyFont.regular, fontSize: 13, color: colors.text2, marginTop: 8 },
-    bullets: { marginTop: 16, gap: 10 },
-    bulletRow: { flexDirection: 'row', gap: 8 },
-    bulletDot: { fontFamily: bodyFont.regular, fontSize: 13, color: colors.orange, lineHeight: 20 },
-    bulletText: { flex: 1, fontFamily: bodyFont.regular, fontSize: 13, lineHeight: 20, color: colors.text2 },
-    policyBlock: {
-        marginTop: 24, paddingTop: 16,
-        borderTopWidth: 1, borderTopColor: colors.border,
+    content: { paddingHorizontal: space.xl, paddingBottom: space.xl },
+    intro: { fontFamily: bodyFont.regular, fontSize: fs.md, color: colors.text2 },
+    bullets: { marginTop: space.md },
+    bulletRow: {
+        paddingVertical: space.md,
+        borderBottomWidth: 1, borderBottomColor: colors.border,
     },
-    errorSlot: { minHeight: 20, justifyContent: 'center', marginTop: 12 },
-    errorText: { fontFamily: bodyFont.regular, fontSize: 12, lineHeight: 18, color: colors.orange, textAlign: 'center' },
-    button: { backgroundColor: colors.orange, borderRadius: 2, paddingVertical: 15, alignItems: 'center', marginTop: 8 },
+    bulletText: { fontFamily: bodyFont.regular, fontSize: fs.md, lineHeight: 20, color: colors.text },
+    policyBlock: { marginTop: space.lg },
+    errorSlot: { minHeight: 20, justifyContent: 'center', marginTop: space.md },
+    errorText: { fontFamily: bodyFont.regular, fontSize: fs.sm, lineHeight: 18, color: colors.orange, textAlign: 'center' },
+    button: { backgroundColor: colors.orange, borderRadius: radius.sm, paddingVertical: 15, alignItems: 'center', marginTop: space.sm },
     buttonDisabled: { backgroundColor: colors.bg4 },
-    buttonText: { fontFamily: displayFont.bold, fontSize: 14, letterSpacing: 2, color: colors.buttonTextOnOrange },
-    buttonTextDisabled: { color: colors.text3 },
+    buttonText: {
+        fontFamily: displayFont.bold, fontSize: fs.sm, letterSpacing: capsLetterSpacing(fs.sm),
+        color: colors.buttonTextOnOrange,
+    },
+    buttonTextDisabled: { color: colors.text2 },
 });

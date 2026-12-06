@@ -81,7 +81,7 @@ test('purge copy stays hidden when /health has no grace_days', async () => {
   mockGetHealth.mockResolvedValue({ status: 'ok' });
   const { findByText, queryByText } = await render(<DeleteAccountScreen />);
 
-  expect(await findByText('Co się stanie')).toBeTruthy();
+  expect(await findByText('CO SIĘ STANIE')).toBeTruthy();
   expect(queryByText(/trwale usunięte po/)).toBeNull();
 });
 

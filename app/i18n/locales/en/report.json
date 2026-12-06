@@ -10,7 +10,7 @@
   "fabA11y": "Send feedback",
   "merge": {
     "title": "DUPLICATE",
-    "explainer": "Pick the other game that looks like the same one. We'll review — this does not merge immediately.",
+    "explainer": "Pick the other game that looks like the same one. We'll review. This does not merge immediately.",
     "source": "SOURCE",
     "secondGame": "OTHER GAME",
     "searchPlaceholder": "Search games...",
