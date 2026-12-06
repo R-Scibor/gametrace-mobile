@@ -42,10 +42,11 @@ export function useCachedFetch<T>(
     const [lastSyncTime, setLastSyncTime] = useState<number | null>(null);
     const [error, setError] = useState<string | null>(null);
 
-    // Generation guards key change / unmount / enabled flip. Concurrent fetches
-    // for the SAME key (poll + pull-to-refresh) share a generation: last resolve
-    // wins, which is benign for idempotent reads.
+    // `generationRef` guards key change / unmount / enabled flip.
+    // `requestIdRef` guards out-of-order same-key responses (e.g. a slow poll
+    // resolving or rejecting after a newer pull-to-refresh or invalidation).
     const generationRef = useRef(0);
+    const requestIdRef = useRef(0);
     const failuresRef = useRef(0);
     const hasSnapshotRef = useRef(false);
     const keyRef = useRef(fullKey);
@@ -56,11 +57,12 @@ export function useCachedFetch<T>(
     optionsRef.current = options;
 
     const runNetwork = useCallback(async (gen: number, key: string): Promise<boolean> => {
+        const reqId = ++requestIdRef.current;
         if (!hasSnapshotRef.current) setIsLoading(true);
         let success: { value: T } | undefined;
         try {
             const result = await fetchFnRef.current();
-            if (gen !== generationRef.current) return true;
+            if (gen !== generationRef.current || reqId !== requestIdRef.current) return true;
             setData(result);
             setLastSyncTime(Date.now());
             hasSnapshotRef.current = true;
@@ -71,7 +73,9 @@ export function useCachedFetch<T>(
             void setCache(key, result);
             success = { value: result };
         } catch {
-            if (gen !== generationRef.current) return false;
+            // Superseded/cancelled work is not an active failure and must not
+            // mark the newer request stale or trigger reconnect backoff.
+            if (gen !== generationRef.current || reqId !== requestIdRef.current) return true;
             failuresRef.current += 1;
             if (hasSnapshotRef.current) {
                 if (failuresRef.current >= (optionsRef.current?.staleAfterFailures ?? 1)) {
@@ -93,6 +97,7 @@ export function useCachedFetch<T>(
     // server, user, or enabled flip), reset outward state, hydrate, then fetch.
     useEffect(() => {
         generationRef.current += 1;
+        requestIdRef.current += 1;
         const gen = generationRef.current;
         failuresRef.current = 0;
         hasSnapshotRef.current = false;
@@ -116,13 +121,17 @@ export function useCachedFetch<T>(
                 setData(entry.data);
                 setLastSyncTime(entry.timestamp);
                 hasSnapshotRef.current = true;
+                setError(null);
                 setIsLoading(false); // render cached content while the network settles
             }
             await runNetwork(gen, fullKey);
         })();
 
         // Ignore in-flight work from this key once it's gone.
-        return () => { generationRef.current += 1; };
+        return () => {
+            generationRef.current += 1;
+            requestIdRef.current += 1;
+        };
     }, [fullKey, runNetwork]);
 
     // Stable identity — callers put this in focus/poll/stale effect deps.

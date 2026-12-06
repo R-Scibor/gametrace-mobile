@@ -1,13 +1,13 @@
 import { useEffect, useRef } from 'react';
 import type { ReactNode, RefObject } from 'react';
 import {
-  AccessibilityInfo,
   Animated,
   StyleSheet,
   TouchableOpacity,
   View,
 } from 'react-native';
 import type { BottomTabBarProps } from '@react-navigation/bottom-tabs';
+import { useReduceMotionRef } from '../hooks/useFade';
 import { colors } from '../theme/colors';
 import { bodyFont } from '../theme/fonts';
 import { motion } from '../theme/motion';
@@ -68,10 +68,12 @@ function TabItem({
       return;
     }
 
-    Animated.spring(focusAnim, {
+    const anim = Animated.spring(focusAnim, {
       toValue,
       ...SPRING_CONFIG,
-    }).start();
+    });
+    anim.start();
+    return () => anim.stop();
   }, [isFocused, focusAnim, reduceMotionRef]);
 
   const scale = focusAnim.interpolate({
@@ -143,30 +145,7 @@ export default function AppTabBar({
   navigation,
   insets,
 }: BottomTabBarProps) {
-  const reduceMotionRef = useRef(false);
-
-  useEffect(() => {
-    let mounted = true;
-    AccessibilityInfo.isReduceMotionEnabled?.()
-      .then((enabled) => {
-        if (mounted) {
-          reduceMotionRef.current = Boolean(enabled);
-        }
-      })
-      .catch(() => {});
-
-    const subscription = AccessibilityInfo.addEventListener?.(
-      'reduceMotionChanged',
-      (enabled) => {
-        reduceMotionRef.current = Boolean(enabled);
-      },
-    );
-
-    return () => {
-      mounted = false;
-      subscription?.remove?.();
-    };
-  }, []);
+  const reduceMotionRef = useReduceMotionRef();
 
   return (
     <View

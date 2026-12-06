@@ -4,11 +4,18 @@ import * as Network from 'expo-network';
 import { useRetryOnReconnect, isStateReachable } from '../useRetryOnReconnect';
 
 let focusCallback: (() => void | (() => void)) | null = null;
+let focusCleanup: (() => void) | null = null;
 jest.mock('@react-navigation/native', () => ({
     useFocusEffect: (cb: () => void | (() => void)) => {
         const React = require('react');
         focusCallback = cb;
-        React.useEffect(() => cb(), [cb]);
+        React.useEffect(() => {
+            const res = cb();
+            focusCleanup = typeof res === 'function' ? res : null;
+            return () => {
+                if (typeof res === 'function') res();
+            };
+        }, [cb]);
     },
 }));
 
@@ -28,7 +35,13 @@ function emitAppState(state: AppStateStatus) {
 }
 
 function emitFocus() {
-    focusCallback?.();
+    const res = focusCallback?.();
+    focusCleanup = typeof res === 'function' ? res : null;
+}
+
+function emitBlur() {
+    focusCleanup?.();
+    focusCleanup = null;
 }
 
 function deferred<T>() {
@@ -43,6 +56,7 @@ function deferred<T>() {
 
 beforeEach(() => {
     focusCallback = null;
+    focusCleanup = null;
     networkListeners = [];
     appStateListeners = [];
 
@@ -320,4 +334,100 @@ test('backoff resets and pending timer clears when enabled becomes false', async
         emitFocus();
     });
     expect(onRetry).toHaveBeenCalledTimes(2);
+});
+
+test('returning to foreground re-queries reachability even when cached reachable was false', async () => {
+    (Network.getNetworkStateAsync as jest.Mock).mockResolvedValue({
+        isConnected: false,
+        isInternetReachable: false,
+    });
+    const onRetry = jest.fn().mockResolvedValue(true);
+
+    await renderHook(() => useRetryOnReconnect({ enabled: true, onRetry }));
+    await act(async () => {});
+    expect(onRetry).not.toHaveBeenCalled();
+
+    // Wi-Fi restored while backgrounded (listener dropped by OS)
+    (Network.getNetworkStateAsync as jest.Mock).mockResolvedValue({
+        isConnected: true,
+        isInternetReachable: true,
+    });
+
+    await act(async () => {
+        emitAppState('background');
+        emitAppState('active');
+    });
+
+    expect(onRetry).toHaveBeenCalledTimes(1);
+});
+
+test('blur and background pause backoff timers until focus/foreground returns', async () => {
+    jest.useFakeTimers();
+    (Network.getNetworkStateAsync as jest.Mock).mockResolvedValue({
+        isConnected: false,
+        isInternetReachable: false,
+    });
+    const onRetry = jest.fn().mockRejectedValue(new Error('net'));
+
+    await renderHook(() => useRetryOnReconnect({ enabled: true, onRetry }));
+    await act(async () => {});
+
+    // Attempt 1 fails -> schedules 2s timer
+    await act(async () => {
+        emitNetwork({ isConnected: true, isInternetReachable: true });
+    });
+    expect(onRetry).toHaveBeenCalledTimes(1);
+
+    // Blur cancels the pending timer; advancing time does not poll
+    await act(async () => {
+        emitBlur();
+        jest.advanceTimersByTime(10000);
+    });
+    expect(onRetry).toHaveBeenCalledTimes(1);
+
+    // Focus resumes and runs attempt 2 (backoff elapsed)
+    await act(async () => {
+        emitFocus();
+    });
+    expect(onRetry).toHaveBeenCalledTimes(2);
+
+    // Background cancels the 4s timer
+    await act(async () => {
+        emitAppState('background');
+        jest.advanceTimersByTime(10000);
+    });
+    expect(onRetry).toHaveBeenCalledTimes(2);
+});
+
+test('backoff resets if enabled becomes false while a retry is in flight', async () => {
+    jest.useFakeTimers();
+    (Network.getNetworkStateAsync as jest.Mock).mockResolvedValue({
+        isConnected: false,
+        isInternetReachable: false,
+    });
+    const pending = deferred<boolean>();
+    const onRetry = jest.fn().mockReturnValue(pending.promise);
+
+    const { rerender } = await renderHook(
+        ({ enabled }: { enabled: boolean }) => useRetryOnReconnect({ enabled, onRetry }),
+        { initialProps: { enabled: true } },
+    );
+    await act(async () => {});
+
+    await act(async () => {
+        emitNetwork({ isConnected: true, isInternetReachable: true });
+    });
+    expect(onRetry).toHaveBeenCalledTimes(1);
+
+    // Key changed / error cleared while retry is in flight
+    await rerender({ enabled: false });
+    await act(async () => {
+        pending.resolve(false);
+        await pending.promise;
+    });
+
+    await act(async () => {
+        jest.advanceTimersByTime(10000);
+    });
+    expect(onRetry).toHaveBeenCalledTimes(1);
 });

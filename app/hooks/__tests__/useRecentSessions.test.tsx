@@ -37,6 +37,13 @@ test('exposes sessions as an array and marks the store fresh on network success'
   expect(listSessions).toHaveBeenCalledWith({ status: ['COMPLETED', 'ERROR'], limit: 12 });
 });
 
+test('fetches only once on mount when store is fresh', async () => {
+  const { result } = await renderHook(() => useRecentSessions(null));
+
+  await waitFor(() => expect(result.current.data).toHaveLength(1));
+  expect(listSessions).toHaveBeenCalledTimes(1);
+});
+
 test('an activeSessionId transition triggers a refetch', async () => {
   const { rerender } = await renderHook(
     ({ id }: { id: number | null }) => useRecentSessions(id),

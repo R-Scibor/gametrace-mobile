@@ -236,3 +236,112 @@ test('missing user fails closed: idle, no fetch', async () => {
     expect(fetchFn).not.toHaveBeenCalled();
     expect(result.current.isLoading).toBe(false);
 });
+
+test('out-of-order same-key response and rejection are ignored when a newer refetch started', async () => {
+    const first = deferred<string>();
+    const second = deferred<string>();
+    let n = 0;
+    const fetchFn = jest.fn(() => (++n === 1 ? first.promise : second.promise));
+
+    const { result } = await renderHook(() => useCachedFetch<string>('feat', fetchFn));
+
+    await waitFor(() => expect(fetchFn).toHaveBeenCalledTimes(1));
+    let refetchPromise!: Promise<boolean>;
+    await act(async () => {
+        refetchPromise = result.current.refetch();
+    });
+    expect(fetchFn).toHaveBeenCalledTimes(2);
+
+    await act(async () => {
+        second.resolve('fresh');
+        await refetchPromise;
+    });
+    expect(result.current.data).toBe('fresh');
+    expect(result.current.isStale).toBe(false);
+
+    // Late resolution of the superseded first request does not overwrite fresh data
+    await act(async () => {
+        first.resolve('stale-old');
+    });
+    expect(result.current.data).toBe('fresh');
+    expect((await getCache<string>(KEY))?.data).toBe('fresh');
+});
+
+test('out-of-order same-key rejection does not flip isStale or return false after newer success', async () => {
+    const first = deferred<string>();
+    const second = deferred<string>();
+    let n = 0;
+    const fetchFn = jest.fn(() => (++n === 1 ? first.promise : second.promise));
+
+    const { result } = await renderHook(() => useCachedFetch<string>('feat', fetchFn));
+    await waitFor(() => expect(fetchFn).toHaveBeenCalledTimes(1));
+
+    await act(async () => {
+        const p = result.current.refetch();
+        second.resolve('fresh');
+        await p;
+    });
+    expect(result.current.isStale).toBe(false);
+
+    await act(async () => {
+        first.reject(new Error('timeout'));
+    });
+    expect(result.current.isStale).toBe(false);
+    expect(result.current.error).toBeNull();
+});
+
+test('cache hydration clears an early error set by a faster failing refetch', async () => {
+    // Pause AsyncStorage.getItem so an immediate refetch fails before disk hydration finishes.
+    const cacheGate = deferred<string | null>();
+    const realGetItem = AsyncStorage.getItem.bind(AsyncStorage);
+    await setCache(KEY, 'cached');
+    const serialized = await realGetItem(KEY);
+    const spy = jest.spyOn(AsyncStorage, 'getItem').mockImplementation(() => cacheGate.promise);
+
+    let call = 0;
+    const networkGate = deferred<string>();
+    const fetchFn = jest.fn(() => (++call === 1 ? Promise.reject(new Error('fast-fail')) : networkGate.promise));
+
+    const { result } = await renderHook(() => useCachedFetch<string>('feat', fetchFn));
+
+    // Trigger an early refetch before cache finishes hydrating
+    await act(async () => {
+        await result.current.refetch();
+    });
+    expect(result.current.error).toBe(getFetchErrorMessage());
+
+    // Now cache hydrates
+    await act(async () => {
+        cacheGate.resolve(serialized);
+    });
+    expect(result.current.data).toBe('cached');
+    expect(result.current.error).toBeNull();
+    spy.mockRestore();
+});
+
+test('superseded key-change rejection returns true so reconnect backoff is not triggered', async () => {
+    const first = deferred<string>();
+    const fetches: Record<string, () => Promise<string>> = {
+        a: () => first.promise,
+        b: () => Promise.resolve('B'),
+    };
+
+    const { result, rerender } = await renderHook(
+        ({ feature }: { feature: string }) => useCachedFetch<string>(feature, fetches[feature]),
+        { initialProps: { feature: 'a' } },
+    );
+
+    let refetchPromise!: Promise<boolean>;
+    await act(async () => {
+        refetchPromise = result.current.refetch();
+    });
+    await rerender({ feature: 'b' });
+    await waitFor(() => expect(result.current.data).toBe('B'));
+
+    let ok = false;
+    await act(async () => {
+        first.reject(new Error('old-key-fail'));
+        ok = await refetchPromise;
+    });
+    expect(ok).toBe(true);
+});

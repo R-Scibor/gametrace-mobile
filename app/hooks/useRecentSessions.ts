@@ -12,6 +12,7 @@ export const useRecentSessions = (activeSessionId: number | null | undefined) =>
     const stale = useSessionsStore((s) => s.stale);
     const markFresh = useSessionsStore((s) => s.markFresh);
     const prevActiveIdRef = useRef<number | null | undefined>(activeSessionId);
+    const hasMountedFocusRef = useRef(false);
 
     const { data, isLoading, isStale, lastSyncTime, error, refetch } = useCachedFetch<Session[]>(
         'recent-sessions',
@@ -19,9 +20,13 @@ export const useRecentSessions = (activeSessionId: number | null | undefined) =>
         { initialData: EMPTY_SESSIONS, onSuccess: markFresh },
     );
 
-    // Initial mount + tab focus
+    // Tab focus (skip initial mount since useCachedFetch already fetches on mount)
     useFocusEffect(
         useCallback(() => {
+            if (!hasMountedFocusRef.current) {
+                hasMountedFocusRef.current = true;
+                return;
+            }
             refetch();
         }, [refetch])
     );
