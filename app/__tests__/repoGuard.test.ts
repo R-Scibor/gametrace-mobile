@@ -50,7 +50,38 @@ describe('repo-wide copy rules for every locale file', () => {
       const bad = entries.filter(({ value }) => value.includes(' - '));
       expect(bad).toEqual([]);
     });
+
+    test(`${lang} taglines, deletion status plurals, and stats copy invariants hold`, () => {
+      const readJson = (name: string) =>
+        JSON.parse(fs.readFileSync(path.join(localesDir, lang, `${name}.json`), 'utf8'));
+
+      const auth = readJson('auth');
+      expect(auth.tagline).toBe(auth.tagline.toUpperCase());
+      expect(auth.tagline).not.toBe(auth.signIn);
+
+      const server = readJson('server');
+      expect(server.tagline).toBe(server.tagline.toUpperCase());
+
+      const onboarding = readJson('onboarding');
+      expect(onboarding.welcome.tagline).toBe(onboarding.welcome.tagline.toUpperCase());
+
+      const status = readJson('account').status;
+      for (const form of ['One', 'Few', 'Many', 'Other']) {
+        expect(status[`daysLeft${form}`]).toContain('{{count}}');
+      }
+      expect(Object.keys(status).some((k) => k.startsWith('daysLeft_'))).toBe(false);
+
+      const statsEntries = collectStrings(readJson('stats'), `${lang}/stats`);
+      expect(statsEntries.filter(({ value }) => value.includes('='))).toEqual([]);
+    });
   }
+
+  test('pl stats gameCount plural forms are all distinct', () => {
+    const plStats = JSON.parse(fs.readFileSync(path.join(localesDir, 'pl', 'stats.json'), 'utf8'));
+    expect(plStats.gameCountOne).not.toBe(plStats.gameCountFew);
+    expect(plStats.gameCountFew).not.toBe(plStats.gameCountMany);
+    expect(plStats.gameCountOne).not.toBe(plStats.gameCountMany);
+  });
 });
 
 describe('repo-wide source rules', () => {
@@ -129,6 +160,35 @@ describe('repo-wide source rules', () => {
     for (const f of ['StatsScreen', 'GameDetailScreen', 'TrashScreen', 'SettingsScreen']) {
       const src = sources.find((x) => x.file.replace(/\\/g, '/') === `screens/${f}.tsx`)!.text;
       expect(src).toContain('<PressableScale');
+    }
+  });
+
+  test('StatsScreen and stats components contain no bg2 card boxes', () => {
+    const statsFiles = sources.filter(({ file }) => {
+      const norm = file.replace(/\\/g, '/');
+      return norm === 'screens/StatsScreen.tsx' || norm.startsWith('components/stats/');
+    });
+    expect(statsFiles.length).toBeGreaterThan(0);
+    for (const { file, text } of statsFiles) {
+      expect({ file, hasBg2: /backgroundColor:\s*colors\.bg2/.test(text) }).toEqual({ file, hasBg2: false });
+    }
+  });
+
+  test('AuthScreen reuses Wordmark and main/gate screens use shared ScreenHeader', () => {
+    const authSrc = sources.find((x) => x.file.replace(/\\/g, '/') === 'screens/AuthScreen.tsx')!.text;
+    expect(authSrc).toContain('<Wordmark');
+    expect(authSrc).not.toContain('splash-icon');
+
+    for (const f of [
+      'SettingsScreen',
+      'TrashScreen',
+      'DeleteAccountScreen',
+      'PendingDeletionScreen',
+      'DeletionScheduledScreen',
+      'OfficialPolicyScreen',
+    ]) {
+      const src = sources.find((x) => x.file.replace(/\\/g, '/') === `screens/${f}.tsx`)!.text;
+      expect(src).toContain('<ScreenHeader');
     }
   });
 });
