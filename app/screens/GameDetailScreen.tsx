@@ -1,6 +1,6 @@
 import { useEffect, useState, useCallback } from 'react';
 import { View, Text, FlatList, TouchableOpacity, StyleSheet, RefreshControl, BackHandler } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useRoute, useNavigation, RouteProp, useFocusEffect, CompositeNavigationProp } from '@react-navigation/native';
 import { BottomTabNavigationProp } from '@react-navigation/bottom-tabs';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
@@ -60,6 +60,7 @@ export default function GameDetailScreen() {
     const route = useRoute<RouteProp<LibraryStackParamList, 'GameDetail'>>();
     const navigation = useNavigation<GameDetailNavigationProp>();
     const { t } = useTranslation('gameDetail');
+    const insets = useSafeAreaInsets();
     const { gameId, gameName, coverImageUrl, enrichmentStatus, isAccepted: initialAccepted, isIgnored: initialIgnored, fromTab } = route.params;
     const backLabel = fromTab === 'Dashboard' ? t('backDashboard') : fromTab === 'Stats' ? t('backStats') : t('back');
 
@@ -222,14 +223,21 @@ export default function GameDetailScreen() {
         : t('eyebrow.inLibrary');
 
     const header = (
-        <View style={styles.headerWrap}>
-            <CoverBackdrop gameId={gameId} fallbackUri={cover} bleed={0} />
+        <View style={[styles.headerWrap, { paddingTop: insets.top + space.sm }]}>
+            <CoverBackdrop gameId={gameId} fallbackUri={cover} bleed={0} height={300 + insets.top} />
             <View style={[common.headerTop, styles.headerTopRow]}>
                 <TouchableOpacity style={styles.backButton} onPress={() => leaveGameDetail(navigation, fromTab)} hitSlop={12}>
                     <ChevronLeftIcon size={14} color={colors.text2} />
                     <Text style={common.back}>{backLabel}</Text>
                 </TouchableOpacity>
-                <Text style={[common.eyebrow, styles.headerEyebrow]}>GAMETRACE</Text>
+                <TouchableOpacity
+                    style={styles.menuButton}
+                    onPress={() => setGameMenu(true)}
+                    hitSlop={12}
+                    accessibilityLabel={t('menu.title')}
+                >
+                    <MoreIcon size={22} color={colors.text} />
+                </TouchableOpacity>
             </View>
 
             <View style={styles.heroRow}>
@@ -268,15 +276,6 @@ export default function GameDetailScreen() {
                         </View>
                     )}
                 </View>
-
-                <TouchableOpacity
-                    style={styles.menuButton}
-                    onPress={() => setGameMenu(true)}
-                    hitSlop={12}
-                    accessibilityLabel={t('menu.title')}
-                >
-                    <MoreIcon size={22} color={colors.text} />
-                </TouchableOpacity>
             </View>
 
             <View style={styles.statsRow}>
@@ -285,7 +284,7 @@ export default function GameDetailScreen() {
                     <Text style={styles.statLabel}>{t('stats.sessions')}</Text>
                 </View>
                 <View style={styles.statCellMid}>
-                    <Text style={styles.statValue}>{formatDuration(totalSeconds)}</Text>
+                    <Text style={[styles.statValue, styles.statValueTotal]}>{formatDuration(totalSeconds)}</Text>
                     <Text style={styles.statLabel}>{t('stats.total')}</Text>
                 </View>
                 <View style={styles.statCell}>
@@ -305,7 +304,7 @@ export default function GameDetailScreen() {
     );
 
     return (
-        <SafeAreaView style={common.safe} edges={['top']}>
+        <View style={common.safe}>
             <FlatList
                 data={sessions}
                 keyExtractor={(item) => item.id.toString()}
@@ -317,6 +316,7 @@ export default function GameDetailScreen() {
                     <RefreshControl
                         refreshing={refreshing}
                         onRefresh={onRefresh}
+                        progressViewOffset={insets.top}
                         {...refreshColors}
                     />
                 }
@@ -332,6 +332,7 @@ export default function GameDetailScreen() {
                                 <Text style={styles.sessionDate}>{formatDate(item.start_time)}</Text>
                                 <Text style={[
                                     styles.sessionDuration,
+                                    item.status === 'ONGOING' && styles.sessionDurationOngoing,
                                     item.status === 'ERROR' && styles.sessionDurationError,
                                 ]}>
                                     {duration}
@@ -407,17 +408,16 @@ export default function GameDetailScreen() {
                 message={alert?.message}
                 onDismiss={() => setAlert(null)}
             />
-        </SafeAreaView>
+        </View>
     );
 }
 
 const styles = StyleSheet.create({
     listContent: { paddingBottom: 40 },
-    headerWrap: { paddingHorizontal: space.xl, paddingTop: 0 },
+    headerWrap: { paddingHorizontal: space.xl },
 
     headerTopRow: { justifyContent: 'space-between', alignItems: 'center' },
     backButton: { flexDirection: 'row', alignItems: 'center', gap: space.xs },
-    headerEyebrow: { marginBottom: 0 },
 
     heroRow: {
         flexDirection: 'row', alignItems: 'flex-start', gap: space.lg,
@@ -431,7 +431,7 @@ const styles = StyleSheet.create({
     coverPlaceholder: { alignItems: 'center', justifyContent: 'center' },
     placeholderText: { fontFamily: displayFont.bold, fontSize: 40, color: colors.text3 },
 
-    heroInfo: { flex: 1, minWidth: 0, gap: space.sm, paddingRight: 40 },
+    heroInfo: { flex: 1, minWidth: 0, gap: space.sm },
     heroEyebrow: { fontFamily: bodyFont.regular, fontSize: fs.xs, color: colors.text2 },
     gameTitle: {
         fontFamily: displayFont.bold, fontSize: fs.xl, letterSpacing: -0.5,
@@ -439,8 +439,8 @@ const styles = StyleSheet.create({
     },
 
     menuButton: {
-        position: 'absolute', top: 0, right: 0,
-        width: 40, height: 40,
+        paddingVertical: space.xs,
+        paddingLeft: space.sm,
         alignItems: 'center', justifyContent: 'center',
     },
 
@@ -471,7 +471,8 @@ const styles = StyleSheet.create({
         borderLeftWidth: StyleSheet.hairlineWidth, borderRightWidth: StyleSheet.hairlineWidth,
         borderColor: colors.border,
     },
-    statValue: { fontFamily: displayFont.bold, fontSize: fs.xl, color: colors.text },
+    statValue: { fontFamily: displayFont.bold, fontSize: fs.xl, color: colors.text, fontVariant: ['tabular-nums'] },
+    statValueTotal: { color: colors.orange },
     statLabel: {
         fontFamily: displayFont.bold, fontSize: fs.xs, letterSpacing: capsLetterSpacing(fs.xs),
         color: colors.text2, marginTop: space.xs,
@@ -481,12 +482,13 @@ const styles = StyleSheet.create({
     errorWrap: { marginTop: space.sm },
 
     sessionRow: {
-        paddingHorizontal: space.xl, paddingVertical: 14,
+        marginHorizontal: space.xl, paddingVertical: 14,
         borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.border,
     },
     sessionTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' },
     sessionDate: { fontFamily: bodyFont.medium, fontSize: fs.md, color: colors.text },
-    sessionDuration: { fontFamily: displayFont.bold, fontSize: fs.md, color: colors.orange },
+    sessionDuration: { fontFamily: displayFont.bold, fontSize: fs.md, color: colors.text, fontVariant: ['tabular-nums'] },
+    sessionDurationOngoing: { color: colors.orange },
     sessionDurationError: { color: colors.warn },
     sessionStatus: {
         fontFamily: displayFont.bold, fontSize: fs.xs, letterSpacing: capsLetterSpacing(fs.xs),

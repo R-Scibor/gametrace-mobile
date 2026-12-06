@@ -387,8 +387,8 @@ export default function DashboardScreen() {
 }
 
 function StatTile({ label, value, unit, seconds }: { label: string; value: string; unit: string; seconds: number }) {
-    const hasTime = seconds > 0;
     const isZero = value === '0.0';
+    const hasTime = seconds > 0 && !isZero;
     return (
         <View style={styles.tile}>
             <View style={[styles.tileRule, !hasTime && styles.tileRuleEmpty]} />
@@ -429,7 +429,7 @@ const styles = StyleSheet.create({
         fontFamily: displayFont.bold, fontSize: fs.xs, letterSpacing: capsLetterSpacing(fs.xs), color: colors.orange,
     },
     activeName: {
-        fontFamily: displayFont.bold, fontSize: fs.lg, color: colors.text, lineHeight: 20,
+        fontFamily: displayFont.bold, fontSize: fs.xl, letterSpacing: -0.3, color: colors.text, lineHeight: 24,
     },
     timer: {
         fontFamily: displayFont.bold, fontSize: 28, color: colors.orange,
@@ -480,7 +480,7 @@ const styles = StyleSheet.create({
     tileValueRow: { flexDirection: 'row', alignItems: 'baseline', gap: space.xs },
     tileValue: {
         flexShrink: 1, fontFamily: displayFont.bold, fontSize: 28, letterSpacing: -0.5,
-        color: colors.orange, lineHeight: 32,
+        color: colors.text, lineHeight: 32, fontVariant: ['tabular-nums'],
     },
     tileValueEmpty: {
         color: colors.text2,

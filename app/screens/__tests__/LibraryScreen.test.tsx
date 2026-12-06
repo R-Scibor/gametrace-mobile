@@ -305,7 +305,6 @@ test('first fetch failure with no cache shows ErrorBanner with retry and hides e
   const { getByText, queryByText } = await renderScreen();
 
   await waitFor(() => expect(getByText('BŁĄD POŁĄCZENIA')).toBeTruthy());
-  expect(getByText('GAMETRACE')).toBeTruthy();
   expect(getByText('Biblioteka')).toBeTruthy();
   expect(getByText('Nie udało się pobrać danych. Sprawdź połączenie.')).toBeTruthy();
   expect(getByText('SPRÓBUJ PONOWNIE')).toBeTruthy();

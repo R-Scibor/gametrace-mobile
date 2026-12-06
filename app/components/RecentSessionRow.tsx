@@ -85,13 +85,13 @@ const styles = StyleSheet.create({
     errorRule: { width: 3, alignSelf: 'stretch', backgroundColor: colors.warn, borderRadius: 1 },
     sessionCover: { borderRadius: 4, overflow: 'hidden', backgroundColor: colors.bg3 },
     sessionBody: { flex: 1, minWidth: 0 },
-    sessionName: { fontFamily: bodyFont.medium, fontSize: fs.md, color: colors.text },
-    sessionMetaRow: { flexDirection: 'row', alignItems: 'center', gap: space.sm, marginTop: 2 },
+    sessionName: { fontFamily: bodyFont.medium, fontSize: fs.lg, color: colors.text },
+    sessionMetaRow: { flexDirection: 'row', alignItems: 'center', gap: space.sm, marginTop: 4 },
     sessionSource: {
         fontFamily: displayFont.bold, fontSize: fs.xs, letterSpacing: capsLetterSpacing(fs.xs), color: colors.text2,
     },
     sessionDate: { fontFamily: bodyFont.regular, fontSize: fs.xs, color: colors.text2 },
-    sessionDuration: { fontFamily: displayFont.bold, fontSize: fs.md, color: colors.text },
+    sessionDuration: { fontFamily: displayFont.bold, fontSize: fs.lg, color: colors.text, fontVariant: ['tabular-nums'] },
     errorBadge: {
         fontFamily: displayFont.bold, fontSize: fs.xs, letterSpacing: capsLetterSpacing(fs.xs), color: colors.warn,
     },

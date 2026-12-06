@@ -19,7 +19,7 @@ import {
 
 // Tab labels share one row of five slots: cap system font scaling so the longest label still fits.
 const TAB_LABEL_FONT_CAP = 1.15;
-const ICON_SLOT_HEIGHT = 36;
+const ICON_SLOT_HEIGHT = 26;
 const ACTIVE_ICON_SCALE = 1.08;
 const ACTIVE_ICON_OFFSET_Y = -2;
 
@@ -230,8 +230,8 @@ const styles = StyleSheet.create({
     flex: 1,
     alignItems: 'center',
     justifyContent: 'flex-start',
-    paddingTop: 7,
-    paddingBottom: 8,
+    paddingTop: 6,
+    paddingBottom: 6,
     paddingHorizontal: 2,
   },
   iconSlot: {
@@ -246,7 +246,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   labelSlot: {
-    marginTop: 3,
+    marginTop: 2,
     width: '100%',
     justifyContent: 'center',
   },

@@ -92,11 +92,7 @@ export function StatsHeatmap({ data }: { data: HeatmapResponse | null }) {
 }
 
 const styles = StyleSheet.create({
-    heatmap: {
-        paddingBottom: space.md,
-        borderBottomWidth: 1,
-        borderBottomColor: colors.border,
-    },
+    heatmap: {},
     heatReadout: {
         flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline',
         marginBottom: 12,
@@ -107,7 +103,7 @@ const styles = StyleSheet.create({
     },
     heatReadoutValue: {
         fontFamily: displayFont.bold, fontSize: fs.lg, letterSpacing: -0.3,
-        color: colors.orange, marginLeft: space.sm,
+        color: colors.orange, marginLeft: space.sm, fontVariant: ['tabular-nums'],
     },
     heatHeaderRow: { flexDirection: 'row', alignItems: 'center', marginBottom: 6 },
     heatDowSpacer: { width: 36 },

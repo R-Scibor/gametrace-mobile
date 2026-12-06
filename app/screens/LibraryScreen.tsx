@@ -171,6 +171,7 @@ export default function LibraryScreen() {
 
     const shownCount = preview ? SAMPLE_GAMES.length : total;
     const firstLoadError = !preview && !page0Loading && page0Error != null;
+    const showCount = (!page0Loading && !firstLoadError) || preview;
     useRetryOnReconnect({ enabled: firstLoadError, onRetry: refetchPage0 });
     const emptyMessage = debouncedQuery
         ? t('empty.noResults')
@@ -182,7 +183,14 @@ export default function LibraryScreen() {
 
     return (
         <SafeAreaView style={common.safe} edges={['top']}>
-            <ScreenHeader title={t('title')} />
+            <ScreenHeader
+                title={t('title')}
+                right={showCount ? (
+                    <Text style={styles.countLine}>
+                        {t(`gameCount${pluralForm(i18n.language, shownCount)}`, { count: shownCount })}
+                    </Text>
+                ) : undefined}
+            />
 
             {/* Tabs */}
             <View style={styles.tabs}>
@@ -254,12 +262,6 @@ export default function LibraryScreen() {
                     );
                 })}
             </View>
-
-            {(!page0Loading && !firstLoadError) || preview ? (
-                <Text style={styles.countLine}>
-                    {t(`gameCount${pluralForm(i18n.language, shownCount)}`, { count: shownCount })}
-                </Text>
-            ) : null}
 
             {!preview && page0Stale && page0SyncTime != null && (
                 <View style={styles.errorWrap}>
@@ -379,7 +381,7 @@ const styles = StyleSheet.create({
     // Tabs
     tabs: {
         flexDirection: 'row',
-        paddingHorizontal: space.xl,
+        marginHorizontal: space.xl,
         gap: space.xl,
         borderBottomWidth: 1, borderBottomColor: colors.border,
     },
@@ -423,7 +425,6 @@ const styles = StyleSheet.create({
         paddingHorizontal: space.md, paddingVertical: 8,
     },
     countLine: {
-        marginHorizontal: space.xl, marginBottom: space.sm,
         fontFamily: displayFont.regular, fontSize: fs.xs, letterSpacing: capsLetterSpacing(fs.xs), color: colors.text2,
     },
 

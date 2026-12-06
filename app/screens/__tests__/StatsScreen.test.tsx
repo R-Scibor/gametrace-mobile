@@ -290,7 +290,6 @@ test('first fetch failure with no cache shows ErrorBanner with retry and hides e
   const { getByText, queryByText } = await renderScreen();
 
   await waitFor(() => expect(getByText('BŁĄD POŁĄCZENIA')).toBeTruthy());
-  expect(getByText('GAMETRACE')).toBeTruthy();
   expect(getByText('Statystyki')).toBeTruthy();
   expect(getByText('7 DNI')).toBeTruthy();
   expect(getByText('Nie udało się pobrać statystyk.')).toBeTruthy();

@@ -1,5 +1,5 @@
-export const ROW_MIN = 60;
-export const ROW_MAX = 84;
+export const ROW_MIN = 76;
+export const ROW_MAX = 96;
 export const ROW_GAP = 1;
 export const MIN_VISIBLE_ROWS = 3;
 /** Breathing room kept below the last row, above the tab bar. */

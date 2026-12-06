@@ -94,7 +94,7 @@ const styles = StyleSheet.create({
     coverWrap: { height: '100%', aspectRatio: 264 / 362 },
     cover: { width: '100%', height: '100%' },
     meta: { flex: 1, paddingHorizontal: space.md, paddingVertical: space.sm, gap: space.xs },
-    name: { fontFamily: displayFont.bold, fontSize: fs.lg, color: colors.text, lineHeight: 20 },
+    name: { fontFamily: displayFont.bold, fontSize: fs.xl, letterSpacing: -0.3, color: colors.text, lineHeight: 24 },
     recency: { fontFamily: bodyFont.regular, fontSize: fs.xs, color: colors.text2 },
     bottom: { flexDirection: 'row', alignItems: 'flex-end', marginTop: 'auto' },
     statLabel: {
@@ -104,8 +104,9 @@ const styles = StyleSheet.create({
     bigRow: { flexDirection: 'row', alignItems: 'baseline', gap: space.xs },
     big: {
         fontFamily: displayFont.bold, fontSize: 28, letterSpacing: -0.5, color: colors.orange, lineHeight: 30,
+        fontVariant: ['tabular-nums'],
     },
     bigUnit: { fontFamily: displayFont.regular, fontSize: fs.sm, color: colors.text2 },
     sideStats: { marginLeft: 'auto', flexDirection: 'row', gap: space.md, paddingBottom: 1 },
-    statValue: { fontFamily: displayFont.bold, fontSize: fs.sm, color: colors.text2 },
+    statValue: { fontFamily: displayFont.bold, fontSize: fs.sm, color: colors.text2, fontVariant: ['tabular-nums'] },
 });

@@ -113,9 +113,10 @@ function renderScreen() {
 
 test('first load with no cached data shows placeholders instead of a spinner', async () => {
   (getDashboardSummary as jest.Mock).mockReturnValue(new Promise(() => {}));
-  const { getByTestId, getByText } = await renderScreen();
+  const { getByTestId, getByText, queryByText } = await renderScreen();
   expect(getByTestId('skeleton')).toBeTruthy();
-  expect(getByText('GAMETRACE')).toBeTruthy();
+  expect(getByText('Dashboard')).toBeTruthy();
+  expect(queryByText('GAMETRACE')).toBeNull();
 });
 
 test('an empty account publishes the flag and shows guidance plus the sample preview', async () => {
@@ -312,7 +313,7 @@ test('renders BOT and RĘCZNA source labels without glyph marks', async () => {
   expect(queryByText(/⬡/)).toBeNull();
 });
 
-test('renders plain GAMETRACE header and flat error banner with Napraw CTA', async () => {
+test('renders plain header without GAMETRACE eyebrow, white stat values, and flat error banner with Napraw CTA', async () => {
   (getDashboardSummary as jest.Mock).mockResolvedValue({
     ...EMPTY_SUMMARY,
     total_seconds_today: 3600,
@@ -324,7 +325,8 @@ test('renders plain GAMETRACE header and flat error banner with Napraw CTA', asy
 
   const { getByText, getAllByText, queryByText, getByTestId } = await renderScreen();
 
-  await waitFor(() => expect(getByText('GAMETRACE')).toBeTruthy());
+  await waitFor(() => expect(getByText('Dashboard')).toBeTruthy());
+  expect(queryByText('GAMETRACE')).toBeNull();
   expect(queryByText(/◈/)).toBeNull();
   expect(queryByText('!')).toBeNull();
   const banner = StyleSheet.flatten(getByTestId('pending-errors-banner').props.style);
@@ -336,8 +338,8 @@ test('renders plain GAMETRACE header and flat error banner with Napraw CTA', asy
   expect(getByText('Napraw')).toBeTruthy();
   expect(queryByText(/Napraw →/)).toBeNull();
 
-  expect(StyleSheet.flatten(getByText('1.0').props.style)).toMatchObject({ color: colors.orange });
-  expect(StyleSheet.flatten(getByText('2.0').props.style)).toMatchObject({ color: colors.orange });
+  expect(StyleSheet.flatten(getByText('1.0').props.style)).toMatchObject({ color: colors.text });
+  expect(StyleSheet.flatten(getByText('2.0').props.style)).toMatchObject({ color: colors.text });
   // 0.0 appears on the 30d tile (and possibly hero if mocked); the tile value uses colors.text2
   const zeros = getAllByText('0.0');
   expect(StyleSheet.flatten(zeros[zeros.length - 1].props.style)).toMatchObject({ color: colors.text2 });
@@ -455,7 +457,6 @@ test('first fetch failure with no cache shows header, ErrorBanner with retry, an
   const { getByText, queryByText, getByTestId, getAllByText } = await renderScreen();
 
   await waitFor(() => expect(getByText('BŁĄD POŁĄCZENIA')).toBeTruthy());
-  expect(getByText('GAMETRACE')).toBeTruthy();
   expect(getByText('Dashboard')).toBeTruthy();
   expect(getByText('Nie udało się pobrać danych. Sprawdź połączenie.')).toBeTruthy();
   expect(getByText('SPRÓBUJ PONOWNIE')).toBeTruthy();
