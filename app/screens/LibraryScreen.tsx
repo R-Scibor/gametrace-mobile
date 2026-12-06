@@ -6,11 +6,12 @@ import { BottomTabNavigationProp } from '@react-navigation/bottom-tabs';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useTranslation } from 'react-i18next';
 import { getGames } from '../api/games';
-import { Game, GameListResponse, GameSort, LibraryFilter, SortOrder } from '../types/api';
+import { GameSort, LibraryFilter, SortOrder } from '../types/api';
 import { LibraryStackParamList, TabParamList, RootStackParamList } from '../navigation/types';
 import { useGamesStore } from '../store/gamesStore';
 import { common, refreshColors } from '../theme/styles';
 import FadeChip from '../components/FadeChip';
+import ScreenHeader from '../components/ScreenHeader';
 import { GridSkeleton } from '../components/skeletons';
 import PressableScale from '../components/PressableScale';
 import { useFade } from '../hooks/useFade';
@@ -19,7 +20,7 @@ import { displayFont, bodyFont } from '../theme/fonts';
 import { fs, capsLetterSpacing, space, radius } from '../theme/typography';
 import Cover from '../components/Cover';
 import ErrorBanner from '../components/ErrorBanner';
-import { useCachedFetch } from '../hooks/useCachedFetch';
+import { usePaginatedCachedFetch } from '../hooks/usePaginatedCachedFetch';
 import { useRetryOnReconnect } from '../hooks/useRetryOnReconnect';
 import StaleBanner from '../components/StaleBanner';
 import SamplePreviewBanner from '../components/SamplePreviewBanner';
@@ -27,12 +28,12 @@ import { CloseIcon, ReviewIcon, SortChevronIcon } from '../components/icons/UiIc
 import { useEmptyAccountStore } from '../store/emptyAccountStore';
 import { SAMPLE_GAMES } from '../utils/sampleData';
 import { getDefaultSortOrder, LibraryTab, tabQuery, toggleOrder } from '../utils/librarySort';
-import { formatGameMeta } from '../utils/libraryMeta';
+import { formatDuration } from '../utils/duration';
+import { formatShortDate } from '../utils/dateFormat';
 import { pluralForm } from '../utils/plural';
 import i18n from '../i18n';
 
 const PAGE_SIZE = 20;
-const EMPTY_PAGE: GameListResponse = { total: 0, items: [] };
 const SORT_KEYS: GameSort[] = ['name', 'playtime', 'last_played'];
 const GRID_PADDING = 14;
 const CELL_MARGIN = 6;
@@ -64,16 +65,11 @@ export default function LibraryScreen() {
     const { width } = useWindowDimensions();
     const grid = computeGrid(width);
     const [activeTab, setActiveTab] = useState<LibraryTab>('all');
-    const [games, setGames] = useState<Game[]>([]);
-    const [total, setTotal] = useState(0);
-    const [refreshing, setRefreshing] = useState(false);
     const [query, setQuery] = useState('');
     const [debouncedQuery, setDebouncedQuery] = useState('');
     const [sort, setSort] = useState<GameSort>('name');
     const [order, setOrder] = useState<SortOrder | null>(null);
     const [filter, setFilter] = useState<LibraryFilter | null>(null);
-    const [loadingMore, setLoadingMore] = useState(false);
-    const [paginationError, setPaginationError] = useState(false);
     const isEmpty = useEmptyAccountStore((s) => s.isEmpty);
     const [sampleDismissed, setSampleDismissed] = useState(false);
 
@@ -82,7 +78,6 @@ export default function LibraryScreen() {
 
     const effectiveOrder = order ?? getDefaultSortOrder(sort);
     const tabFilter = tabQuery(activeTab);
-    const hasMore = games.length < total;
 
     // Debounce the search box before hitting the server
     useEffect(() => {
@@ -95,12 +90,21 @@ export default function LibraryScreen() {
     const feature = `library:tab=${activeTab}&sort=${sort}&order=${order ?? ''}&q=${encodeURIComponent(debouncedQuery)}&filter=${filter ? encodeURIComponent(`${filter.type}:${filter.value}`) : ''}`;
 
     const {
-        data: page0Data, isLoading: page0Loading, isStale: page0Stale,
-        lastSyncTime: page0SyncTime, error: page0Error, refetch: refetchPage0,
-    } = useCachedFetch<GameListResponse>(
+        items: games,
+        total,
+        isLoading: page0Loading,
+        isStale: page0Stale,
+        lastSyncTime: page0SyncTime,
+        error: page0Error,
+        paginationError,
+        refreshing,
+        loadMore,
+        onRefresh,
+        refetch: refetchPage0,
+    } = usePaginatedCachedFetch({
         feature,
-        () => getGames({
-            skip: 0,
+        fetchPage: (skip) => getGames({
+            skip,
             limit: PAGE_SIZE,
             q: debouncedQuery || undefined,
             ...tabFilter,
@@ -108,16 +112,8 @@ export default function LibraryScreen() {
             ...(order != null ? { order } : {}),
             filter: filter ?? undefined,
         }),
-        { initialData: EMPTY_PAGE, onSuccess: markGamesFresh },
-    );
-
-    // Page 0 lives in the cache hook; mirror it into the visible list. Any
-    // successful page-0 refetch resets appended pages (old reloadNonce behavior).
-    useEffect(() => {
-        const page = page0Data ?? EMPTY_PAGE;
-        setGames(page.items);
-        setTotal(page.total);
-    }, [page0Data]);
+        onSuccess: markGamesFresh,
+    });
 
     // The store flag means "no COMPLETED session", which is not the same as "no
     // games" — an account can hold bot-created or unaccepted stubs. The local
@@ -156,15 +152,13 @@ export default function LibraryScreen() {
         }, [route.params?.filter, navigation])
     );
 
-    // Ephemeral filter reset: stable deps → this callback's identity never changes,
-    // so its cleanup runs only on a real blur/unmount, clearing the drill-down filter.
-    // Sort is intentionally NOT reset here — a user-chosen (or drill-forced) sort
-    // persists across leaving and returning to the Library.
-    useFocusEffect(
-        useCallback(() => () => {
-            setFilter(null);
-        }, [])
-    );
+    // Ephemeral filter reset: clear the drill-down filter only when switching away
+    // from the Library tab (parent blur), keeping it intact when pushing GameDetail.
+    useEffect(() => {
+        const parent = navigation.getParent?.();
+        if (!parent?.addListener) return;
+        return parent.addListener('blur', () => setFilter(null));
+    }, [navigation]);
 
     const handleSortPress = (key: GameSort) => {
         if (key === sort) {
@@ -173,34 +167,6 @@ export default function LibraryScreen() {
             setSort(key);
             setOrder(null);
         }
-    };
-
-    const loadMore = async () => {
-        if (loadingMore || page0Loading || !hasMore) return;
-        setLoadingMore(true);
-        try {
-            const res = await getGames({
-                skip: games.length,
-                limit: PAGE_SIZE,
-                q: debouncedQuery || undefined,
-                ...tabFilter,
-                sort,
-                ...(order != null ? { order } : {}),
-                filter: filter ?? undefined,
-            });
-            setGames(prev => [...prev, ...res.items]);
-            setTotal(res.total);
-            setPaginationError(false);
-        } catch {
-            setPaginationError(true);
-        }
-        setLoadingMore(false);
-    };
-
-    const onRefresh = async () => {
-        setRefreshing(true);
-        await refetchPage0();
-        setRefreshing(false);
     };
 
     const shownCount = preview ? SAMPLE_GAMES.length : total;
@@ -215,15 +181,8 @@ export default function LibraryScreen() {
                 : t('empty.default');
 
     return (
-        <SafeAreaView style={styles.safe} edges={['top']}>
-            {/* Header */}
-            <View style={styles.header}>
-                <View>
-                    <Text style={styles.eyebrow}>GAMETRACE</Text>
-                    <Text style={styles.title}>{t('title')}</Text>
-                </View>
-                <View style={styles.headerAccent} />
-            </View>
+        <SafeAreaView style={common.safe} edges={['top']}>
+            <ScreenHeader title={t('title')} />
 
             {/* Tabs */}
             <View style={styles.tabs}>
@@ -284,7 +243,6 @@ export default function LibraryScreen() {
                         <FadeChip
                             key={key}
                             style={styles.sortPill}
-                            textStyle={styles.sortPillText}
                             active={active}
                             label={label}
                             onPress={() => handleSortPress(key)}
@@ -297,9 +255,11 @@ export default function LibraryScreen() {
                 })}
             </View>
 
-            <Text style={styles.countLine}>
-                {t(`gameCount${pluralForm(i18n.language, shownCount)}`, { count: shownCount })}
-            </Text>
+            {(!page0Loading && !firstLoadError) || preview ? (
+                <Text style={styles.countLine}>
+                    {t(`gameCount${pluralForm(i18n.language, shownCount)}`, { count: shownCount })}
+                </Text>
+            ) : null}
 
             {!preview && page0Stale && page0SyncTime != null && (
                 <View style={styles.errorWrap}>
@@ -336,7 +296,8 @@ export default function LibraryScreen() {
                 }
                 renderItem={({ item }) => {
                     const needsReview = item.enrichment_status === 'NEEDS_REVIEW' && item.is_accepted !== true && !item.is_ignored;
-                    const { playtime, lastPlayed } = formatGameMeta(item);
+                    const playtime = formatDuration(item.total_seconds);
+                    const lastPlayed = item.last_played ? formatShortDate(item.last_played, i18n.language) : null;
                     return (
                         <PressableScale
                             disabled={preview}
@@ -415,26 +376,6 @@ function TabButton({ label, active, onPress }: { label: string; active: boolean;
 }
 
 const styles = StyleSheet.create({
-    safe: { flex: 1, backgroundColor: colors.bg },
-
-    // Header
-    header: {
-        marginHorizontal: space.xl, paddingTop: 0, paddingBottom: space.md, marginBottom: space.md,
-        flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-end',
-        borderBottomWidth: 1, borderBottomColor: colors.border,
-    },
-    headerAccent: {
-        position: 'absolute', left: 0, bottom: -1, width: 64, height: 1,
-        backgroundColor: colors.orange,
-    },
-    eyebrow: {
-        fontFamily: displayFont.bold, fontSize: fs.xs, letterSpacing: capsLetterSpacing(fs.xs),
-        color: colors.orange, marginBottom: space.xs,
-    },
-    title: {
-        fontFamily: displayFont.bold, fontSize: fs.xl, letterSpacing: -0.5, color: colors.text,
-    },
-
     // Tabs
     tabs: {
         flexDirection: 'row',
@@ -479,13 +420,7 @@ const styles = StyleSheet.create({
     },
     sortPill: {
         flexDirection: 'row', alignItems: 'center', gap: space.xs,
-        backgroundColor: 'transparent',
-        borderWidth: 1, borderColor: colors.borderBright,
-        borderRadius: radius.md,
         paddingHorizontal: space.md, paddingVertical: 8,
-    },
-    sortPillText: {
-        fontFamily: displayFont.bold, fontSize: fs.xs, letterSpacing: capsLetterSpacing(fs.xs), color: colors.text2,
     },
     countLine: {
         marginHorizontal: space.xl, marginBottom: space.sm,

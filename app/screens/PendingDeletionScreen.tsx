@@ -4,13 +4,13 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
 import { cancelDeletion, logout as logoutApi } from '../api/profile';
 import { useAuthStore } from '../store/authStore';
-import { daysLeftUntil, formatPurgeDateOnly } from '../utils/accountDeletion';
 import { colors } from '../theme/colors';
 import { bodyFont, displayFont } from '../theme/fonts';
 import { common } from '../theme/styles';
 import { fs, capsLetterSpacing, space } from '../theme/typography';
 import ScreenHeader from '../components/ScreenHeader';
-import { pluralForm } from '../utils/plural';
+import SectionHeader from '../components/SectionHeader';
+import DeletionStatusPanel from '../components/DeletionStatusPanel';
 
 const CAVEAT_KEYS = ['restore', 'lost', 'permanent'] as const;
 
@@ -19,7 +19,7 @@ const CAVEAT_KEYS = ['restore', 'lost', 'permanent'] as const;
  * Exclusive RootNavigator branch is Task 6/10 — clearing pending lets Main show.
  */
 export default function PendingDeletionScreen() {
-  const { t, i18n } = useTranslation('account');
+  const { t } = useTranslation('account');
   const pending = useAuthStore((s) => s.pendingDeletion);
   const setPending = useAuthStore((s) => s.setPendingDeletion);
   const [busy, setBusy] = useState(false);
@@ -27,11 +27,6 @@ export default function PendingDeletionScreen() {
   const [msgTone, setMsgTone] = useState<'ok' | 'err'>('ok');
 
   if (!pending && !msg) return null;
-
-  const days = pending
-    ? daysLeftUntil(pending.purge_at, pending.days_left)
-    : 0;
-  const date = pending ? formatPurgeDateOnly(pending.purge_at) : '';
 
   const onCancel = async () => {
     if (busy || !pending) return;
@@ -73,30 +68,11 @@ export default function PendingDeletionScreen() {
         <Text style={styles.eyebrow}>{t('pending.eyebrow')}</Text>
         <Text style={styles.lead}>{t('pending.lead')}</Text>
 
-        {pending ? (
-          <View style={styles.panel}>
-            <View style={styles.panelItem}>
-              <Text style={styles.panelLabel}>{t('status.purgeLabel')}</Text>
-              <Text style={styles.panelValue}>
-                {t('status.purgeValue', { date })}
-              </Text>
-            </View>
-            <View style={styles.panelItem}>
-              <Text style={styles.panelLabel}>{t('status.daysLeftLabel')}</Text>
-              <Text style={styles.panelValue}>
-                {t(`status.daysLeft${pluralForm(i18n.language, days)}`, { count: days })}
-              </Text>
-            </View>
-            <Text style={styles.panelNote}>{t('status.purgeNote')}</Text>
-          </View>
-        ) : null}
+        {pending ? <DeletionStatusPanel status={pending} /> : null}
 
         {pending ? (
           <>
-            <View style={styles.sectionHeader}>
-              <Text style={styles.sectionLabel}>{t('pending.caveatsLabel')}</Text>
-              <View style={styles.sectionRule} />
-            </View>
+            <SectionHeader label={t('pending.caveatsLabel')} style={styles.sectionHeader} />
             {CAVEAT_KEYS.map((key) => (
               <View key={key} style={styles.listRow}>
                 <Text style={styles.listText}>
@@ -164,31 +140,9 @@ const styles = StyleSheet.create({
     fontFamily: bodyFont.regular, fontSize: fs.md, color: colors.text2,
     marginTop: space.sm, lineHeight: 20,
   },
-  panel: { marginTop: space.lg },
-  panelItem: {
-    paddingVertical: space.md, gap: 4,
-    borderTopWidth: 1, borderTopColor: colors.border,
-  },
-  panelLabel: {
-    fontFamily: displayFont.bold, fontSize: fs.xs, letterSpacing: capsLetterSpacing(fs.xs),
-    color: colors.text2,
-  },
-  panelValue: {
-    fontFamily: bodyFont.regular, fontSize: fs.md, color: colors.text, lineHeight: 20,
-  },
-  panelNote: {
-    fontFamily: bodyFont.regular, fontSize: fs.xs, color: colors.text2, lineHeight: 17,
-    paddingTop: space.md, borderTopWidth: 1, borderTopColor: colors.border,
-  },
   sectionHeader: {
-    flexDirection: 'row', alignItems: 'center', gap: space.sm,
     marginTop: space.xl + space.sm, marginBottom: space.xs,
   },
-  sectionLabel: {
-    fontFamily: displayFont.bold, fontSize: fs.xs, letterSpacing: capsLetterSpacing(fs.xs),
-    color: colors.text2,
-  },
-  sectionRule: { flex: 1, height: 1, backgroundColor: colors.border },
   listRow: { paddingVertical: space.md, borderBottomWidth: 1, borderBottomColor: colors.border },
   listText: { fontFamily: bodyFont.regular, fontSize: fs.md, color: colors.text, lineHeight: 20 },
   feedback: {

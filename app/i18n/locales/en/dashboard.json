@@ -5,6 +5,8 @@
   "startedAt": "since {{time}}",
   "errors": {
     "countOne": "{{count}} failed session needs attention",
+    "countFew": "{{count}} failed sessions need attention",
+    "countMany": "{{count}} failed sessions need attention",
     "countOther": "{{count}} failed sessions need attention",
     "sub": "The bot may have left sessions open",
     "fix": "Fix"

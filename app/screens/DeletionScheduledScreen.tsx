@@ -2,13 +2,13 @@ import { View, Text, TouchableOpacity, StyleSheet, ScrollView } from 'react-nati
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
 import { useDeletionHandoffStore } from '../store/deletionHandoffStore';
-import { daysLeftUntil, formatPurgeDateOnly } from '../utils/accountDeletion';
 import { colors } from '../theme/colors';
 import { bodyFont, displayFont } from '../theme/fonts';
 import { common } from '../theme/styles';
 import { fs, capsLetterSpacing, space } from '../theme/typography';
 import ScreenHeader from '../components/ScreenHeader';
-import { pluralForm } from '../utils/plural';
+import SectionHeader from '../components/SectionHeader';
+import DeletionStatusPanel from '../components/DeletionStatusPanel';
 
 /**
  * Post-logout confirmation after scheduling deletion. Mounted only while
@@ -16,14 +16,11 @@ import { pluralForm } from '../utils/plural';
  * Both CTAs clear handoff so the navigator falls through to Auth.
  */
 export default function DeletionScheduledScreen() {
-  const { t, i18n } = useTranslation('account');
+  const { t } = useTranslation('account');
   const status = useDeletionHandoffStore((s) => s.status);
   const clear = useDeletionHandoffStore((s) => s.clear);
 
   if (!status) return null;
-
-  const days = daysLeftUntil(status.purge_at, status.days_left);
-  const date = formatPurgeDateOnly(status.purge_at);
 
   return (
     <SafeAreaView style={common.safe} edges={['top', 'bottom']}>
@@ -32,26 +29,9 @@ export default function DeletionScheduledScreen() {
         <Text style={styles.eyebrow}>{t('scheduled.eyebrow')}</Text>
         <Text style={styles.lead}>{t('scheduled.lead')}</Text>
 
-        <View style={styles.panel}>
-          <View style={styles.panelItem}>
-            <Text style={styles.panelLabel}>{t('status.purgeLabel')}</Text>
-            <Text style={styles.panelValue}>
-              {t('status.purgeValue', { date })}
-            </Text>
-          </View>
-          <View style={styles.panelItem}>
-            <Text style={styles.panelLabel}>{t('status.daysLeftLabel')}</Text>
-            <Text style={styles.panelValue}>
-              {t(`status.daysLeft${pluralForm(i18n.language, days)}`, { count: days })}
-            </Text>
-          </View>
-          <Text style={styles.panelNote}>{t('status.purgeNote')}</Text>
-        </View>
+        <DeletionStatusPanel status={status} />
 
-        <View style={styles.sectionHeader}>
-          <Text style={styles.sectionLabel}>{t('scheduled.cancelTitle')}</Text>
-          <View style={styles.sectionRule} />
-        </View>
+        <SectionHeader label={t('scheduled.cancelTitle')} style={styles.sectionHeader} />
         <Text style={styles.body}>{t('scheduled.cancelBody')}</Text>
 
         <View style={styles.actions}>
@@ -85,31 +65,9 @@ const styles = StyleSheet.create({
     fontFamily: bodyFont.regular, fontSize: fs.md, color: colors.text2,
     marginTop: space.sm, lineHeight: 20,
   },
-  panel: { marginTop: space.lg },
-  panelItem: {
-    paddingVertical: space.md, gap: 4,
-    borderTopWidth: 1, borderTopColor: colors.border,
-  },
-  panelLabel: {
-    fontFamily: displayFont.bold, fontSize: fs.xs, letterSpacing: capsLetterSpacing(fs.xs),
-    color: colors.text2,
-  },
-  panelValue: {
-    fontFamily: bodyFont.regular, fontSize: fs.md, color: colors.text, lineHeight: 20,
-  },
-  panelNote: {
-    fontFamily: bodyFont.regular, fontSize: fs.xs, color: colors.text2, lineHeight: 17,
-    paddingTop: space.md, borderTopWidth: 1, borderTopColor: colors.border,
-  },
   sectionHeader: {
-    flexDirection: 'row', alignItems: 'center', gap: space.sm,
     marginTop: space.xl + space.sm, marginBottom: space.xs,
   },
-  sectionLabel: {
-    fontFamily: displayFont.bold, fontSize: fs.xs, letterSpacing: capsLetterSpacing(fs.xs),
-    color: colors.text2,
-  },
-  sectionRule: { flex: 1, height: 1, backgroundColor: colors.border },
   body: {
     fontFamily: bodyFont.regular, fontSize: fs.md, color: colors.text2,
     marginTop: space.sm, lineHeight: 20,

@@ -208,7 +208,11 @@ test('stays undetermined when summary has history but recents return an empty li
   expect(queryByText('PIERWSZE KROKI')).toBeNull();
 });
 
-test('ERROR-only recents keep their real rows and get no sample overlay', async () => {
+test('ERROR-only recents with summary pending_errors keep real rows, show GetStartedCard, and get no sample overlay', async () => {
+  (getDashboardSummary as jest.Mock).mockResolvedValue({
+    ...EMPTY_SUMMARY,
+    pending_errors: [{ id: 10, game_id: 5, game_name: 'Hollow Knight', start_time: '2026-10-12T18:00:00.000Z' }],
+  });
   (listSessions as jest.Mock).mockResolvedValue([errorSession]);
 
   const { getByText, queryByText, getByTestId } = await renderScreen();
@@ -218,6 +222,40 @@ test('ERROR-only recents keep their real rows and get no sample overlay', async 
   expect(queryByText('PRZYKŁADOWE DANE')).toBeNull();
   expect(queryByText("Baldur's Gate 3")).toBeNull();
   expect(getByText('BŁĄD')).toBeTruthy();
+  expect(getByText('1 nieudana sesja wymaga uwagi')).toBeTruthy();
+});
+
+test('first live ONGOING session with empty recents does not re-fetch recents on dashboard sync', async () => {
+  jest.useFakeTimers();
+  try {
+    (getDashboardSummary as jest.Mock).mockClear();
+    (listSessions as jest.Mock).mockClear();
+    (getDashboardSummary as jest.Mock).mockResolvedValue({
+      ...EMPTY_SUMMARY,
+      active_session: {
+        id: 12,
+        game_id: 88,
+        game_name: 'Hades II',
+        cover_image_url: null,
+        start_time: new Date().toISOString(),
+      },
+    });
+    (listSessions as jest.Mock).mockResolvedValue([]);
+
+    const { getByText } = await renderScreen();
+    await waitFor(() => expect(getByText('Hades II')).toBeTruthy());
+    await act(async () => {});
+    const callsAfterMount = (listSessions as jest.Mock).mock.calls.length;
+
+    // Advance one 30s dashboard poll: summary updates lastSyncTime, recents must NOT be re-fetched
+    await act(async () => {
+      jest.advanceTimersByTime(30000);
+    });
+    expect(getDashboardSummary).toHaveBeenCalledTimes(2);
+    expect(listSessions).toHaveBeenCalledTimes(callsAfterMount);
+  } finally {
+    jest.useRealTimers();
+  }
 });
 
 test('renders adaptive row count and rowHeight for 10 sessions at height 500', async () => {
@@ -316,16 +354,19 @@ test('tapping a completed recent session opens GameDetail via Library stack rese
 
   expect(mockNavigate).toHaveBeenCalledWith('Library', {
     state: {
-      routes: [{
-        name: 'GameDetail',
-        params: {
-          gameId: 5,
-          gameName: 'Hollow Knight',
-          coverImageUrl: null,
-          fromTab: 'Dashboard',
+      routes: [
+        { name: 'LibraryList' },
+        {
+          name: 'GameDetail',
+          params: {
+            gameId: 5,
+            gameName: 'Hollow Knight',
+            coverImageUrl: null,
+            fromTab: 'Dashboard',
+          },
         },
-      }],
-      index: 0,
+      ],
+      index: 1,
     },
   });
 });
@@ -352,16 +393,19 @@ test('tapping the last-played spotlight card passes gameName and coverImageUrl t
 
   expect(mockNavigate).toHaveBeenCalledWith('Library', {
     state: {
-      routes: [{
-        name: 'GameDetail',
-        params: {
-          gameId: 77,
-          gameName: 'NTE: Neverness to Everness',
-          coverImageUrl: 'https://example.com/nte.jpg',
-          fromTab: 'Dashboard',
+      routes: [
+        { name: 'LibraryList' },
+        {
+          name: 'GameDetail',
+          params: {
+            gameId: 77,
+            gameName: 'NTE: Neverness to Everness',
+            coverImageUrl: 'https://example.com/nte.jpg',
+            fromTab: 'Dashboard',
+          },
         },
-      }],
-      index: 0,
+      ],
+      index: 1,
     },
   });
 });
@@ -385,16 +429,19 @@ test('tapping the active session card passes gameName and coverImageUrl to GameD
 
   expect(mockNavigate).toHaveBeenCalledWith('Library', {
     state: {
-      routes: [{
-        name: 'GameDetail',
-        params: {
-          gameId: 88,
-          gameName: 'Hades II',
-          coverImageUrl: 'https://example.com/hades2.jpg',
-          fromTab: 'Dashboard',
+      routes: [
+        { name: 'LibraryList' },
+        {
+          name: 'GameDetail',
+          params: {
+            gameId: 88,
+            gameName: 'Hades II',
+            coverImageUrl: 'https://example.com/hades2.jpg',
+            fromTab: 'Dashboard',
+          },
         },
-      }],
-      index: 0,
+      ],
+      index: 1,
     },
   });
 });

@@ -5,7 +5,9 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import * as Network from 'expo-network';
 import LibraryScreen, { computeGrid } from '../LibraryScreen';
 import { getGames } from '../../api/games';
-import { formatGameMeta } from '../../utils/libraryMeta';
+import { formatDuration } from '../../utils/duration';
+import { formatShortDate } from '../../utils/dateFormat';
+import i18n from '../../i18n';
 import { useServerStore } from '../../store/serverStore';
 import { useAuthStore } from '../../store/authStore';
 import { useEmptyAccountStore } from '../../store/emptyAccountStore';
@@ -280,7 +282,8 @@ test('cells render the playtime and the last-played date text', async () => {
   (getGames as jest.Mock).mockResolvedValue({ total: 1, items: [GAME] });
 
   const { getByText } = await renderScreen();
-  const { playtime, lastPlayed } = formatGameMeta(GAME);
+  const playtime = formatDuration(GAME.total_seconds);
+  const lastPlayed = formatShortDate(GAME.last_played!, i18n.language);
 
   await waitFor(() => expect(getByText('Hollow Knight')).toBeTruthy());
   expect(getByText(playtime)).toBeTruthy();

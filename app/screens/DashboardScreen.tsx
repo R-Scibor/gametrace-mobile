@@ -19,6 +19,8 @@ import GetStartedCard from '../components/GetStartedCard';
 import SamplePreviewBanner from '../components/SamplePreviewBanner';
 import Cover from '../components/Cover';
 import ErrorBanner from '../components/ErrorBanner';
+import ScreenHeader from '../components/ScreenHeader';
+import SectionHeader from '../components/SectionHeader';
 import StaleBanner from '../components/StaleBanner';
 import { Session } from '../types/api';
 import { common, refreshColors } from '../theme/styles';
@@ -32,6 +34,7 @@ import {
     SAMPLE_DASHBOARD, SAMPLE_SESSIONS, SAMPLE_LAST_SESSION, SAMPLE_GAME_STATS,
 } from '../utils/sampleData';
 import { computeRecentLayout, heroHeightFor, LIST_BOTTOM_PADDING } from '../utils/dashboardLayout';
+import { pluralForm } from '../utils/plural';
 import i18n from '../i18n';
 import { intlLocale } from '../i18n/resolve';
 
@@ -64,7 +67,7 @@ export default function DashboardScreen() {
     // Measure the viewport and the list's top edge, never the list itself: a flex:1
     // region grows with its rows, which would feed back into the row count.
     const [viewportHeight, setViewportHeight] = useState(0);
-    const [listTop, setListTop] = useState(0);
+    const [listTop, setListTop] = useState<number | null>(null);
     const { height: windowHeight } = useWindowDimensions();
     const heroHeight = heroHeightFor(windowHeight);
 
@@ -79,42 +82,40 @@ export default function DashboardScreen() {
     const [sampleDismissed, setSampleDismissed] = useState(false);
 
     const hasCompletedRecent = recents.some((s) => s.status === 'COMPLETED');
-    const hasSummaryHistory = Boolean(
+    const hasCompletedSummaryHistory = Boolean(
         data && (
-            data.active_session ||
-            (data.pending_errors?.length ?? 0) > 0 ||
             data.total_seconds_today > 0 ||
             data.total_seconds_7d > 0 ||
             data.total_seconds_30d > 0
         ),
     );
+    const hasPendingErrors = (data?.pending_errors?.length ?? 0) > 0;
+    const isContradictoryEmpty = (hasCompletedSummaryHistory || hasPendingErrors) && recents.length === 0;
 
     // Publish only once BOTH inputs have real snapshots. Gating on
     // recentsLoading alone would publish `true` when recents hold `initialData: []`
     // after a failed first fetch (recentsLastSync stays null). A stale snapshot
     // (isStale with recentsLastSync set) is still a valid snapshot.
-    // Never publish `true` when summary already shows history: a contradictory
-    // empty recents list must leave the store undetermined (`null`).
+    // Never publish `true` when summary already shows history or an active session.
     useEffect(() => {
         if (loading || !data || recentsLoading || recentsLastSync == null || recentsError) return;
         if (hasCompletedRecent) {
             setIsEmpty(false);
             return;
         }
-        if (hasSummaryHistory) {
+        if (hasCompletedSummaryHistory || isContradictoryEmpty || Boolean(data.active_session)) {
             if (isEmpty === true) resetIsEmpty();
             return;
         }
         setIsEmpty(true);
     }, [
         loading, data, recentsLoading, recentsLastSync, recentsError,
-        hasCompletedRecent, hasSummaryHistory, isEmpty, setIsEmpty, resetIsEmpty,
+        hasCompletedRecent, hasCompletedSummaryHistory, isContradictoryEmpty, isEmpty, setIsEmpty, resetIsEmpty,
     ]);
 
     // When a dashboard poll lands while recents still lack a snapshot (e.g.
     // after an offline first load) or contradict summary history with an empty
     // list, retry recents once per dashboard sync.
-    const isContradictoryEmpty = hasSummaryHistory && recents.length === 0;
     const prevDashboardSyncRef = useRef<number | null>(null);
     useEffect(() => {
         if (lastSyncTime == null || lastSyncTime === prevDashboardSyncRef.current) return;
@@ -141,13 +142,20 @@ export default function DashboardScreen() {
         setRefreshing(false);
     }, [refresh, refreshRecents]);
 
+    const summaryFirstLoadError = Boolean(error && !data);
+    const recentsFirstLoadError = !preview && !recentsLoading && recentsError != null && recentsLastSync == null;
+
     const retryFirstLoad = useCallback(async () => {
-        const [summaryOk] = await Promise.all([refresh(), refreshRecents()]);
-        return summaryOk;
-    }, [refresh, refreshRecents]);
+        const tasks: Array<Promise<boolean>> = [];
+        if (summaryFirstLoadError || !data) tasks.push(refresh());
+        if (recentsFirstLoadError || recentsLastSync == null) tasks.push(refreshRecents());
+        if (tasks.length === 0) return true;
+        const results = await Promise.all(tasks);
+        return results.every(Boolean);
+    }, [summaryFirstLoadError, data, recentsFirstLoadError, recentsLastSync, refresh, refreshRecents]);
 
     useRetryOnReconnect({
-        enabled: Boolean(error && !data),
+        enabled: summaryFirstLoadError || recentsFirstLoadError,
         onRetry: retryFirstLoad,
     });
 
@@ -191,14 +199,10 @@ export default function DashboardScreen() {
     };
 
     const header = (
-        <View style={styles.header}>
-            <View>
-                <Text style={styles.eyebrow}>GAMETRACE</Text>
-                <Text style={styles.title}>{t('title')}</Text>
-            </View>
-            <Text style={styles.headerDate}>{fmtHeaderDate()}</Text>
-            <View style={styles.headerAccent} />
-        </View>
+        <ScreenHeader
+            title={t('title')}
+            right={<Text style={styles.headerDate}>{fmtHeaderDate()}</Text>}
+        />
     );
 
     if (loading && !data) {
@@ -226,7 +230,9 @@ export default function DashboardScreen() {
     const week = preview ? SAMPLE_DASHBOARD.total_seconds_7d : (data?.total_seconds_7d ?? 0);
     const month = preview ? SAMPLE_DASHBOARD.total_seconds_30d : (data?.total_seconds_30d ?? 0);
 
-    const listHeight = viewportHeight > 0 ? Math.max(0, viewportHeight - listTop - LIST_BOTTOM_PADDING) : 0;
+    const listHeight = viewportHeight > 0 && listTop != null
+        ? Math.max(0, viewportHeight - listTop - LIST_BOTTOM_PADDING)
+        : 0;
     const { visibleCount, rowHeight } = computeRecentLayout(listHeight, recents.length);
     const { visibleCount: sampleVisibleCount, rowHeight: sampleRowHeight } = computeRecentLayout(
         listHeight,
@@ -327,9 +333,7 @@ export default function DashboardScreen() {
                     <TouchableOpacity testID="pending-errors-banner" activeOpacity={0.85} onPress={openErrors} style={styles.errorBanner}>
                         <View style={{ flex: 1 }}>
                             <Text style={styles.errorTitle}>
-                                {pendingCount === 1
-                                    ? t('errors.countOne', { count: pendingCount })
-                                    : t('errors.countOther', { count: pendingCount })}
+                                {t(`errors.count${pluralForm(i18n.language, pendingCount)}`, { count: pendingCount })}
                             </Text>
                             <Text style={styles.errorSub}>{t('errors.sub')}</Text>
                         </View>
@@ -345,10 +349,7 @@ export default function DashboardScreen() {
                 </View>
 
                 {/* Recent sessions */}
-                <View style={styles.sectionHeader}>
-                    <Text style={styles.sectionLabel}>{t('recentSessions')}</Text>
-                    <View style={styles.sectionRule} />
-                </View>
+                <SectionHeader label={t('recentSessions')} style={styles.sectionHeader} />
 
                 <View
                     testID="listRegion"
@@ -364,7 +365,9 @@ export default function DashboardScreen() {
                                 showDivider={i < sampleVisibleCount - 1}
                             />
                         ))
-                    ) : recents.length === 0 ? (
+                    ) : recentsFirstLoadError ? (
+                        <ErrorBanner onRetry={() => { void refreshRecents(); }} style={styles.staleWrap} />
+                    ) : recentsLoading && recents.length === 0 ? null : recents.length === 0 ? (
                         <Text style={common.stateText}>{t('empty')}</Text>
                     ) : (
                         recents.slice(0, visibleCount).map((s, i) => (
@@ -404,24 +407,6 @@ const styles = StyleSheet.create({
     safe: { flex: 1, backgroundColor: colors.bg },
     content: {},
 
-    // Header
-    header: {
-        marginHorizontal: space.xl, paddingTop: 0, paddingBottom: space.md, marginBottom: space.md,
-        flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-end',
-        borderBottomWidth: 1, borderBottomColor: colors.border,
-    },
-    headerAccent: {
-        position: 'absolute', left: 0, bottom: -1, width: 64, height: 1,
-        backgroundColor: colors.orange,
-    },
-    eyebrow: {
-        fontFamily: displayFont.bold, fontSize: fs.xs, letterSpacing: capsLetterSpacing(fs.xs),
-        color: colors.orange, marginBottom: space.xs,
-    },
-    title: {
-        fontFamily: displayFont.bold, fontSize: fs.xl, letterSpacing: -0.5,
-        color: colors.text,
-    },
     headerDate: {
         fontFamily: displayFont.regular, fontSize: fs.xs, letterSpacing: capsLetterSpacing(fs.xs),
         color: colors.text2,
@@ -506,13 +491,9 @@ const styles = StyleSheet.create({
 
     // Section header
     sectionHeader: {
-        flexDirection: 'row', alignItems: 'center', gap: space.sm,
-        paddingHorizontal: space.xl, marginBottom: space.sm,
+        paddingHorizontal: space.xl,
+        marginBottom: space.sm,
     },
-    sectionLabel: {
-        fontFamily: displayFont.bold, fontSize: fs.xs, letterSpacing: capsLetterSpacing(fs.xs), color: colors.text2,
-    },
-    sectionRule: { flex: 1, height: 1, backgroundColor: colors.border },
 
     // Recent sessions list region: row count and height derive from viewport minus list top
     listRegion: { paddingBottom: LIST_BOTTOM_PADDING },

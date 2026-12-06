@@ -1,11 +1,10 @@
-import { useEffect, useRef, useState } from 'react';
-import { View, Text, TouchableOpacity, ScrollView, StyleSheet, Dimensions } from 'react-native';
+import { useCallback, useState } from 'react';
+import { View, Text, TouchableOpacity, ScrollView, StyleSheet, RefreshControl } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useNavigation, CompositeNavigationProp } from '@react-navigation/native';
 import { BottomTabNavigationProp } from '@react-navigation/bottom-tabs';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useTranslation } from 'react-i18next';
-import Svg, { Circle, Line, Path, Rect } from 'react-native-svg';
 import {
     getCompanies,
     getGenres,
@@ -24,8 +23,6 @@ import {
     ReleaseYearsResponse,
     StatsSummary,
     ThemesResponse,
-    TrendBucket,
-    TrendGranularity,
     TrendResponse,
 } from '../types/api';
 import { TabParamList, RootStackParamList } from '../navigation/types';
@@ -33,27 +30,28 @@ import { openGameDetail } from '../navigation/gameDetailNav';
 import { colors } from '../theme/colors';
 import { bodyFont, displayFont } from '../theme/fonts';
 import { fs, capsLetterSpacing, radius, space } from '../theme/typography';
-import { common } from '../theme/styles';
+import { common, refreshColors } from '../theme/styles';
 import { StatsSkeleton } from '../components/skeletons';
 import FadeChip from '../components/FadeChip';
 import ScreenHeader from '../components/ScreenHeader';
+import SectionHeader from '../components/SectionHeader';
 import ErrorBanner from '../components/ErrorBanner';
 import StaleBanner from '../components/StaleBanner';
 import SamplePreviewBanner from '../components/SamplePreviewBanner';
+import { StatsHeatmap } from '../components/stats/StatsHeatmap';
+import { StatsTrendLine } from '../components/stats/StatsTrendLine';
+import { BreakdownBar, BreakdownList } from '../components/stats/StatsBreakdown';
 import { useCachedFetch } from '../hooks/useCachedFetch';
 import { useRetryOnReconnect } from '../hooks/useRetryOnReconnect';
 import Cover from '../components/Cover';
 import PressableScale from '../components/PressableScale';
 import { InfoLabel } from '../components/InfoButton';
 import { ChevronRightIcon } from '../components/icons/UiIcons';
-import { NightIcon, MorningIcon, AfternoonIcon, EveningIcon } from '../components/icons/TimeIcons';
 import i18n from '../i18n';
 import { useEmptyAccountStore } from '../store/emptyAccountStore';
 import {
     companyCountKey,
-    formatBucketLabel,
     formatHours,
-    formatHoursShort,
     periodDelta,
 } from '../utils/statsFormat';
 import {
@@ -69,16 +67,6 @@ type SummaryPayload = { summary: StatsSummary; heatmap: HeatmapResponse };
 type BreakdownPayload = { genres: GenresResponse; themes: ThemesResponse; releaseYears: ReleaseYearsResponse };
 
 const ROLES: readonly CompanyRole[] = ['developer', 'publisher'] as const;
-
-// Even 6h time-of-day buckets; `start` is the first hour each covers. Icon shows in
-// the column header; label comes from stats:heat.* at render.
-const HEAT_BUCKETS = [
-    { key: 'night', start: 0, Icon: NightIcon },
-    { key: 'morning', start: 6, Icon: MorningIcon },
-    { key: 'afternoon', start: 12, Icon: AfternoonIcon },
-    { key: 'evening', start: 18, Icon: EveningIcon },
-] as const;
-
 const TOP_N = 5;
 
 type StatsNavigationProp = CompositeNavigationProp<
@@ -92,6 +80,7 @@ export default function StatsScreen() {
 
     const [days, setDays] = useState<Period>(7);
     const [role, setRole] = useState<CompanyRole>('developer');
+    const [refreshing, setRefreshing] = useState(false);
 
     // Ranked lists are capped at TOP_N; these expand them to the full fetched set.
     const [gamesExpanded, setGamesExpanded] = useState(false);
@@ -110,7 +99,7 @@ export default function StatsScreen() {
         if (preview) return;
         navigation.navigate('Main', {
             screen: 'Library',
-            params: { screen: 'LibraryList', params: { filter: { type, value } } },
+            params: { screen: 'LibraryList', params: { filter: { type, value } }, pop: true },
         });
     };
     const openGame = (gameId: number, gameName: string | null, coverImageUrl: string | null | undefined) => {
@@ -138,7 +127,10 @@ export default function StatsScreen() {
     );
 
     // Trend buckets by the selected period (server-derived granularity).
-    const trendQ = useCachedFetch<TrendResponse>(`stats-trend:days=${days}`, () => getTrend(days));
+    const trendQ = useCachedFetch<TrendResponse>(
+        `stats-trend:days=${days}`,
+        () => getTrend(days),
+    );
 
     // Period-bound breakdowns.
     const breakdownQ = useCachedFetch<BreakdownPayload>(
@@ -176,13 +168,26 @@ export default function StatsScreen() {
     const loadError = groups.some((g) => g.error != null);
     const hasAnyData = groups.some((g) => g.data != null);
     const noSnapshotError = !preview && !statsLoading && loadError && !hasAnyData;
-    const retryFailed = async (): Promise<boolean> => {
+    const retryFailed = useCallback(async (): Promise<boolean> => {
         const failed = groups.filter((g) => g.error != null);
         if (failed.length === 0) return true;
         const results = await Promise.all(failed.map((g) => g.refetch()));
-        return results.some(Boolean);
-    };
-    useRetryOnReconnect({ enabled: noSnapshotError, onRetry: retryFailed });
+        return results.every(Boolean);
+    }, [summaryQ, trendQ, breakdownQ, companiesQ]);
+
+    useRetryOnReconnect({ enabled: !preview && !statsLoading && loadError, onRetry: retryFailed });
+
+    const onRefresh = useCallback(async () => {
+        setRefreshing(true);
+        await Promise.all([
+            summaryQ.refetch(),
+            trendQ.refetch(),
+            breakdownQ.refetch(),
+            companiesQ.refetch(),
+        ]);
+        setRefreshing(false);
+    }, [summaryQ, trendQ, breakdownQ, companiesQ]);
+
     const staleSyncTimes = groups
         .filter((g) => g.isStale && g.lastSyncTime != null)
         .map((g) => g.lastSyncTime as number);
@@ -197,18 +202,26 @@ export default function StatsScreen() {
     return (
         <SafeAreaView style={common.safe} edges={['top']}>
             <ScreenHeader title={t('title')} />
-            <ScrollView contentContainerStyle={styles.content}>
-
+            <ScrollView
+                testID="statsScroll"
+                contentContainerStyle={styles.content}
+                refreshControl={
+                    <RefreshControl
+                        refreshing={refreshing}
+                        onRefresh={onRefresh}
+                        {...refreshColors}
+                    />
+                }
+            >
                 {/* Period selector */}
                 <Text style={common.label}>{t('period.label')}</Text>
                 <View style={styles.pillRow}>
-                    {PERIODS.map(p => {
+                    {PERIODS.map((p) => {
                         const active = effectiveDays === p;
                         return (
                             <FadeChip
                                 key={p}
                                 style={styles.pill}
-                                textStyle={styles.pillText}
                                 active={active}
                                 label={p === 0 ? t('period.max') : t('period.days', { days: p })}
                                 onPress={() => selectPeriod(p)}
@@ -234,250 +247,205 @@ export default function StatsScreen() {
                 )}
 
                 {statsLoading && <StatsSkeleton />}
-                {!noSnapshotError && (
-                <View style={statsLoading ? styles.hidden : undefined}>
-                {/* ── PRZEGLĄD ── */}
-                <SectionHeader label={t('sections.overview')} />
-                <View style={styles.totalBlock}>
-                    <View style={styles.totalRule} />
-                    <View style={styles.totalBody}>
-                        <Text style={styles.totalLabel}>{t('overview.total')}</Text>
-                        <Text style={styles.totalValue}>{summary ? formatHours(summary.total_seconds) : '-'}</Text>
-                        <View style={styles.totalMeta}>
-                            {summary && (
-                                <DeltaMetric total={summary.total_seconds} previous={summary.previous_total_seconds} />
-                            )}
-                            <Text style={styles.totalSub}>
-                                {effectiveDays === 0 ? t('overview.subtitleAll') : t('overview.subtitleDays', { days: effectiveDays })}
-                            </Text>
+                {!statsLoading && !noSnapshotError && (
+                    <>
+                        {/* ── OVERVIEW ── */}
+                        <SectionHeader label={t('sections.overview')} style={styles.sectionHeader} />
+                        <View style={styles.totalBlock}>
+                            <View style={styles.totalRule} />
+                            <View style={styles.totalBody}>
+                                <Text style={styles.totalLabel}>{t('overview.total')}</Text>
+                                <Text style={styles.totalValue}>{summary ? formatHours(summary.total_seconds) : '-'}</Text>
+                                <View style={styles.totalMeta}>
+                                    {summary && (
+                                        <DeltaMetric total={summary.total_seconds} previous={summary.previous_total_seconds} />
+                                    )}
+                                    <Text style={styles.totalSub}>
+                                        {effectiveDays === 0 ? t('overview.subtitleAll') : t('overview.subtitleDays', { days: effectiveDays })}
+                                    </Text>
+                                </View>
+                            </View>
                         </View>
-                    </View>
-                </View>
-                {summary && (
-                    <View style={styles.tilesRow}>
-                        <Tile label={t('overview.avgSession')} value={formatHours(summary.avg_session_seconds)} />
-                        <View style={styles.tileDivider} />
-                        <Tile label={t('overview.newGames')} value={String(summary.new_games_count)} />
-                    </View>
-                )}
-
-                {/* Record: longest single session. Tap opens the game's detail screen. */}
-                {summary && summary.longest_session_seconds > 0 && (
-                    <PressableScale
-                        style={styles.recordRow}
-                        disabled={summary.longest_session_game_id == null}
-                        onPress={() => summary.longest_session_game_id != null && openGame(
-                            summary.longest_session_game_id,
-                            summary.longest_session_game_name,
-                            summary.per_game.find(g => g.game_id === summary.longest_session_game_id)?.cover_image_url,
+                        {summary && (
+                            <View style={styles.tilesRow}>
+                                <Tile label={t('overview.avgSession')} value={formatHours(summary.avg_session_seconds)} />
+                                <View style={styles.tileDivider} />
+                                <Tile label={t('overview.newGames')} value={String(summary.new_games_count)} />
+                            </View>
                         )}
-                    >
-                        <Cover
-                            gameId={summary.longest_session_game_id}
-                            fallbackUri={summary.per_game.find(g => g.game_id === summary.longest_session_game_id)?.cover_image_url}
-                            style={styles.recordCover}
-                            placeholderChar={summary.longest_session_game_name?.[0]}
+
+                        {/* Record: longest single session */}
+                        {summary && summary.longest_session_seconds > 0 && (
+                            <PressableScale
+                                style={styles.recordRow}
+                                disabled={preview || summary.longest_session_game_id == null}
+                                onPress={() => summary.longest_session_game_id != null && openGame(
+                                    summary.longest_session_game_id,
+                                    summary.longest_session_game_name,
+                                    summary.per_game.find((g) => g.game_id === summary.longest_session_game_id)?.cover_image_url,
+                                )}
+                            >
+                                <Cover
+                                    gameId={summary.longest_session_game_id}
+                                    fallbackUri={summary.per_game.find((g) => g.game_id === summary.longest_session_game_id)?.cover_image_url}
+                                    style={styles.recordCover}
+                                    placeholderChar={summary.longest_session_game_name?.[0]}
+                                />
+                                <View style={styles.recordMeta}>
+                                    <Text style={styles.recordLabel}>{t('overview.recordLabel')}</Text>
+                                    {summary.longest_session_game_name && (
+                                        <Text style={styles.recordGame} numberOfLines={2}>{summary.longest_session_game_name}</Text>
+                                    )}
+                                    <Text style={styles.recordValue}>{formatHours(summary.longest_session_seconds)}</Text>
+                                </View>
+                            </PressableScale>
+                        )}
+
+                        {/* ── GAMES ── */}
+                        <SectionHeader label={t('sections.games')} style={styles.sectionHeader} />
+                        {!summary || summary.per_game.length === 0 ? (
+                            <Text style={common.stateText}>{t('empty.sessions')}</Text>
+                        ) : (
+                            (() => {
+                                const rows = gamesExpanded ? summary.per_game : summary.per_game.slice(0, TOP_N);
+                                return (
+                                    <>
+                                        {rows.map((item, i) => (
+                                            <PressableScale
+                                                key={item.game_id}
+                                                disabled={preview}
+                                                onPress={() => openGame(item.game_id, item.game_name, item.cover_image_url)}
+                                                style={[styles.row, i < rows.length - 1 && styles.rowBorder]}
+                                            >
+                                                <Text style={styles.rank}>{String(i + 1).padStart(2, '0')}</Text>
+                                                <Cover
+                                                    gameId={item.game_id}
+                                                    fallbackUri={item.cover_image_url}
+                                                    style={styles.gameCover}
+                                                    placeholderChar={item.game_name?.[0]}
+                                                />
+                                                <Text style={styles.gameName} numberOfLines={1}>{item.game_name}</Text>
+                                                <Text style={styles.gameTime}>{formatHours(item.total_seconds)}</Text>
+                                            </PressableScale>
+                                        ))}
+                                        {summary.per_game.length > TOP_N && (
+                                            <ShowMoreToggle
+                                                expanded={gamesExpanded}
+                                                onPress={() => setGamesExpanded((v) => !v)}
+                                            />
+                                        )}
+                                    </>
+                                );
+                            })()
+                        )}
+
+                        {/* ── WHEN YOU PLAY ── */}
+                        <SectionHeader label={t('sections.whenYouPlay')} style={styles.sectionHeader} />
+                        <InfoLabel label={t('labels.activity')} title={t('labels.activityTitle')} body={t('info.activity')} />
+                        <StatsHeatmap key={`heat-${days}`} data={heatmap} />
+                        <InfoLabel
+                            label={trend ? t(`labels.trend.${trend.granularity}`) : t('labels.trends')}
+                            title={t('labels.trends')}
+                            body={t('info.trend')}
                         />
-                        <View style={styles.recordMeta}>
-                            <Text style={styles.recordLabel}>{t('overview.recordLabel')}</Text>
-                            {summary.longest_session_game_name && (
-                                <Text style={styles.recordGame} numberOfLines={2}>{summary.longest_session_game_name}</Text>
-                            )}
-                            <Text style={styles.recordValue}>{formatHours(summary.longest_session_seconds)}</Text>
+                        {!trend || trendMax === 0 ? (
+                            <Text style={common.stateText}>{t('empty.data')}</Text>
+                        ) : (
+                            <StatsTrendLine key={`trend-${days}`} buckets={trend.buckets} granularity={trend.granularity} max={trendMax} />
+                        )}
+
+                        {/* ── YOUR TASTE ── */}
+                        <SectionHeader label={t('sections.yourTaste')} style={styles.sectionHeader} />
+                        <InfoLabel label={t('labels.genres')} body={t('info.genres')} />
+                        <BreakdownList
+                            items={genres ? genres.items.map((g) => ({ label: g.genre, seconds: g.total_seconds })) : null}
+                            onItemPress={preview ? undefined : (label) => drill('genre', label)}
+                            disabled={preview}
+                            topN={TOP_N}
+                        />
+
+                        <InfoLabel label={t('labels.themes')} body={t('info.themes')} />
+                        <BreakdownList
+                            items={themes ? themes.items.map((item) => ({ label: item.theme, seconds: item.total_seconds })) : null}
+                            onItemPress={preview ? undefined : (label) => drill('theme', label)}
+                            disabled={preview}
+                            topN={TOP_N}
+                        />
+
+                        <InfoLabel label={t('labels.decades')} body={t('info.decades')} />
+                        {!releaseYears || releaseYears.items.length === 0 ? (
+                            <Text style={common.stateText}>{t('empty.data')}</Text>
+                        ) : (
+                            releaseYears.items.map((item) => (
+                                <BreakdownBar
+                                    key={item.decade}
+                                    label={item.decade}
+                                    seconds={item.total_seconds}
+                                    max={decadeMax}
+                                    disabled={preview}
+                                    onPress={preview ? undefined : () => drill('release_decade', item.decade)}
+                                />
+                            ))
+                        )}
+
+                        {/* ── CREATORS ── */}
+                        <SectionHeader label={t('sections.creators')} style={styles.sectionHeader} />
+                        <View style={styles.pillRow}>
+                            {ROLES.map((r) => {
+                                const active = role === r;
+                                return (
+                                    <FadeChip
+                                        key={r}
+                                        style={styles.pill}
+                                        active={active}
+                                        label={t(`roles.${r}`)}
+                                        onPress={() => setRole(r)}
+                                    />
+                                );
+                            })}
                         </View>
-                    </PressableScale>
-                )}
-
-                {/* ── GRY ── */}
-                <SectionHeader label={t('sections.games')} />
-                {!summary || summary.per_game.length === 0 ? (
-                    <Text style={common.stateText}>{t('empty.sessions')}</Text>
-                ) : (
-                    (() => {
-                        const rows = gamesExpanded ? summary.per_game : summary.per_game.slice(0, TOP_N);
-                        return (
-                            <>
-                                {rows.map((item, i) => (
-                                    <PressableScale
-                                        key={item.game_id}
-                                        onPress={() => openGame(item.game_id, item.game_name, item.cover_image_url)}
-                                        style={[styles.row, i < rows.length - 1 && styles.rowBorder]}
-                                    >
-                                        <Text style={styles.rank}>{String(i + 1).padStart(2, '0')}</Text>
-                                        <Cover
-                                            gameId={item.game_id}
-                                            fallbackUri={item.cover_image_url}
-                                            style={styles.gameCover}
-                                            placeholderChar={item.game_name?.[0]}
-                                        />
-                                        <Text style={styles.gameName} numberOfLines={1}>{item.game_name}</Text>
-                                        <Text style={styles.gameTime}>{formatHours(item.total_seconds)}</Text>
-                                    </PressableScale>
-                                ))}
-                                {summary.per_game.length > TOP_N && (
-                                    <ShowMoreToggle
-                                        expanded={gamesExpanded}
-                                        onPress={() => setGamesExpanded(v => !v)}
-                                    />
-                                )}
-                            </>
-                        );
-                    })()
-                )}
-
-                {/* ── KIEDY GRASZ ── */}
-                <SectionHeader label={t('sections.whenYouPlay')} />
-                <InfoLabel label={t('labels.activity')} title={t('labels.activityTitle')} body={t('info.activity')} />
-                <Heatmap key={`heat-${days}`} data={heatmap} />
-                <InfoLabel
-                    label={trend ? t(`labels.trend.${trend.granularity}`) : t('labels.trends')}
-                    title={t('labels.trends')}
-                    body={t('info.trend')}
-                />
-                {!trend || trendMax === 0 ? (
-                    <Text style={common.stateText}>{t('empty.data')}</Text>
-                ) : (
-                    <TrendLine key={`trend-${days}`} buckets={trend.buckets} granularity={trend.granularity} max={trendMax} />
-                )}
-
-                {/* ── TWÓJ GUST ── */}
-                <SectionHeader label={t('sections.yourTaste')} />
-                {/* Genres — a game carries multiple genres, so each session counts
-                    toward every genre on its game. Bars are share-of-exposure (overlap
-                    allowed), not a partition; longest bar = most-played genre. */}
-                <InfoLabel label={t('labels.genres')} body={t('info.genres')} />
-                <BreakdownList
-                    items={genres ? genres.items.map(g => ({ label: g.genre, seconds: g.total_seconds })) : null}
-                    onItemPress={(label) => drill('genre', label)}
-                />
-
-                {/* Themes — same overlap caveat as genres above. */}
-                <InfoLabel label={t('labels.themes')} body={t('info.themes')} />
-                <BreakdownList
-                    items={themes ? themes.items.map(item => ({ label: item.theme, seconds: item.total_seconds })) : null}
-                    onItemPress={(label) => drill('theme', label)}
-                />
-
-                {/* Release years */}
-                <InfoLabel label={t('labels.decades')} body={t('info.decades')} />
-                {!releaseYears || releaseYears.items.length === 0 ? (
-                    <Text style={common.stateText}>{t('empty.data')}</Text>
-                ) : (
-                    releaseYears.items.map(item => (
-                        <BreakdownBar
-                            key={item.decade}
-                            label={item.decade}
-                            seconds={item.total_seconds}
-                            max={decadeMax}
-                            onPress={() => drill('release_decade', item.decade)}
-                        />
-                    ))
-                )}
-
-                {/* ── TWÓRCY ── */}
-                <SectionHeader label={t('sections.creators')} />
-                <View style={styles.pillRow}>
-                    {ROLES.map(r => {
-                        const active = role === r;
-                        return (
-                            <FadeChip
-                                key={r}
-                                style={styles.pill}
-                                textStyle={styles.pillText}
-                                active={active}
-                                label={t(`roles.${r}`)}
-                                onPress={() => setRole(r)}
-                            />
-                        );
-                    })}
-                </View>
-                {!companies || companies.items.length === 0 ? (
-                    <Text style={common.stateText}>{t('empty.data')}</Text>
-                ) : (
-                    (() => {
-                        const rows = companiesExpanded ? companies.items : companies.items.slice(0, TOP_N);
-                        return (
-                            <>
-                                {rows.map((item, i) => (
-                                    <PressableScale
-                                        key={item.name}
-                                        onPress={() => drill(role, item.name)}
-                                        style={[styles.row, i < rows.length - 1 && styles.rowBorder]}
-                                    >
-                                        <Text style={styles.rank}>{String(i + 1).padStart(2, '0')}</Text>
-                                        <View style={styles.companyMain}>
-                                            <Text style={styles.gameName} numberOfLines={1}>{item.name}</Text>
-                                            <Text style={styles.companyMeta}>
-                                                {t(companyCountKey(i18n.language, item.game_count), { count: item.game_count })}
-                                            </Text>
-                                        </View>
-                                        <Text style={styles.gameTime}>{formatHours(item.total_seconds)}</Text>
-                                        <ChevronRightIcon size={14} color={colors.text2} />
-                                    </PressableScale>
-                                ))}
-                                {companies.items.length > TOP_N && (
-                                    <ShowMoreToggle
-                                        expanded={companiesExpanded}
-                                        onPress={() => setCompaniesExpanded(v => !v)}
-                                    />
-                                )}
-                            </>
-                        );
-                    })()
-                )}
-
-                </View>
+                        {!companies || companies.items.length === 0 ? (
+                            <Text style={common.stateText}>{t('empty.data')}</Text>
+                        ) : (
+                            (() => {
+                                const rows = companiesExpanded ? companies.items : companies.items.slice(0, TOP_N);
+                                return (
+                                    <>
+                                        {rows.map((item, i) => (
+                                            <PressableScale
+                                                key={item.name}
+                                                disabled={preview}
+                                                onPress={() => drill(role, item.name)}
+                                                style={[styles.row, i < rows.length - 1 && styles.rowBorder]}
+                                            >
+                                                <Text style={styles.rank}>{String(i + 1).padStart(2, '0')}</Text>
+                                                <View style={styles.companyMain}>
+                                                    <Text style={styles.gameName} numberOfLines={1}>{item.name}</Text>
+                                                    <Text style={styles.companyMeta}>
+                                                        {t(companyCountKey(i18n.language, item.game_count), { count: item.game_count })}
+                                                    </Text>
+                                                </View>
+                                                <Text style={styles.gameTime}>{formatHours(item.total_seconds)}</Text>
+                                                <ChevronRightIcon size={14} color={colors.text2} />
+                                            </PressableScale>
+                                        ))}
+                                        {companies.items.length > TOP_N && (
+                                            <ShowMoreToggle
+                                                expanded={companiesExpanded}
+                                                onPress={() => setCompaniesExpanded((v) => !v)}
+                                            />
+                                        )}
+                                    </>
+                                );
+                            })()
+                        )}
+                    </>
                 )}
             </ScrollView>
         </SafeAreaView>
     );
 }
 
-type BreakdownItem = { label: string; seconds: number };
-
-// Ranked hour bars for overlapping tags (genres/themes). Each session counts
-// toward every tag on its game, so these don't partition to 100% — the bars are
-// scaled to the top tag, read as "most-played", not "share of total".
-function BreakdownList({ items, onItemPress }: { items: BreakdownItem[] | null; onItemPress?: (label: string) => void }) {
-    const { t } = useTranslation('stats');
-    if (!items) {
-        return <Text style={common.stateText}>-</Text>;
-    }
-    if (items.length === 0) {
-        return <Text style={common.stateText}>{t('empty.data')}</Text>;
-    }
-
-    const top = [...items].sort((a, b) => b.seconds - a.seconds).slice(0, TOP_N);
-    const max = top.length > 0 ? top[0].seconds : 0;
-
-    return (
-        <>
-            {top.map((item) => (
-                <BreakdownBar
-                    key={item.label}
-                    label={item.label}
-                    seconds={item.seconds}
-                    max={max}
-                    onPress={onItemPress ? () => onItemPress(item.label) : undefined}
-                />
-            ))}
-        </>
-    );
-}
-
-// Group divider — left-aligned small caps label + hairline rule, mirrors the dashboard's section headers.
-function SectionHeader({ label }: { label: string }) {
-    return (
-        <View style={styles.sectionHeader}>
-            <Text style={styles.sectionLabel}>{label}</Text>
-            <View style={styles.sectionRule} />
-        </View>
-    );
-}
-
-// Short "+23%" delta for the inline metrics row. Renders nothing when
-// there's no prior window to compare (previous=0), which also covers all-time.
-// Up = orange, down = muted.
 function DeltaMetric({ total, previous }: { total: number; previous: number }) {
     const delta = periodDelta(total, previous);
     if (!delta) return null;
@@ -497,176 +465,6 @@ function Tile({ label, value }: { label: string; value: string }) {
     );
 }
 
-// 7 day-rows × 4 time-of-day buckets. Tapping a cell shows its slot + hours in a
-// readout above the grid; defaults to the peak cell so it always reads something.
-function Heatmap({ data }: { data: HeatmapResponse | null }) {
-    const { t } = useTranslation('stats');
-    const [selected, setSelected] = useState<{ dow: number; b: number } | null>(null);
-
-    // Sum each (dow, hour) cell into its 6h bucket → 7×4 matrix.
-    const grid: number[][] = Array.from({ length: 7 }, () => [0, 0, 0, 0]);
-    if (data) {
-        for (const c of data.cells) {
-            grid[c.dow][Math.floor(c.hour / 6)] += c.seconds;
-        }
-    }
-    let max = 0;
-    let peak = { dow: 0, b: 0 };
-    for (let d = 0; d < 7; d++) {
-        for (let b = 0; b < 4; b++) {
-            if (grid[d][b] > max) { max = grid[d][b]; peak = { dow: d, b }; }
-        }
-    }
-
-    if (!data || max === 0) {
-        return <Text style={common.stateText}>{t('empty.data')}</Text>;
-    }
-
-    const sel = selected ?? peak;
-
-    return (
-        <View style={styles.heatmap}>
-            <View style={styles.heatReadout}>
-                <Text style={styles.heatReadoutSlot} numberOfLines={1}>
-                    {t('heat.readout', { day: t(`dow.full.${sel.dow}`), bucket: t(`heat.${HEAT_BUCKETS[sel.b].key}`) })}
-                </Text>
-                <Text style={styles.heatReadoutValue}>{formatHours(grid[sel.dow][sel.b])}</Text>
-            </View>
-            <View style={styles.heatHeaderRow}>
-                <View style={styles.heatDowSpacer} />
-                <View style={styles.heatCells}>
-                    {HEAT_BUCKETS.map(bk => (
-                        <View key={bk.key} style={styles.heatColIcon}>
-                            <bk.Icon color={colors.text2} size={16} />
-                        </View>
-                    ))}
-                </View>
-            </View>
-            {[0, 1, 2, 3, 4, 5, 6].map((dow) => (
-                <View key={dow} style={styles.heatRow}>
-                    <Text style={styles.heatDow}>{t(`dow.short.${dow}`)}</Text>
-                    <View style={styles.heatCells}>
-                        {HEAT_BUCKETS.map((bk, b) => {
-                            const seconds = grid[dow][b];
-                            const intensity = seconds / max;
-                            const isSel = sel.dow === dow && sel.b === b;
-                            return (
-                                <TouchableOpacity
-                                    key={bk.key}
-                                    activeOpacity={0.8}
-                                    onPress={() => setSelected({ dow, b })}
-                                    style={[
-                                        styles.heatCell,
-                                        { backgroundColor: seconds === 0 ? colors.bg3 : `rgba(255, 122, 26, ${0.15 + intensity * 0.85})` },
-                                        isSel && styles.heatCellSelected,
-                                    ]}
-                                />
-                            );
-                        })}
-                    </View>
-                </View>
-            ))}
-        </View>
-    );
-}
-
-// Chart width = screen - screen padding (space.xl * 2). Computed
-// once from Dimensions; this app doesn't support rotation.
-const TREND_W = Dimensions.get('window').width - space.xl * 2;
-const TREND_H = 140;
-// Insets so peaks/markers and the end points get room instead of touching the edges.
-const TREND_PAD_TOP = 14;
-const TREND_PAD_BOTTOM = 10;
-const TREND_PAD_X = 10;
-const TREND_BASE = TREND_H - TREND_PAD_BOTTOM;          // y of the zero line
-const TREND_PLOT = TREND_H - TREND_PAD_TOP - TREND_PAD_BOTTOM;
-const TREND_PLOT_W = TREND_W - TREND_PAD_X * 2;         // usable horizontal range
-
-const TREND_MIN_SPACING = 30; // px between points; below this we scroll instead of crowd
-
-function TrendLine({ buckets, granularity, max }: { buckets: TrendBucket[]; granularity: TrendGranularity; max: number }) {
-    const [selected, setSelected] = useState<number | null>(null);
-    const scrollRef = useRef<ScrollView>(null);
-
-    const n = buckets.length;
-    // Fill the width when points are few; drop to a min spacing (overflow -> scroll) when many.
-    const fitSpacing = n > 1 ? TREND_PLOT_W / (n - 1) : 0;
-    const spacing = Math.max(TREND_MIN_SPACING, fitSpacing);
-    const chartW = Math.max(TREND_W, TREND_PAD_X * 2 + (n - 1) * spacing);
-
-    // Land on the most recent bucket first.
-    useEffect(() => {
-        scrollRef.current?.scrollToEnd({ animated: false });
-    }, [chartW]);
-
-    if (n === 0 || max === 0) return null;
-
-    const points = buckets.map((b, i) => ({
-        x: TREND_PAD_X + i * spacing,
-        y: TREND_PAD_TOP + (1 - b.total_seconds / max) * TREND_PLOT,
-    }));
-    const linePath = points.map((p, i) => `${i === 0 ? 'M' : 'L'} ${p.x.toFixed(1)} ${p.y.toFixed(1)}`).join(' ');
-
-    const sel = selected ?? n - 1;
-    const selBucket = buckets[sel];
-    const selPoint = points[sel];
-
-    return (
-        <View>
-            <View style={styles.trendReadout}>
-                <Text style={styles.trendReadoutDate}>{formatBucketLabel(granularity, selBucket.bucket_start, i18n.language)}</Text>
-                <Text style={styles.trendReadoutValue}>{formatHours(selBucket.total_seconds)}</Text>
-            </View>
-            <ScrollView ref={scrollRef} horizontal showsHorizontalScrollIndicator={false} style={{ width: TREND_W }}>
-                <Svg width={chartW} height={TREND_H}>
-                    {/* Neon glow: stacked strokes — wide+faint halo underneath, bright core,
-                        then a near-white hot inner line on top. (RN-svg has no blur filter.) */}
-                    <Path d={linePath} stroke={colors.orange} strokeWidth={10} opacity={0.07} fill="none" strokeLinejoin="round" strokeLinecap="round" />
-                    <Path d={linePath} stroke={colors.orange} strokeWidth={6} opacity={0.13} fill="none" strokeLinejoin="round" strokeLinecap="round" />
-                    <Path d={linePath} stroke={colors.orange} strokeWidth={3.5} opacity={0.35} fill="none" strokeLinejoin="round" strokeLinecap="round" />
-                    <Path d={linePath} stroke={colors.orange} strokeWidth={2} fill="none" strokeLinejoin="round" strokeLinecap="round" />
-                    <Path d={linePath} stroke="#ffd9b3" strokeWidth={1} opacity={0.9} fill="none" strokeLinejoin="round" strokeLinecap="round" />
-                    <Line
-                        x1={selPoint.x} y1={0} x2={selPoint.x} y2={TREND_BASE}
-                        stroke={colors.orange} strokeWidth={1} strokeDasharray="2 3" opacity={0.5}
-                    />
-                    {/* selected node gets an orange glow halo so it pops */}
-                    <Circle cx={selPoint.x} cy={selPoint.y} r={8} fill={colors.orange} opacity={0.3} />
-                    {/* lit nodes: bright near-white dots on the orange line */}
-                    {points.map((p, i) => (
-                        <Circle key={`pt${i}`} cx={p.x} cy={p.y} r={i === sel ? 3.5 : 2} fill="#ffe2c2" />
-                    ))}
-                    {/* Full-column tap targets so the whole width selects, not just the dot. */}
-                    {points.map((p, i) => (
-                        <Rect
-                            key={`hit-${i}`}
-                            x={p.x - spacing / 2} y={0} width={spacing} height={TREND_H}
-                            fill="transparent"
-                            onPress={() => setSelected(i)}
-                        />
-                    ))}
-                </Svg>
-            </ScrollView>
-        </View>
-    );
-}
-
-function BreakdownBar({ label, seconds, max, onPress }: { label: string; seconds: number; max: number; onPress?: () => void }) {
-    const widthPct = max > 0 ? (seconds / max) * 100 : 0;
-    const body = (
-        <View style={styles.breakdown}>
-            <View style={styles.breakdownHeader}>
-                <Text style={styles.breakdownLabel} numberOfLines={1}>{label}</Text>
-                <Text style={styles.breakdownValue}>{formatHoursShort(seconds)}</Text>
-            </View>
-            <View style={styles.breakdownTrack}>
-                <View style={[styles.breakdownFill, { width: `${widthPct}%` }]} />
-            </View>
-        </View>
-    );
-    return onPress ? <PressableScale onPress={onPress}>{body}</PressableScale> : body;
-}
-
 function ShowMoreToggle({ expanded, onPress }: { expanded: boolean; onPress: () => void }) {
     const { t } = useTranslation('stats');
     return (
@@ -678,30 +476,17 @@ function ShowMoreToggle({ expanded, onPress }: { expanded: boolean; onPress: () 
 
 const styles = StyleSheet.create({
     content: { paddingHorizontal: space.xl, paddingBottom: space.md },
-    hidden: { display: 'none' },
 
     sectionHeader: {
-        flexDirection: 'row', alignItems: 'center', gap: space.sm,
-        marginTop: space.xl + space.sm, marginBottom: space.sm,
+        marginTop: space.xl + space.sm,
+        marginBottom: space.sm,
     },
-    sectionLabel: {
-        fontFamily: displayFont.bold, fontSize: fs.xs, letterSpacing: capsLetterSpacing(fs.xs),
-        color: colors.text2,
-    },
-    sectionRule: { flex: 1, height: 1, backgroundColor: colors.border },
 
     pillRow: { flexDirection: 'row', gap: space.sm },
     pill: {
         flex: 1,
-        backgroundColor: 'transparent',
-        borderWidth: 1, borderColor: colors.borderBright,
-        borderRadius: radius.md,
         paddingVertical: 10,
         alignItems: 'center',
-    },
-    pillText: {
-        fontFamily: displayFont.bold, fontSize: fs.xs, letterSpacing: capsLetterSpacing(fs.xs),
-        color: colors.text2,
     },
 
     totalBlock: { flexDirection: 'row' },
@@ -757,47 +542,6 @@ const styles = StyleSheet.create({
         fontFamily: displayFont.bold, fontSize: fs.lg, color: colors.orange,
     },
 
-    heatmap: {
-        paddingBottom: space.md,
-        borderBottomWidth: 1,
-        borderBottomColor: colors.border,
-    },
-    heatReadout: {
-        flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline',
-        marginBottom: 12,
-    },
-    heatReadoutSlot: {
-        flex: 1, fontFamily: displayFont.bold, fontSize: fs.xs, letterSpacing: 0,
-        color: colors.text2,
-    },
-    heatReadoutValue: {
-        fontFamily: displayFont.bold, fontSize: fs.lg, letterSpacing: -0.3,
-        color: colors.orange, marginLeft: space.sm,
-    },
-    heatHeaderRow: { flexDirection: 'row', alignItems: 'center', marginBottom: 6 },
-    heatDowSpacer: { width: 36 },
-    heatColIcon: { flex: 1, alignItems: 'center' },
-    heatRow: { flexDirection: 'row', alignItems: 'center', marginBottom: 3 },
-    heatDow: {
-        width: 36,
-        fontFamily: displayFont.bold, fontSize: fs.xs, letterSpacing: capsLetterSpacing(fs.xs),
-        color: colors.text2,
-    },
-    heatCells: { flex: 1, flexDirection: 'row', gap: 3 },
-    heatCell: { flex: 1, height: 28, borderRadius: 2 },
-    heatCellSelected: { borderWidth: 1.5, borderColor: 'rgba(255, 255, 255, 0.9)' },
-
-    trendReadout: {
-        flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline',
-        marginBottom: 8,
-    },
-    trendReadoutDate: {
-        fontFamily: displayFont.bold, fontSize: fs.xs, letterSpacing: 0, color: colors.text2,
-    },
-    trendReadoutValue: {
-        fontFamily: displayFont.bold, fontSize: fs.lg, letterSpacing: -0.3, color: colors.orange,
-    },
-
     row: {
         flexDirection: 'row', alignItems: 'center',
         paddingVertical: 12,
@@ -825,23 +569,6 @@ const styles = StyleSheet.create({
         fontFamily: bodyFont.regular, fontSize: fs.xs, color: colors.text2,
         marginTop: 2,
     },
-
-    breakdown: { marginBottom: 10 },
-    breakdownHeader: {
-        flexDirection: 'row', justifyContent: 'space-between',
-        alignItems: 'baseline', marginBottom: 4,
-    },
-    breakdownLabel: {
-        flex: 1, fontFamily: bodyFont.medium, fontSize: fs.md, color: colors.text,
-    },
-    breakdownValue: {
-        fontFamily: bodyFont.medium, fontSize: fs.sm, color: colors.text2,
-        marginLeft: space.sm,
-    },
-    breakdownTrack: {
-        height: 4, backgroundColor: colors.bg3, borderRadius: 2, overflow: 'hidden',
-    },
-    breakdownFill: { height: '100%', backgroundColor: colors.orange },
 
     errorWrap: { marginTop: 16 },
 });

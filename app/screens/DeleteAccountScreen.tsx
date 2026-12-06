@@ -26,6 +26,7 @@ import { bodyFont, displayFont } from '../theme/fonts';
 import { common } from '../theme/styles';
 import { fs, capsLetterSpacing, radius, space } from '../theme/typography';
 import ScreenHeader from '../components/ScreenHeader';
+import SectionHeader from '../components/SectionHeader';
 
 const INVENTORY_KEYS = ['sessions', 'library', 'tokens', 'reports', 'voice'] as const;
 const CONSEQUENCE_KEYS = ['disabled', 'purge', 'cancel'] as const;
@@ -163,20 +164,14 @@ export default function DeleteAccountScreen() {
       >
         <Text style={styles.lead}>{t('dialog.lead')}</Text>
 
-        <View style={styles.sectionHeader}>
-          <Text style={styles.sectionLabel}>{t('dialog.inventoryLabel')}</Text>
-          <View style={styles.sectionRule} />
-        </View>
+        <SectionHeader label={t('dialog.inventoryLabel')} style={styles.sectionHeader} />
         {INVENTORY_KEYS.map((key) => (
           <View key={key} style={styles.listRow}>
             <Text style={styles.listText}>{t(`inventory.${key}`)}</Text>
           </View>
         ))}
 
-        <View style={styles.sectionHeader}>
-          <Text style={styles.sectionLabel}>{t('dialog.consequencesLabel')}</Text>
-          <View style={styles.sectionRule} />
-        </View>
+        <SectionHeader label={t('dialog.consequencesLabel')} style={styles.sectionHeader} />
         {CONSEQUENCE_KEYS.map((key) => {
           if (key === 'purge' && graceDays == null) return null;
           return (
@@ -213,7 +208,6 @@ export default function DeleteAccountScreen() {
             style={[
               common.secondaryButton,
               keyboardOpen && styles.actionHalf,
-              keyboardOpen && styles.actionHalfSecondary,
             ]}
             onPress={onCancel}
             disabled={loading}
@@ -273,19 +267,9 @@ const styles = StyleSheet.create({
     lineHeight: 20,
   },
   sectionHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: space.sm,
     marginTop: space.xl + space.sm,
     marginBottom: space.xs,
   },
-  sectionLabel: {
-    fontFamily: displayFont.bold,
-    fontSize: fs.xs,
-    letterSpacing: capsLetterSpacing(fs.xs),
-    color: colors.text2,
-  },
-  sectionRule: { flex: 1, height: 1, backgroundColor: colors.border },
   listRow: {
     paddingVertical: space.md,
   },
@@ -317,9 +301,6 @@ const styles = StyleSheet.create({
   },
   actionHalf: {
     flex: 1,
-    marginTop: 0,
-  },
-  actionHalfSecondary: {
     marginTop: 0,
   },
   dangerButton: {

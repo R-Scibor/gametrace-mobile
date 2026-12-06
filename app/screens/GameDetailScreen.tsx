@@ -27,24 +27,20 @@ import AlertSheet from '../components/AlertSheet';
 import MergeCandidateSheet from '../components/MergeCandidateSheet';
 import { ChevronLeftIcon, MoreIcon, ReviewIcon } from '../components/icons/UiIcons';
 import { useLocalCoversStore } from '../store/localCoversStore';
-import { useCachedFetch } from '../hooks/useCachedFetch';
+import { usePaginatedCachedFetch } from '../hooks/usePaginatedCachedFetch';
+import { useRetryOnReconnect } from '../hooks/useRetryOnReconnect';
 import StaleBanner from '../components/StaleBanner';
 import i18n from '../i18n';
 import { intlLocale } from '../i18n/resolve';
+import { formatShortDate } from '../utils/dateFormat';
 
 const COVER_WIDTH = 120;
 const COVER_HEIGHT = Math.round((COVER_WIDTH * 362) / 264);
 const PAGE_SIZE = 20;
-const EMPTY_SESSIONS: Session[] = [];
 
 const formatDate = (iso: string) => {
     const d = new Date(iso);
     return d.toLocaleString(intlLocale(i18n.language), { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' });
-};
-
-const formatShortDate = (iso: string) => {
-    const d = new Date(iso);
-    return d.toLocaleDateString(intlLocale(i18n.language), { day: '2-digit', month: 'short' });
 };
 
 // Request a higher-res IGDB rendition (upscaled on retina). Steam (library_600x900)
@@ -73,12 +69,6 @@ export default function GameDetailScreen() {
         return null;
     };
 
-    const [sessions, setSessions] = useState<Session[]>([]);
-    const [loadingMore, setLoadingMore] = useState(false);
-    const [paginationError, setPaginationError] = useState(false);
-    const [hasMore, setHasMore] = useState(false);
-    const [refreshing, setRefreshing] = useState(false);
-
     const [isIgnored, setIsIgnored] = useState(initialIgnored ?? false);
     const [isAccepted, setIsAccepted] = useState<boolean | null>(initialAccepted ?? null);
     const [gameMenu, setGameMenu] = useState(false);
@@ -89,22 +79,34 @@ export default function GameDetailScreen() {
     const sessionsStale = useSessionsStore((s) => s.stale);
     const markSessionsFresh = useSessionsStore((s) => s.markFresh);
 
-    const {
-        data: sessionsPage, isLoading: sessionsLoading, isStale: sessionsIsStale,
-        lastSyncTime: sessionsSyncTime, error: sessionsError, refetch: refetchSessions,
-    } = useCachedFetch<Session[]>(
-        `game-sessions-${gameId}`,
-        () => getGameSessions(gameId, 0, PAGE_SIZE),
-        { initialData: EMPTY_SESSIONS, onSuccess: markSessionsFresh, enabled: gameId != null },
-    );
-
-    // Page 0 lives in the cache hook; mirror it into the visible list. Any
-    // successful page-0 refetch resets appended pages (same as the old reload()).
     useEffect(() => {
-        const page = sessionsPage ?? EMPTY_SESSIONS;
-        setSessions(page);
-        setHasMore(page.length === PAGE_SIZE);
-    }, [sessionsPage]);
+        setIsIgnored(initialIgnored ?? false);
+        setIsAccepted(initialAccepted ?? null);
+    }, [gameId, initialIgnored, initialAccepted]);
+
+    const {
+        items: sessions,
+        isLoading: sessionsLoading,
+        isStale: sessionsIsStale,
+        lastSyncTime: sessionsSyncTime,
+        error: sessionsError,
+        paginationError,
+        refreshing,
+        loadMore,
+        onRefresh: onRefreshSessions,
+        refetch: refetchSessions,
+    } = usePaginatedCachedFetch<Session>({
+        feature: `game-sessions-${gameId}`,
+        enabled: gameId != null,
+        onSuccess: markSessionsFresh,
+        fetchPage: async (skip) => {
+            const items = await getGameSessions(gameId, skip, PAGE_SIZE);
+            return {
+                items,
+                total: items.length === PAGE_SIZE ? skip + items.length + 1 : skip + items.length,
+            };
+        },
+    });
 
     const canAccept = enrichmentStatus === 'NEEDS_REVIEW' && isAccepted !== true;
 
@@ -133,20 +135,6 @@ export default function GameDetailScreen() {
     const handleIgnore = () => applyPref({ is_ignored: true }, () => setIsIgnored(true));
     const handleRestore = () => applyPref({ is_ignored: false }, () => setIsIgnored(false));
 
-    const loadMore = async () => {
-        if (loadingMore || sessionsLoading || !hasMore) return;
-        setLoadingMore(true);
-        try {
-            const page = await getGameSessions(gameId, sessions.length, PAGE_SIZE);
-            setSessions(prev => [...prev, ...page]);
-            if (page.length < PAGE_SIZE) setHasMore(false);
-            setPaginationError(false);
-        } catch {
-            setPaginationError(true);
-        }
-        setLoadingMore(false);
-    };
-
     const {
         data: stats, isStale: statsIsStale, lastSyncTime: statsSyncTime, refresh: refreshStats,
     } = useGameStats(gameId);
@@ -156,15 +144,19 @@ export default function GameDetailScreen() {
     const cover = upgradeIgdbCover(sessions[0]?.game?.cover_image_url ?? coverImageUrl ?? null);
 
     // Reload page 0 of sessions + stats together
-    const reload = useCallback(async () => {
-        await Promise.all([refetchSessions(), refreshStats()]);
+    const reload = useCallback(async (): Promise<boolean> => {
+        const [sessionsOk] = await Promise.all([refetchSessions(), refreshStats()]);
+        return sessionsOk;
     }, [refetchSessions, refreshStats]);
 
     const onRefresh = async () => {
-        setRefreshing(true);
-        await reload();
-        setRefreshing(false);
+        await Promise.all([onRefreshSessions(), refreshStats()]);
     };
+
+    useRetryOnReconnect({
+        enabled: Boolean((sessionsError != null || paginationError) && sessions.length === 0 && !sessionsLoading),
+        onRetry: reload,
+    });
 
     // Refetch when returning after a session was edited/discarded elsewhere.
     // Fresh is marked on network success; a failed reload retries next focus.
@@ -226,12 +218,12 @@ export default function GameDetailScreen() {
     const resolvedGameName = sessions[0]?.game?.primary_name?.trim() || gameName?.trim() || '';
     const displayTitle = resolvedGameName || '-';
     const heroEyebrow = stats?.last_played
-        ? t('eyebrow.lastPlayed', { when: formatShortDate(stats.last_played) })
+        ? t('eyebrow.lastPlayed', { when: formatShortDate(stats.last_played, i18n.language) })
         : t('eyebrow.inLibrary');
 
     const header = (
         <View style={styles.headerWrap}>
-            <CoverBackdrop gameId={gameId} fallbackUri={cover} bleed={space.xl} />
+            <CoverBackdrop gameId={gameId} fallbackUri={cover} bleed={0} />
             <View style={[common.headerTop, styles.headerTopRow]}>
                 <TouchableOpacity style={styles.backButton} onPress={() => leaveGameDetail(navigation, fromTab)} hitSlop={12}>
                     <ChevronLeftIcon size={14} color={colors.text2} />
@@ -307,7 +299,7 @@ export default function GameDetailScreen() {
                 <StaleBanner lastSyncTime={Math.min(...staleSyncTimes)} style={styles.errorWrap} />
             )}
             {(sessionsError != null || paginationError) && (
-                <ErrorBanner message={t('sessionsLoadError')} style={styles.errorWrap} />
+                <ErrorBanner message={t('sessionsLoadError')} onRetry={reload} style={styles.errorWrap} />
             )}
         </View>
     );

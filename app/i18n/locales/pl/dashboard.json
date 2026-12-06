@@ -5,7 +5,9 @@
   "startedAt": "od {{time}}",
   "errors": {
     "countOne": "{{count}} nieudana sesja wymaga uwagi",
-    "countOther": "{{count}} nieudane sesje wymagają uwagi",
+    "countFew": "{{count}} nieudane sesje wymagają uwagi",
+    "countMany": "{{count}} nieudanych sesji wymaga uwagi",
+    "countOther": "{{count}} nieudanych sesji wymaga uwagi",
     "sub": "Bot mógł zostawić otwarte sesje",
     "fix": "Napraw"
   },

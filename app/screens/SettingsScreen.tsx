@@ -33,16 +33,8 @@ import FadeChip from '../components/FadeChip';
 import PressableScale from '../components/PressableScale';
 import { fs, capsLetterSpacing, radius, space } from '../theme/typography';
 import ScreenHeader from '../components/ScreenHeader';
+import SectionHeader from '../components/SectionHeader';
 import { ChevronRightIcon } from '../components/icons/UiIcons';
-
-function SectionHeaderLocal({ title }: { title: string }) {
-    return (
-        <View style={styles.sectionHeader}>
-            <Text style={styles.sectionHeaderText}>{title}</Text>
-            <View style={styles.sectionLine} />
-        </View>
-    );
-}
 
 function SettingsRow({ label, subtext, children }: { label: string, subtext?: string, children: React.ReactNode }) {
     return (
@@ -101,6 +93,7 @@ export default function SettingsScreen() {
         if (result.status === 'ok') {
             setServerModalOpen(false);
         } else if (result.status === 'insecure') {
+            setServerModalOpen(false);
             setInsecureUrl(result.baseUrl);
         } else if (result.status === 'invalid') {
             setServerError(ts('errors.invalid'));
@@ -116,13 +109,19 @@ export default function SettingsScreen() {
     const [logoutConfirmOpen, setLogoutConfirmOpen] = useState(false);
 
     useEffect(() => {
+        let active = true;
         (async () => {
             try {
-                setHealth(await getHealth());
+                const res = await getHealth();
+                if (active) setHealth(res);
             } catch {
-                // TODO
+                // Health is informational; keep previous/null state if unreachable.
             }
         })();
+        return () => { active = false; };
+    }, [serverUrl]);
+
+    useEffect(() => {
         syncTimezone();
     }, []);
 
@@ -151,7 +150,7 @@ export default function SettingsScreen() {
             <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
 
                 {/* Account */}
-                <SectionHeaderLocal title={t('sections.account')} />
+                <SectionHeader label={t('sections.account')} style={styles.sectionHeader} />
                 <SettingsRow
                     label={t('account.user')}
                     subtext={user?.discordId ? t('account.userId', { id: user.discordId }) : undefined}
@@ -186,7 +185,7 @@ export default function SettingsScreen() {
                 </SettingsRow>
 
                 {/* Appearance */}
-                <SectionHeaderLocal title={t('sections.preferences')} />
+                <SectionHeader label={t('sections.preferences')} style={styles.sectionHeader} />
                 <SettingsRow label={t('preferences.language')}>
                     <View style={styles.langChips}>
                         {(['pl', 'en'] as const).map((lng) => {
@@ -195,7 +194,6 @@ export default function SettingsScreen() {
                                 <FadeChip
                                     key={lng}
                                     style={styles.langChip}
-                                    textStyle={styles.langChipText}
                                     active={selected}
                                     label={tc(`language.${lng}`)}
                                     onPress={() => selectLanguage(lng)}
@@ -224,7 +222,7 @@ export default function SettingsScreen() {
                 )}
 
                 {/* Status */}
-                <SectionHeaderLocal title={t('sections.status')} />
+                <SectionHeader label={t('sections.status')} style={styles.sectionHeader} />
                 <SettingsRow label={t('status.bot')}>
                     <Text style={[styles.statusValue, health && botColor(health.bot.status)]}>
                         {health ? health.bot.status.toUpperCase() : '-'}
@@ -237,7 +235,7 @@ export default function SettingsScreen() {
                 )}
 
                 {/* Data */}
-                <SectionHeaderLocal title={t('sections.data')} />
+                <SectionHeader label={t('sections.data')} style={styles.sectionHeader} />
                 <PressableScale style={styles.row} onPress={() => navigation.navigate('Trash')}>
                     <View style={styles.rowInfo}>
                         <Text style={styles.rowLabel}>{t('data.trash')}</Text>
@@ -255,7 +253,7 @@ export default function SettingsScreen() {
                 </PressableScale>
 
                 {/* Connection */}
-                <SectionHeaderLocal title={t('sections.connection')} />
+                <SectionHeader label={t('sections.connection')} style={styles.sectionHeader} />
                 <PressableScale
                     style={styles.row}
                     onPress={() => { setServerInput(''); setServerError(null); setServerModalOpen(true); }}
@@ -268,7 +266,7 @@ export default function SettingsScreen() {
                 </PressableScale>
 
                 {/* Feedback */}
-                <SectionHeaderLocal title={t('sections.feedback')} />
+                <SectionHeader label={t('sections.feedback')} style={styles.sectionHeader} />
                 <PressableScale style={styles.row} onPress={openReport}>
                     <View style={styles.rowInfo}>
                         <Text style={styles.rowLabel}>{t('feedback.send')}</Text>
@@ -393,14 +391,9 @@ const styles = StyleSheet.create({
     content: { paddingHorizontal: space.xl, paddingBottom: space.md },
 
     sectionHeader: {
-        flexDirection: 'row', alignItems: 'center', gap: space.sm,
-        marginTop: space.xl + space.sm, marginBottom: space.xs,
+        marginTop: space.xl + space.sm,
+        marginBottom: space.xs,
     },
-    sectionHeaderText: {
-        fontFamily: displayFont.bold, fontSize: fs.xs, letterSpacing: capsLetterSpacing(fs.xs),
-        color: colors.text2,
-    },
-    sectionLine: { flex: 1, height: 1, backgroundColor: colors.border },
 
     row: {
         flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
@@ -434,13 +427,7 @@ const styles = StyleSheet.create({
     },
     langChips: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
     langChip: {
-        backgroundColor: 'transparent',
-        borderWidth: 1, borderColor: colors.borderBright, borderRadius: radius.md,
         paddingHorizontal: space.md, paddingVertical: 8,
-    },
-    langChipText: {
-        fontFamily: displayFont.bold, fontSize: fs.xs, letterSpacing: capsLetterSpacing(fs.xs),
-        color: colors.text2,
     },
 
     statusValue: { fontFamily: bodyFont.medium, fontSize: fs.md, color: colors.text },

@@ -81,7 +81,7 @@ test('tapping a genre bar drills into the Library filtered by that genre', async
 
   expect(mockNavigate).toHaveBeenCalledWith('Main', {
     screen: 'Library',
-    params: { screen: 'LibraryList', params: { filter: { type: 'genre', value: 'Adventure' } } },
+    params: { screen: 'LibraryList', params: { filter: { type: 'genre', value: 'Adventure' } }, pop: true },
   });
 });
 
@@ -99,13 +99,16 @@ test('tapping a top-games row opens that game detail', async () => {
 
   expect(mockNavigate).toHaveBeenCalledWith('Library', {
     state: {
-      routes: [{
-        name: 'GameDetail',
-        params: {
-          gameId: 42, gameName: 'Hollow Knight', coverImageUrl: '/covers/42.png', fromTab: 'Stats',
+      routes: [
+        { name: 'LibraryList' },
+        {
+          name: 'GameDetail',
+          params: {
+            gameId: 42, gameName: 'Hollow Knight', coverImageUrl: '/covers/42.png', fromTab: 'Stats',
+          },
         },
-      }],
-      index: 0,
+      ],
+      index: 1,
     },
   });
 });
@@ -124,13 +127,16 @@ test('tapping the longest-session record card opens that game detail', async () 
 
   expect(mockNavigate).toHaveBeenCalledWith('Library', {
     state: {
-      routes: [{
-        name: 'GameDetail',
-        params: {
-          gameId: 7, gameName: 'Celeste', coverImageUrl: '/covers/7.png', fromTab: 'Stats',
+      routes: [
+        { name: 'LibraryList' },
+        {
+          name: 'GameDetail',
+          params: {
+            gameId: 7, gameName: 'Celeste', coverImageUrl: '/covers/7.png', fromTab: 'Stats',
+          },
         },
-      }],
-      index: 0,
+      ],
+      index: 1,
     },
   });
 });
@@ -333,4 +339,34 @@ test('auto-retries on reconnect after first-load error without pressing TRY AGAI
   await waitFor(() => expect(getByText('Adventure')).toBeTruthy());
   expect(getStatsSummary).toHaveBeenCalledTimes(2);
   expect(queryByText('BŁĄD POŁĄCZENIA')).toBeNull();
+});
+
+test('pull-to-refresh on stale cached stats clears the stale banner when network recovers', async () => {
+  const first = await renderScreen();
+  await waitFor(() => expect(first.getByText('Adventure')).toBeTruthy());
+  await first.unmount();
+
+  mockAllStatsRejected();
+  const { getByText, queryByText, getByTestId } = await renderScreen();
+  await waitFor(() => expect(getByText(/Dane offline/)).toBeTruthy());
+
+  // Network returns; trigger RefreshControl
+  (getStatsSummary as jest.Mock).mockResolvedValue({
+    days: 7, window_start: null, window_end: '', total_seconds: 3600, previous_total_seconds: 0,
+    avg_session_seconds: 3600, longest_session_seconds: 0, longest_session_game_id: null,
+    longest_session_game_name: null, new_games_count: 1, pending_errors: [], per_game: [],
+  });
+  (getHeatmap as jest.Mock).mockResolvedValue({ days: 7, cells: [] });
+  (getTrend as jest.Mock).mockResolvedValue({ granularity: 'day', buckets: [] });
+  (getGenres as jest.Mock).mockResolvedValue({ items: [{ genre: 'Adventure', total_seconds: 3600 }] });
+  (getThemes as jest.Mock).mockResolvedValue({ items: [] });
+  (getReleaseYears as jest.Mock).mockResolvedValue({ items: [] });
+  (getCompanies as jest.Mock).mockResolvedValue({ items: [] });
+
+  const scroll = getByTestId('statsScroll');
+  await act(async () => {
+    await scroll.props.refreshControl.props.onRefresh();
+  });
+
+  await waitFor(() => expect(queryByText(/Dane offline/)).toBeNull());
 });

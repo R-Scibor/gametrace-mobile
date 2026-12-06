@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { View, Text, FlatList, TouchableOpacity, StyleSheet, RefreshControl } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useNavigation } from '@react-navigation/native';
@@ -20,7 +20,6 @@ import { bodyFont } from '../theme/fonts';
 import { common, refreshColors } from '../theme/styles';
 import { fs, space, radius } from '../theme/typography';
 import ScreenHeader from '../components/ScreenHeader';
-import { pluralForm } from '../utils/plural';
 import i18n from '../i18n';
 import { intlLocale } from '../i18n/resolve';
 
@@ -41,6 +40,7 @@ export default function TrashScreen() {
     const [confirmDelete, setConfirmDelete] = useState<TrashedSession | null>(null);
     const [busy, setBusy] = useState(false);
     const [saveError, setSaveError] = useState<SaveError | null>(null);
+    const genRef = useRef(0);
 
     const purgeLabel = (iso?: string): string => {
         if (!iso) return '';
@@ -48,36 +48,45 @@ export default function TrashScreen() {
         if (Number.isNaN(days)) return '';
         if (days <= 0) return t('purge.soon');
         if (days === 1) return t('purge.tomorrow');
-        return t(`purge.inDays${pluralForm(i18n.language, days)}`, { days });
+        return t('purge.inDays', { days });
     };
 
     const loadMore = async () => {
-        if (loading || !hasMore) return;
+        if (loading || refreshing || !hasMore) return;
+        const gen = genRef.current;
         setLoading(true);
         try {
             const page = await getTrashedSessions(sessions.length, PAGE_SIZE);
+            if (gen !== genRef.current) return;
             setSessions(prev => [...prev, ...page]);
             if (page.length < PAGE_SIZE) setHasMore(false);
             setLoadError(false);
         } catch {
+            if (gen !== genRef.current) return;
             setLoadError(true);
+        } finally {
+            if (gen === genRef.current) setLoading(false);
         }
-        setLoading(false);
     };
 
     useEffect(() => { loadMore(); }, []);
 
     const onRefresh = async () => {
+        const gen = ++genRef.current;
+        setLoading(false);
         setRefreshing(true);
         try {
             const page = await getTrashedSessions(0, PAGE_SIZE);
+            if (gen !== genRef.current) return;
             setSessions(page);
             setHasMore(page.length === PAGE_SIZE);
             setLoadError(false);
         } catch {
+            if (gen !== genRef.current) return;
             setLoadError(true);
+        } finally {
+            if (gen === genRef.current) setRefreshing(false);
         }
-        setRefreshing(false);
     };
 
     const doRestore = async (s: TrashedSession) => {
@@ -115,13 +124,13 @@ export default function TrashScreen() {
             <ScreenHeader title={t('title')} onBack={() => navigation.goBack()} backLabel={t('back')} />
             <Text style={styles.subtitle}>{t('subtitle')}</Text>
 
-            {loadError && <View style={styles.errorWrap}><ErrorBanner /></View>}
+            {loadError && <View style={styles.errorWrap}><ErrorBanner onRetry={onRefresh} /></View>}
 
             <FlatList
                 data={sessions}
                 keyExtractor={(item) => item.id.toString()}
                 contentContainerStyle={styles.listContent}
-                ListEmptyComponent={!loading ? <Text style={common.stateText}>{t('empty')}</Text> : null}
+                ListEmptyComponent={!loading && !loadError ? <Text style={common.stateText}>{t('empty')}</Text> : null}
                 renderItem={({ item }) => (
                     <PressableScale style={styles.row} onPress={() => setMenuSession(item)}>
                         <Cover

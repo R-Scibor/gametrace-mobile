@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { View, Text, TextInput, TouchableOpacity, StyleSheet, ScrollView } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRoute, useNavigation, RouteProp } from '@react-navigation/native';
@@ -17,6 +17,7 @@ import { sessionSaveError, type SaveError } from '../utils/conflict';
 import { boundsI18nKey, emptyEndSeed, sessionBounds, toApiInstant } from '../utils/sessionBounds';
 import { getSession, patchSession, deleteSession } from '../api/sessions';
 import { Session } from '../types/api';
+import { useGamesStore } from '../store/gamesStore';
 import { useSessionsStore } from '../store/sessionsStore';
 import { colors } from '../theme/colors';
 import { displayFont, bodyFont } from '../theme/fonts';
@@ -40,23 +41,27 @@ export default function EditSessionScreen() {
     const [discardVisible, setDiscardVisible] = useState(false);
     const [saveError, setSaveError] = useState<SaveError | null>(null);
 
-    useEffect(() => {
+    const loadSession = useCallback(async () => {
         if (status === 'ONGOING') return;
-        (async () => {
-            try {
-                const s = await getSession(sessionId);
-                setSession(s);
-                if (s.end_time) setEndTime(new Date(s.end_time));
-                if (s.notes) setNotes(s.notes);
-            } catch {
-                setLoadError(true);
-            }
-        })();
-    }, [sessionId]);
+        setLoadError(false);
+        try {
+            const s = await getSession(sessionId);
+            setSession(s);
+            if (s.end_time) setEndTime(new Date(s.end_time));
+            if (s.notes) setNotes(s.notes);
+        } catch {
+            setLoadError(true);
+        }
+    }, [sessionId, status]);
+
+    useEffect(() => {
+        void loadSession();
+    }, [loadSession]);
 
     if (status === 'ONGOING') {
         return (
             <SafeAreaView style={common.safe} edges={['top']}>
+                <ScreenHeader title={t('editTitle')} onBack={() => navigation.goBack()} backLabel={t('back')} />
                 <View style={styles.center}>
                     <Text style={styles.blockedText}>{t('blockedOngoing')}</Text>
                 </View>
@@ -78,6 +83,7 @@ export default function EditSessionScreen() {
                 notes: notes.trim(),
             });
             useSessionsStore.getState().invalidate();
+            useGamesStore.getState().invalidate();
             navigation.goBack();
         } catch (e: any) {
             if (__DEV__) console.log('[patchSession] save failed', e?.response?.status, e?.response?.data, e?.message);
@@ -100,6 +106,7 @@ export default function EditSessionScreen() {
         try {
             await deleteSession(sessionId);
             useSessionsStore.getState().invalidate();
+            useGamesStore.getState().invalidate();
             navigation.goBack();
         } catch (e: any) {
             if (__DEV__) console.log('[discard] DELETE failed', e?.response?.status, JSON.stringify(e?.response?.data), e?.message);
@@ -122,7 +129,7 @@ export default function EditSessionScreen() {
             <ScreenHeader title={t('editTitle')} onBack={() => navigation.goBack()} backLabel={t('back')} />
             <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
 
-                {loadError && <ErrorBanner message={t('errors.sessionLoad')} style={styles.errorWrap} />}
+                {loadError && <ErrorBanner message={t('errors.sessionLoad')} onRetry={loadSession} style={styles.errorWrap} />}
 
                 {/* Session context */}
                 {session && (
