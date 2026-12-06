@@ -32,7 +32,7 @@ export function GridSkeleton({ columns, cellWidth, cellHeight }: { columns: numb
             {Array.from({ length: rows }, (_, r) => (
                 <View key={r} style={{ flexDirection: 'row', marginBottom: space.lg }}>
                     {Array.from({ length: columns }, (_, c) => (
-                        <View key={c} style={{ marginRight: 12, width: cellWidth }}>
+                        <View key={c} style={{ marginHorizontal: 6, width: cellWidth }}>
                             <SkeletonBlock width={cellWidth} height={cellHeight} />
                             <SkeletonBlock width="70%" height={13} style={{ marginTop: space.sm }} />
                             <SkeletonBlock width="40%" height={12} style={{ marginTop: space.xs }} />

@@ -1,5 +1,5 @@
-import { render } from '@testing-library/react-native';
-import { StyleSheet } from 'react-native';
+import { render, act } from '@testing-library/react-native';
+import { AccessibilityInfo, Animated, StyleSheet } from 'react-native';
 import { SkeletonBlock, SkeletonPulse, SkeletonRow } from '../Skeleton';
 import { DashboardSkeleton, GridSkeleton, StatsSkeleton } from '../skeletons';
 import { colors } from '../../theme/colors';
@@ -11,6 +11,18 @@ test('pulse wrapper is a labelled progress indicator that starts inside the puls
   expect(getByLabelText('ŁADOWANIE...')).toBeTruthy();
   expect(motion.skeleton.low).toBeLessThan(motion.skeleton.high);
   expect(motion.skeleton.high).toBeLessThanOrEqual(0.8);
+});
+
+test('does not start pulse loop when OS reduce motion is enabled', async () => {
+  const loopSpy = jest.spyOn(Animated, 'loop');
+  const rmSpy = jest.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockResolvedValue(true);
+
+  await render(<SkeletonPulse><SkeletonRow /></SkeletonPulse>);
+  await act(async () => {});
+
+  expect(loopSpy).not.toHaveBeenCalled();
+  loopSpy.mockRestore();
+  rmSpy.mockRestore();
 });
 
 test('blocks are flat muted shapes with no border', async () => {

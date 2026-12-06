@@ -1,7 +1,6 @@
 import { View, Text, StyleSheet, ImageStyle, StyleProp, ViewStyle, TextStyle } from 'react-native';
 import { Image } from 'expo-image';
-import { useLocalCoversStore } from '../store/localCoversStore';
-import { resolveCoverUrl } from '../utils/coverUrl';
+import { useCoverUri } from '../utils/coverUrl';
 import { colors } from '../theme/colors';
 import { displayFont } from '../theme/fonts';
 
@@ -22,10 +21,7 @@ export default function Cover({
     placeholderTextStyle,
     placeholderChar,
 }: Props) {
-    const localUri = useLocalCoversStore((s) =>
-        gameId != null ? s.covers[gameId] : undefined
-    );
-    const uri = localUri ?? resolveCoverUrl(fallbackUri);
+    const uri = useCoverUri(gameId, fallbackUri);
 
     if (uri) {
         return <Image source={{ uri }} style={style} cachePolicy="memory-disk" />;

@@ -1,4 +1,6 @@
+import type { ReactNode } from 'react';
 import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
+import { useTranslation } from 'react-i18next';
 import { ChevronLeftIcon } from './icons/UiIcons';
 import { colors } from '../theme/colors';
 import { displayFont } from '../theme/fonts';
@@ -9,9 +11,12 @@ type Props = {
     title: string;
     onBack?: () => void;
     backLabel?: string;
+    right?: ReactNode;
 };
 
-export default function ScreenHeader({ title, onBack, backLabel }: Props) {
+export default function ScreenHeader({ title, onBack, backLabel, right }: Props) {
+    const { t } = useTranslation('common');
+
     return (
         <View style={styles.header}>
             {onBack ? (
@@ -22,7 +27,7 @@ export default function ScreenHeader({ title, onBack, backLabel }: Props) {
                         hitSlop={12}
                         activeOpacity={0.7}
                         accessibilityRole="button"
-                        accessibilityLabel={backLabel}
+                        accessibilityLabel={backLabel ?? t('actions.back')}
                     >
                         <ChevronLeftIcon size={14} color={colors.text2} />
                         {backLabel ? <Text style={common.back}>{backLabel}</Text> : null}
@@ -32,7 +37,10 @@ export default function ScreenHeader({ title, onBack, backLabel }: Props) {
             ) : (
                 <Text style={styles.eyebrow}>GAMETRACE</Text>
             )}
-            <Text style={styles.title}>{title}</Text>
+            <View style={styles.titleRow}>
+                <Text style={styles.title}>{title}</Text>
+                {right}
+            </View>
             <View style={styles.headerAccent} />
         </View>
     );
@@ -77,6 +85,12 @@ const styles = StyleSheet.create({
     },
     eyebrowInline: {
         marginBottom: 0,
+    },
+    titleRow: {
+        flexDirection: 'row',
+        justifyContent: 'space-between',
+        alignItems: 'baseline',
+        gap: space.md,
     },
     title: {
         fontFamily: displayFont.bold,

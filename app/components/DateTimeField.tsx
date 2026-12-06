@@ -6,7 +6,8 @@ import i18n from '../i18n';
 import { formatFieldDateTime } from '../utils/dateFormat';
 import { colors } from '../theme/colors';
 import { bodyFont } from '../theme/fonts';
-import { fs, radius } from '../theme/typography';
+import { common } from '../theme/styles';
+import { fs } from '../theme/typography';
 
 type Props = {
     value: Date | null;
@@ -23,8 +24,8 @@ export default function DateTimeField({ value, onChange, placeholder, emptySeed 
 
     return (
         <>
-            <TouchableOpacity style={styles.wrapper} onPress={() => setOpen(true)} activeOpacity={0.8}>
-                <View style={styles.orangeBar} />
+            <TouchableOpacity style={common.inputWrapper} onPress={() => setOpen(true)} activeOpacity={0.8}>
+                <View style={common.orangeBar} />
                 <Text style={[styles.value, !value && styles.placeholder]}>
                     {value ? formatFieldDateTime(value, i18n.language) : displayPlaceholder}
                 </Text>
@@ -40,13 +41,6 @@ export default function DateTimeField({ value, onChange, placeholder, emptySeed 
 }
 
 const styles = StyleSheet.create({
-    wrapper: {
-        flexDirection: 'row',
-        backgroundColor: colors.bg3,
-        borderWidth: 1, borderColor: colors.borderBright,
-        borderRadius: radius.sm, overflow: 'hidden',
-    },
-    orangeBar: { width: 2, alignSelf: 'stretch', backgroundColor: colors.orange },
     value: {
         flex: 1, paddingHorizontal: 14, paddingVertical: 12,
         fontFamily: bodyFont.regular, fontSize: fs.lg, color: colors.text,

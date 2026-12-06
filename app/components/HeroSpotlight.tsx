@@ -8,7 +8,7 @@ import { colors } from '../theme/colors';
 import { displayFont, bodyFont } from '../theme/fonts';
 import { fs, capsLetterSpacing, radius, space } from '../theme/typography';
 import i18n from '../i18n';
-import { intlLocale } from '../i18n/resolve';
+import { formatShortDate } from '../utils/dateFormat';
 
 const fmtHours = (seconds: number) => (seconds / 3600).toFixed(1);
 
@@ -19,7 +19,7 @@ const fmtRecency = (iso: string) => {
     if (days <= 0) return i18n.t('dashboard:hero.playedToday');
     if (days === 1) return i18n.t('dashboard:hero.playedYesterday');
     if (days < 7) return i18n.t('dashboard:hero.playedDaysAgo', { days });
-    const date = then.toLocaleDateString(intlLocale(i18n.language), { day: '2-digit', month: 'short' });
+    const date = formatShortDate(iso, i18n.language);
     return i18n.t('dashboard:hero.playedOn', { date });
 };
 
@@ -59,7 +59,7 @@ export default function HeroSpotlight({ session, stats, onPress, disabled, heigh
                             <Text maxFontSizeMultiplier={HERO_FONT_CAP} style={styles.statLabel}>{t('hero.total')}</Text>
                             <View style={styles.bigRow}>
                                 <Text maxFontSizeMultiplier={HERO_FONT_CAP} style={styles.big}>{stats ? fmtHours(stats.total_seconds) : '-'}</Text>
-                                <Text maxFontSizeMultiplier={HERO_FONT_CAP} style={styles.bigUnit}>h</Text>
+                                {stats ? <Text maxFontSizeMultiplier={HERO_FONT_CAP} style={styles.bigUnit}>h</Text> : null}
                             </View>
                         </View>
                         <View style={styles.sideStats}>

@@ -37,7 +37,8 @@ describe('formatHoursShort', () => {
     expect(formatHoursShort(4.1 * 3600)).toBe('4.1h');
   });
 
-  test('rounds 10h+ to whole hours', () => {
+  test('rounds 10h+ and >= 9.95h to whole hours', () => {
+    expect(formatHoursShort(35900)).toBe('10h');
     expect(formatHoursShort(10 * 3600)).toBe('10h');
     expect(formatHoursShort(11.6 * 3600)).toBe('12h');
   });
@@ -61,9 +62,9 @@ describe('periodDelta', () => {
     expect(res?.text).not.toMatch(/[↑↓·]/);
   });
 
-  test('treats 0% change as up and +0%', () => {
-    const res = periodDelta(100, 100);
-    expect(res).toEqual({ text: '+0%', up: true });
+  test('treats 0% change and sub-0.5% negative deltas as up and +0%', () => {
+    expect(periodDelta(100, 100)).toEqual({ text: '+0%', up: true });
+    expect(periodDelta(999, 1000)).toEqual({ text: '+0%', up: true });
   });
 });
 
@@ -84,6 +85,15 @@ describe('formatBucketLabel', () => {
     expect(out).toBe('29.03 - 04.04');
     expect(out).toContain(' - ');
     expect(out).not.toContain('–');
+  });
+
+  test('formats date-only YYYY-MM-DD buckets without UTC day/month shift', () => {
+    const localMar1 = new Date(2026, 2, 1);
+    expect(formatBucketLabel('day', '2026-03-01', 'en')).toBe('01.03');
+    expect(formatBucketLabel('week', '2026-03-01', 'en')).toBe('01.03 - 07.03');
+    expect(formatBucketLabel('month', '2026-03-01', 'en')).toBe(
+      localMar1.toLocaleDateString('en-GB', { month: 'short', year: 'numeric' }),
+    );
   });
 
   test('formats month bucket using locale short month and year', () => {

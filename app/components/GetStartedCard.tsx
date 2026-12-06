@@ -4,6 +4,7 @@ import { colors } from '../theme/colors';
 import { displayFont, bodyFont } from '../theme/fonts';
 import { fs, capsLetterSpacing, radius, space } from '../theme/typography';
 import { DISCORD_INVITE_URL } from '../config';
+import { ChevronRightIcon } from './icons/UiIcons';
 
 type Props = {
     onAddBot: () => void;
@@ -39,7 +40,7 @@ export default function GetStartedCard({ onAddBot, onAddSession, onVoice, style 
                         <Text style={styles.stepNum}>{index + 1}</Text>
                     </View>
                     <Text style={styles.stepLabel}>{step.label}</Text>
-                    <View style={styles.chevron} />
+                    <ChevronRightIcon size={16} color={colors.text2} />
                 </TouchableOpacity>
             ))}
         </View>
@@ -73,9 +74,4 @@ const styles = StyleSheet.create({
         fontFamily: displayFont.bold, fontSize: fs.sm, color: colors.orange, lineHeight: 16,
     },
     stepLabel: { flex: 1, fontFamily: bodyFont.medium, fontSize: fs.md, color: colors.text },
-    chevron: {
-        width: 7, height: 7,
-        borderTopWidth: 1.5, borderRightWidth: 1.5, borderColor: colors.text2,
-        transform: [{ rotate: '45deg' }], marginRight: 2,
-    },
 });

@@ -8,13 +8,8 @@ import { displayFont, bodyFont } from '../theme/fonts';
 import { fs, capsLetterSpacing, space } from '../theme/typography';
 import { ROW_MIN, coverSizeForRow } from '../utils/dashboardLayout';
 import { formatDuration } from '../utils/duration';
+import { formatShortDate } from '../utils/dateFormat';
 import i18n from '../i18n';
-import { intlLocale } from '../i18n/resolve';
-
-const fmtDateShort = (iso: string) => {
-    const d = new Date(iso);
-    return d.toLocaleDateString(intlLocale(i18n.language), { day: '2-digit', month: 'short' });
-};
 
 type Props = {
     session: Session;
@@ -50,7 +45,7 @@ export default function RecentSessionRow({
                     <Text style={styles.sessionSource}>
                         {session.source === 'BOT' ? t('source.bot') : t('source.manual')}
                     </Text>
-                    <Text style={styles.sessionDate}>{fmtDateShort(session.start_time)}</Text>
+                    <Text style={styles.sessionDate}>{formatShortDate(session.start_time, i18n.language)}</Text>
                 </View>
             </View>
             {isError ? (

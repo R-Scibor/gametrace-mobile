@@ -2,6 +2,7 @@ import { View, Text, StyleSheet, StyleProp, ViewStyle } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import i18n from '../i18n';
 import { intlLocale } from '../i18n/resolve';
+import { formatShortDate } from '../utils/dateFormat';
 import { colors } from '../theme/colors';
 import { bodyFont } from '../theme/fonts';
 import { fs, space } from '../theme/typography';
@@ -15,7 +16,9 @@ export function formatLastSync(ts: number, now: Date = new Date(), locale?: stri
         d.getDate() === now.getDate();
     const time = d.toLocaleTimeString(loc, { hour: '2-digit', minute: '2-digit' });
     if (sameDay) return time;
-    const date = d.toLocaleDateString(loc, { day: '2-digit', month: 'short' });
+    const date = locale
+        ? d.toLocaleDateString(locale, { day: '2-digit', month: 'short' })
+        : formatShortDate(d.toISOString(), i18n.language);
     return `${date}, ${time}`;
 }
 

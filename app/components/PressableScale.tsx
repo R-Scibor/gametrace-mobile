@@ -1,4 +1,4 @@
-import { useRef } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import { Animated, Pressable, PressableProps, StyleProp, ViewStyle } from 'react-native';
 import { motion } from '../theme/motion';
 import { useReduceMotionRef } from '../hooks/useFade';
@@ -12,6 +12,12 @@ export default function PressableScale({ style, onPressIn, onPressOut, disabled,
     const progress = useRef(new Animated.Value(0)).current;
     const reduceMotion = useReduceMotionRef();
 
+    useEffect(() => {
+        if (disabled) {
+            progress.setValue(0);
+        }
+    }, [disabled, progress]);
+
     const run = (toValue: number, duration: number) => {
         if (reduceMotion.current) {
             progress.setValue(toValue);
@@ -20,8 +26,14 @@ export default function PressableScale({ style, onPressIn, onPressOut, disabled,
         Animated.timing(progress, { toValue, duration, easing: motion.easing, useNativeDriver: true }).start();
     };
 
-    const scale = progress.interpolate({ inputRange: [0, 1], outputRange: [1, motion.pressScale] });
-    const opacity = progress.interpolate({ inputRange: [0, 1], outputRange: [1, motion.pressOpacity] });
+    const scale = useMemo(
+        () => progress.interpolate({ inputRange: [0, 1], outputRange: [1, motion.pressScale] }),
+        [progress],
+    );
+    const opacity = useMemo(
+        () => progress.interpolate({ inputRange: [0, 1], outputRange: [1, motion.pressOpacity] }),
+        [progress],
+    );
 
     return (
         <AnimatedPressable

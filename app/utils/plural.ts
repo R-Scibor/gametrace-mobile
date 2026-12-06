@@ -5,7 +5,7 @@ export type PluralForm = 'One' | 'Few' | 'Many' | 'Other';
 
 export const pluralForm = (language: string, count: number): PluralForm => {
   const n = Math.abs(Math.trunc(count));
-  if (language.startsWith('pl')) {
+  if (language.toLowerCase().startsWith('pl')) {
     if (n === 1) return 'One';
     const last = n % 10;
     const lastTwo = n % 100;

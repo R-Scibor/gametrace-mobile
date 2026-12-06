@@ -20,6 +20,7 @@ import { intlLocale } from '../i18n/resolve';
 import { Game } from '../types/api';
 import { colors } from '../theme/colors';
 import { bodyFont, displayFont } from '../theme/fonts';
+import { common } from '../theme/styles';
 import { fs, capsLetterSpacing } from '../theme/typography';
 import { CloseIcon } from './icons/UiIcons';
 
@@ -44,6 +45,7 @@ function mergeGameLists(a: Game[], b: Game[], sourceId: number): Game[] {
 
 export default function MergeCandidateSheet({ visible, onClose, source }: MergeCandidateSheetProps) {
     const { t } = useTranslation('report');
+    const { t: tc } = useTranslation('common');
     const showAlert = useAlertStore((s) => s.showAlert);
 
     const [query, setQuery] = useState('');
@@ -121,10 +123,22 @@ export default function MergeCandidateSheet({ visible, onClose, source }: MergeC
         }
     }, [fetchDual, t]);
 
-    // Load candidates when sheet opens
+    // Load candidates when sheet opens; clear pending debounce on close/unmount.
     useEffect(() => {
-        if (!visible) return;
+        if (!visible) {
+            if (debounceTimerRef.current) {
+                clearTimeout(debounceTimerRef.current);
+                debounceTimerRef.current = null;
+            }
+            return;
+        }
         loadUnscoped();
+        return () => {
+            if (debounceTimerRef.current) {
+                clearTimeout(debounceTimerRef.current);
+                debounceTimerRef.current = null;
+            }
+        };
     }, [visible, loadUnscoped]);
 
     const runSearch = useCallback(
@@ -217,6 +231,35 @@ export default function MergeCandidateSheet({ visible, onClose, source }: MergeC
 
             <Text style={styles.fieldLabel}>{t('merge.secondGame')}</Text>
 
+            <View style={common.inputWrapper}>
+                <View style={common.orangeBar} />
+                <TextInput
+                    style={styles.searchInput}
+                    value={query}
+                    onChangeText={handleQueryChange}
+                    placeholder={t('merge.searchPlaceholder')}
+                    placeholderTextColor={colors.text2}
+                    autoCorrect={false}
+                    autoCapitalize="none"
+                />
+            </View>
+
+            {selected ? (
+                <View style={styles.selectedChip}>
+                    <Text style={styles.selectedChipText} numberOfLines={1}>
+                        {selected.primary_name}
+                    </Text>
+                    <TouchableOpacity
+                        onPress={() => setSelected(null)}
+                        hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+                        accessibilityRole="button"
+                        accessibilityLabel={tc('confirm.defaultCancel')}
+                    >
+                        <CloseIcon size={14} color={colors.text2} />
+                    </TouchableOpacity>
+                </View>
+            ) : null}
+
             {loadError ? (
                 <View style={styles.loadErrorBlock}>
                     <Text style={styles.error}>{loadError}</Text>
@@ -224,83 +267,50 @@ export default function MergeCandidateSheet({ visible, onClose, source }: MergeC
                         <Text style={styles.retryText}>{t('merge.retry')}</Text>
                     </TouchableOpacity>
                 </View>
-            ) : null}
-
-            {!loadError ? (
-                <>
-                    <View style={styles.inputWrapper}>
-                        <View style={styles.orangeBar} />
-                        <TextInput
-                            style={styles.searchInput}
-                            value={query}
-                            onChangeText={handleQueryChange}
-                            placeholder={t('merge.searchPlaceholder')}
-                            placeholderTextColor={colors.text2}
-                            autoCorrect={false}
-                            autoCapitalize="none"
-                        />
-                    </View>
-
-                    {selected ? (
-                        <View style={styles.selectedChip}>
-                            <Text style={styles.selectedChipText} numberOfLines={1}>
-                                {selected.primary_name}
-                            </Text>
+            ) : loading || searching ? (
+                <View style={styles.loadingRow}>
+                    <ActivityIndicator color={colors.orange} size="small" />
+                </View>
+            ) : games.length === 0 ? (
+                <Text style={styles.empty}>
+                    {query.trim() ? t('merge.noResults') : t('merge.emptyList')}
+                </Text>
+            ) : (
+                <ScrollView
+                    style={styles.list}
+                    keyboardShouldPersistTaps="handled"
+                    nestedScrollEnabled
+                >
+                    {games.map((g) => {
+                        const isSelected = selected?.id === g.id;
+                        return (
                             <TouchableOpacity
-                                onPress={() => setSelected(null)}
-                                hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+                                key={g.id}
+                                style={styles.gameRow}
+                                onPress={() => {
+                                    setSelected(g);
+                                    setSubmitError(null);
+                                }}
+                                activeOpacity={0.7}
                             >
-                                <CloseIcon size={14} color={colors.text2} />
+                                <Text
+                                    style={[
+                                        styles.gameRowText,
+                                        isSelected && styles.gameRowTextSelected,
+                                    ]}
+                                    numberOfLines={1}
+                                >
+                                    {g.primary_name}
+                                </Text>
                             </TouchableOpacity>
-                        </View>
-                    ) : null}
-
-                    {loading || searching ? (
-                        <View style={styles.loadingRow}>
-                            <ActivityIndicator color={colors.orange} size="small" />
-                        </View>
-                    ) : games.length === 0 ? (
-                        <Text style={styles.empty}>
-                            {query.trim() ? t('merge.noResults') : t('merge.emptyList')}
-                        </Text>
-                    ) : (
-                        <ScrollView
-                            style={styles.list}
-                            keyboardShouldPersistTaps="handled"
-                            nestedScrollEnabled
-                        >
-                            {games.map((g) => {
-                                const isSelected = selected?.id === g.id;
-                                return (
-                                    <TouchableOpacity
-                                        key={g.id}
-                                        style={styles.gameRow}
-                                        onPress={() => {
-                                            setSelected(g);
-                                            setSubmitError(null);
-                                        }}
-                                        activeOpacity={0.7}
-                                    >
-                                        <Text
-                                            style={[
-                                                styles.gameRowText,
-                                                isSelected && styles.gameRowTextSelected,
-                                            ]}
-                                            numberOfLines={1}
-                                        >
-                                            {g.primary_name}
-                                        </Text>
-                                    </TouchableOpacity>
-                                );
-                            })}
-                        </ScrollView>
-                    )}
-                </>
-            ) : null}
+                        );
+                    })}
+                </ScrollView>
+            )}
 
             <Text style={styles.fieldLabel}>{t('merge.noteLabel')}</Text>
-            <View style={[styles.inputWrapper, styles.noteWrapper]}>
-                <View style={styles.orangeBar} />
+            <View style={[common.inputWrapper, styles.noteWrapper]}>
+                <View style={common.orangeBar} />
                 <TextInput
                     style={styles.noteInput}
                     value={note}
@@ -354,15 +364,6 @@ const styles = StyleSheet.create({
         marginTop: 12,
         marginBottom: 8,
     },
-    inputWrapper: {
-        flexDirection: 'row',
-        backgroundColor: colors.bg3,
-        borderWidth: 1,
-        borderColor: colors.borderBright,
-        borderRadius: 2,
-        overflow: 'hidden',
-    },
-    orangeBar: { width: 2, backgroundColor: colors.orange },
     searchInput: {
         flex: 1,
         paddingHorizontal: 14,

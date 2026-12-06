@@ -4,27 +4,58 @@ import { useTranslation } from 'react-i18next';
 import { colors } from '../theme/colors';
 import { motion } from '../theme/motion';
 import { radius, space } from '../theme/typography';
-import { useReduceMotionRef } from '../hooks/useFade';
+import { isReduceMotionInitialized, subscribeReduceMotionChanges } from '../hooks/useFade';
 
 /**
  * Wraps first-load placeholders in one shared, gentle opacity pulse (native driver).
- * Reduce motion keeps the placeholders static.
+ * Reduce motion keeps the placeholders static and stops active loops on runtime toggle.
  */
 export function SkeletonPulse({ children, style }: { children: ReactNode; style?: StyleProp<ViewStyle> }) {
     const { t } = useTranslation('common');
     const opacity = useRef(new Animated.Value(motion.skeleton.high)).current;
-    const reduceMotion = useReduceMotionRef();
 
     useEffect(() => {
-        const loop = Animated.loop(
-            Animated.sequence([
-                Animated.timing(opacity, { toValue: motion.skeleton.low, duration: motion.skeleton.duration, easing: motion.easing, useNativeDriver: true }),
-                Animated.timing(opacity, { toValue: motion.skeleton.high, duration: motion.skeleton.duration, easing: motion.easing, useNativeDriver: true }),
-            ]),
-        );
-        const timer = setTimeout(() => { if (!reduceMotion.current) loop.start(); }, 0);
-        return () => { clearTimeout(timer); loop.stop(); };
-    }, [opacity, reduceMotion]);
+        let cancelled = false;
+        let loop: Animated.CompositeAnimation | null = null;
+
+        const startLoop = () => {
+            if (cancelled || loop) return;
+            loop = Animated.loop(
+                Animated.sequence([
+                    Animated.timing(opacity, { toValue: motion.skeleton.low, duration: motion.skeleton.duration, easing: motion.easing, useNativeDriver: true }),
+                    Animated.timing(opacity, { toValue: motion.skeleton.high, duration: motion.skeleton.duration, easing: motion.easing, useNativeDriver: true }),
+                ]),
+            );
+            loop.start();
+        };
+
+        const stopLoop = () => {
+            loop?.stop();
+            loop = null;
+            opacity.setValue(motion.skeleton.high);
+        };
+
+        const sub = subscribeReduceMotionChanges((reduced) => {
+            if (cancelled) return;
+            if (reduced) {
+                stopLoop();
+            } else if (isReduceMotionInitialized()) {
+                startLoop();
+            }
+        });
+
+        void sub.ready.then((reduced) => {
+            if (cancelled) return;
+            if (reduced) stopLoop();
+            else startLoop();
+        });
+
+        return () => {
+            cancelled = true;
+            loop?.stop();
+            sub.unsubscribe();
+        };
+    }, [opacity]);
 
     return (
         <Animated.View

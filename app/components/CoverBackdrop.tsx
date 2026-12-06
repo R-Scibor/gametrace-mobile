@@ -1,8 +1,8 @@
+import { useId } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Image } from 'expo-image';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
-import { useLocalCoversStore } from '../store/localCoversStore';
-import { resolveCoverUrl } from '../utils/coverUrl';
+import { useCoverUri } from '../utils/coverUrl';
 import { colors } from '../theme/colors';
 
 type Props = {
@@ -18,8 +18,8 @@ type Props = {
  * into the screen background, so text on top keeps its contrast. Renders nothing without a cover.
  */
 export default function CoverBackdrop({ gameId, fallbackUri, bleed = 0, height = 300 }: Props) {
-    const localUri = useLocalCoversStore((s) => (gameId != null ? s.covers[gameId] : undefined));
-    const uri = localUri ?? resolveCoverUrl(fallbackUri);
+    const gradientId = useId();
+    const uri = useCoverUri(gameId, fallbackUri);
     if (!uri) return null;
 
     return (
@@ -37,13 +37,13 @@ export default function CoverBackdrop({ gameId, fallbackUri, bleed = 0, height =
             />
             <Svg style={StyleSheet.absoluteFill} width="100%" height="100%" preserveAspectRatio="none">
                 <Defs>
-                    <LinearGradient id="coverFade" x1="0" y1="0" x2="0" y2="1">
+                    <LinearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1">
                         <Stop offset="0" stopColor={colors.bg} stopOpacity={0.62} />
                         <Stop offset="0.6" stopColor={colors.bg} stopOpacity={0.82} />
                         <Stop offset="1" stopColor={colors.bg} stopOpacity={1} />
                     </LinearGradient>
                 </Defs>
-                <Rect x="0" y="0" width="100%" height="100%" fill="url(#coverFade)" />
+                <Rect x="0" y="0" width="100%" height="100%" fill={`url(#${gradientId})`} />
             </Svg>
         </View>
     );
