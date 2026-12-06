@@ -10,16 +10,16 @@ import {
 } from '../tabBarLayout';
 
 describe('tabBarLayout', () => {
-  it('keeps content height at 72 and icon size at 28', () => {
-    expect(TAB_BAR_CONTENT_HEIGHT).toBe(72);
-    expect(TAB_ICON_SIZE).toBe(28);
+  it('keeps content height at 58 and icon size at 22', () => {
+    expect(TAB_BAR_CONTENT_HEIGHT).toBe(58);
+    expect(TAB_ICON_SIZE).toBe(22);
   });
 
-  it('chooses fs.sm (13): every EN/PL label fits the 68dp inner tab, 14 does not', () => {
-    expect(tabLabelFits(plCommon.nav.settings, fs.sm, TAB_ACTUAL_INNER_WIDTH)).toBe(true);
-    expect(tabLabelFits(enCommon.nav.dashboard, fs.sm, TAB_ACTUAL_INNER_WIDTH)).toBe(true);
+  it('chooses fs.xs (12): every EN/PL label fits the 68dp inner tab, 14 does not', () => {
+    expect(tabLabelFits(plCommon.nav.settings, fs.xs, TAB_ACTUAL_INNER_WIDTH)).toBe(true);
+    expect(tabLabelFits(enCommon.nav.dashboard, fs.xs, TAB_ACTUAL_INNER_WIDTH)).toBe(true);
     expect(tabLabelFits(plCommon.nav.settings, fs.md, TAB_ACTUAL_INNER_WIDTH)).toBe(false);
-    expect(TAB_LABEL_SIZE).toBe(fs.sm);
+    expect(TAB_LABEL_SIZE).toBe(fs.xs);
     expect(TAB_LABEL_SIZE).toBeGreaterThanOrEqual(12);
   });
 

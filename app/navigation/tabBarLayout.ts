@@ -1,15 +1,14 @@
 import { fs } from '../theme/typography';
 
-export const TAB_BAR_CONTENT_HEIGHT = 72;
-export const TAB_ICON_SIZE = 28;
+export const TAB_BAR_CONTENT_HEIGHT = 58;
+export const TAB_ICON_SIZE = 22;
 export const TAB_COUNT = 5;
 export const TAB_REFERENCE_WIDTH = 360;
 // AppTabBar uses 2dp horizontal padding per side (4dp total), giving 68dp inner width on a 360dp screen.
 export const TAB_ACTUAL_INNER_WIDTH = Math.floor(TAB_REFERENCE_WIDTH / TAB_COUNT) - 4;
 
-// 13px DM Sans Medium fits every EN/PL nav label in TAB_ACTUAL_INNER_WIDTH (68dp);
-// 14px overflows ("Ustawienia" and "Dashboard"). Verified in tabBarLayout.test.ts.
-export const TAB_LABEL_SIZE = fs.sm;
+// 12px DM Sans Medium fits every EN/PL nav label with room to spare in TAB_ACTUAL_INNER_WIDTH (68dp).
+export const TAB_LABEL_SIZE = fs.xs;
 
 const AVG_GLYPH_WIDTH_FACTOR = 0.52;
 
