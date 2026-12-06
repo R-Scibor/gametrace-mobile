@@ -1,7 +1,7 @@
 import { openGameDetail, leaveGameDetail } from '../gameDetailNav';
 
 describe('openGameDetail', () => {
-  test('resets the Library stack to a single GameDetail route when fromTab is set', () => {
+  test('resets the Library stack with LibraryList at 0 and GameDetail at 1', () => {
     const navigate = jest.fn();
 
     openGameDetail({ navigate }, { gameId: 42, gameName: 'Hades' }, 'Dashboard');
@@ -9,60 +9,112 @@ describe('openGameDetail', () => {
     expect(navigate).toHaveBeenCalledWith('Library', {
       state: {
         routes: [
+          { name: 'LibraryList' },
           {
             name: 'GameDetail',
             params: { gameId: 42, gameName: 'Hades', fromTab: 'Dashboard' },
           },
         ],
-        index: 0,
+        index: 1,
       },
     });
-  });
-
-  test('pushes GameDetail directly when fromTab is omitted', () => {
-    const navigate = jest.fn();
-
-    openGameDetail({ navigate }, { gameId: 7, gameName: 'Celeste' });
-
-    expect(navigate).toHaveBeenCalledWith('GameDetail', { gameId: 7, gameName: 'Celeste' });
   });
 });
 
 describe('leaveGameDetail', () => {
-  test('navigates to fromTab when there is no stack to pop (index 0)', () => {
+  test('uses parent.goBack() and resets stack when previous tab history entry is fromTab', () => {
     const goBack = jest.fn();
     const navigate = jest.fn();
+    const popToTop = jest.fn();
+    const parentGoBack = jest.fn();
+    const parentNavigate = jest.fn();
     const navigation = {
       goBack,
       navigate,
+      popToTop,
       canGoBack: () => true,
-      getState: () => ({ index: 0 }),
+      getState: () => ({ index: 1 }),
+      getParent: () => ({
+        goBack: parentGoBack,
+        navigate: parentNavigate,
+        getState: () => ({
+          routes: [
+            { key: 'tab-dash', name: 'Dashboard' },
+            { key: 'tab-lib', name: 'Library' },
+          ],
+          history: [
+            { type: 'route', key: 'tab-dash' },
+            { type: 'route', key: 'tab-lib' },
+          ],
+        }),
+      }),
+    };
+
+    const handled = leaveGameDetail(navigation, 'Dashboard');
+
+    expect(handled).toBe(true);
+    expect(parentGoBack).toHaveBeenCalledTimes(1);
+    expect(parentNavigate).not.toHaveBeenCalled();
+    expect(popToTop).toHaveBeenCalledTimes(1);
+    expect(goBack).not.toHaveBeenCalled();
+  });
+
+  test('navigates to fromTab and resets stack when previous tab history entry differs', () => {
+    const goBack = jest.fn();
+    const navigate = jest.fn();
+    const popToTop = jest.fn();
+    const parentGoBack = jest.fn();
+    const parentNavigate = jest.fn();
+    const navigation = {
+      goBack,
+      navigate,
+      popToTop,
+      getState: () => ({ index: 1 }),
+      getParent: () => ({
+        goBack: parentGoBack,
+        navigate: parentNavigate,
+        getState: () => ({
+          routes: [
+            { key: 'tab-dash', name: 'Dashboard' },
+            { key: 'tab-lib', name: 'Library' },
+          ],
+          history: [
+            { type: 'route', key: 'tab-dash' },
+            { type: 'route', key: 'tab-lib' },
+          ],
+        }),
+      }),
     };
 
     const handled = leaveGameDetail(navigation, 'Stats');
 
     expect(handled).toBe(true);
-    expect(navigate).toHaveBeenCalledWith('Stats');
-    expect(goBack).not.toHaveBeenCalled();
+    expect(parentGoBack).not.toHaveBeenCalled();
+    expect(parentNavigate).toHaveBeenCalledWith('Stats');
+    expect(popToTop).toHaveBeenCalledTimes(1);
   });
 
-  test('navigates to fromTab when canGoBack is false and getState is absent', () => {
+  test('falls back to navigation.navigate(fromTab) when parent navigator is absent', () => {
     const goBack = jest.fn();
     const navigate = jest.fn();
+    const popToTop = jest.fn();
     const navigation = {
       goBack,
       navigate,
+      popToTop,
       canGoBack: () => false,
+      getState: () => ({ index: 1 }),
     };
 
     const handled = leaveGameDetail(navigation, 'Dashboard');
 
     expect(handled).toBe(true);
     expect(navigate).toHaveBeenCalledWith('Dashboard');
+    expect(popToTop).toHaveBeenCalledTimes(1);
     expect(goBack).not.toHaveBeenCalled();
   });
 
-  test('calls goBack when the stack has routes beneath GameDetail', () => {
+  test('calls goBack when opened from LibraryList (stack index > 0, no fromTab)', () => {
     const goBack = jest.fn();
     const navigate = jest.fn();
     const navigation = {

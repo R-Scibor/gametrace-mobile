@@ -5,7 +5,6 @@ import {
   TAB_ACTUAL_INNER_WIDTH,
   TAB_BAR_CONTENT_HEIGHT,
   TAB_ICON_SIZE,
-  TAB_INNER_WIDTH,
   TAB_LABEL_SIZE,
   tabLabelFits,
 } from '../tabBarLayout';
@@ -36,8 +35,8 @@ describe('tabBarLayout', () => {
   });
 
   it('uses a 0.52 * fontSize glyph width estimate', () => {
-    expect(tabLabelFits('Add', 13, TAB_INNER_WIDTH)).toBe(true);
-    expect(tabLabelFits('Dashboard', 13, TAB_INNER_WIDTH)).toBe(true);
+    expect(tabLabelFits('Add', 13, 64)).toBe(true);
+    expect(tabLabelFits('Dashboard', 13, 64)).toBe(true);
     expect(tabLabelFits('Ustawienia', 14, TAB_ACTUAL_INNER_WIDTH)).toBe(false);
   });
 });
